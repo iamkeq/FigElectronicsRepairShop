@@ -1,0 +1,55 @@
+extends Node
+## Autoload "Sfx": small sounds made in code, so the project needs no audio files yet.
+
+const RATE := 22050
+## name: list of [frequency, seconds, volume]; frequency 0 is noise.
+const SOUNDS := {
+	"click": [[900.0, 0.03, 0.25]],
+	"screw": [[320.0, 0.04, 0.2], [380.0, 0.04, 0.2], [440.0, 0.05, 0.2]],
+	"place": [[220.0, 0.06, 0.35]],
+	"scrub": [[0.0, 0.09, 0.15]],
+	"bad": [[180.0, 0.12, 0.3], [130.0, 0.2, 0.3]],
+	"good": [[523.0, 0.09, 0.25], [659.0, 0.09, 0.25], [784.0, 0.2, 0.25]],
+	"cash": [[1175.0, 0.06, 0.25], [1568.0, 0.22, 0.25]],
+	"bell": [[1318.0, 0.16, 0.22], [1046.0, 0.35, 0.22]],
+}
+
+var _streams := {}
+var _players: Array[AudioStreamPlayer] = []
+
+
+func _ready() -> void:
+	for id in SOUNDS:
+		_streams[id] = _make(SOUNDS[id])
+	for i in 6:
+		var p := AudioStreamPlayer.new()
+		add_child(p)
+		_players.append(p)
+
+
+func play(id: String) -> void:
+	for p in _players:
+		if not p.playing:
+			p.stream = _streams[id]
+			p.play()
+			return
+
+
+func _make(notes: Array) -> AudioStreamWAV:
+	var data := PackedByteArray()
+	for n in notes:
+		var count := int(n[1] * RATE)
+		for i in count:
+			var t := float(i) / RATE
+			var env := minf(1.0, i / 60.0) * pow(1.0 - float(i) / count, 1.6)
+			var wave := randf_range(-1, 1)
+			if n[0] > 0.0:
+				wave = sin(TAU * n[0] * t) + 0.25 * sin(TAU * n[0] * 2.0 * t)
+			var at := data.size()
+			data.resize(at + 2)
+			data.encode_s16(at, int(clampf(wave * env * n[2], -1, 1) * 32000))
+	var s := AudioStreamWAV.new()
+	s.format = AudioStreamWAV.FORMAT_16_BITS
+	s.mix_rate = RATE
+	s.data = data
+	return s

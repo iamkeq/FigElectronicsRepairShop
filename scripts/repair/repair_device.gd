@@ -1,0 +1,226 @@
+class_name RepairDevice extends Node3D
+## Shared repair steps for every device: undo screws, lift the cover, fix the insides, test.
+## A new device extends this, builds its model, and fills in _on_press() and find_problem().
+## Local axes on the bench: +x right, +y up, +z towards the player.
+
+signal said(text: String, tone: String)  ## tone: "info", "good" or "bad"
+signal repaired
+
+enum Stage { CLOSED, OPEN, DONE }
+
+const HOLD_HEIGHT := 0.11
+
+var stage := Stage.CLOSED
+var mistakes := 0
+var screws: Array[RepairPart] = []
+var cover: RepairPart
+var held: RepairPart
+var bench_only := Node3D.new()  ## parts tray and screw dish, hidden away from the bench
+var view_distance := 0.62
+var cover_away := Vector3(-0.36, 0.0, -0.08)
+
+var _cover_home: Transform3D
+var _screw_homes: Array[Vector3] = []
+var _screws_left := 0
+var _tray_item := ""
+var _tray_label: Label3D
+
+
+func _init() -> void:
+	add_child(bench_only)
+	bench_only.visible = false
+
+
+## --- For each device to override ---
+
+func hint() -> String:
+	return ""
+
+
+func find_problem() -> String:
+	return ""
+
+
+func parts_needed() -> Dictionary:
+	return {}
+
+
+func set_repaired() -> void:
+	stage = Stage.DONE
+
+
+func _on_press(_part: RepairPart, _point: Vector3) -> void:
+	pass
+
+
+func on_release(_part: RepairPart, _point: Vector3) -> void:
+	pass
+
+
+func on_move(point: Vector3) -> void:
+	if held:
+		held.position = Vector3(point.x, HOLD_HEIGHT, point.z)
+
+
+## --- Called by the bench ---
+
+func press(part: RepairPart, point: Vector3) -> void:
+	if stage == Stage.DONE:
+		return
+	if part and part.kind == "screw":
+		_undo_screw(part)
+	elif part and part.kind == "cover":
+		_lift_cover()
+	elif part and stage == Stage.CLOSED:
+		tell("The cover is still on. Undo the screws first.")
+	else:
+		_on_press(part, point)
+
+
+func test() -> void:
+	if stage == Stage.DONE:
+		return
+	if held:
+		tell("Put down what you are holding first.")
+		return
+	if stage == Stage.CLOSED:
+		tell("Still broken. Undo the screws and look inside.")
+		return
+	var problem := find_problem()
+	if problem != "":
+		mistakes += 1
+		Sfx.play("bad")
+		said.emit(problem, "bad")
+		return
+	stage = Stage.DONE
+	_close_up()
+	Sfx.play("good")
+	said.emit("It works! Closing it up.", "good")
+	await get_tree().create_timer(1.4).timeout
+	repaired.emit()
+
+
+func quality() -> float:
+	return maxf(0.4, 1.0 - 0.2 * mistakes)
+
+
+## Returns a held part to stock, for when the player walks away from the bench.
+func drop_held() -> void:
+	if held:
+		Shop.give(held.data.item)
+		held.queue_free()
+		held = null
+
+
+func turn_held() -> void:
+	if held:
+		held.rotation.y = wrapf(held.rotation.y + held.data.turn, -PI, PI)
+		Sfx.play("click")
+
+
+## --- Building blocks for devices ---
+
+func tell(text: String, tone := "info") -> void:
+	said.emit(text, tone)
+
+
+func add_screw(pos: Vector3) -> void:
+	var s := RepairPart.make(self, "screw", Vector3(0.036, 0.03, 0.036), pos, screws.size())
+	Kit.cyl(s, 0.012, 0.012, 0.008, Vector3.ZERO, Color("d9dbe6"), 8, 0.0, 0.4)
+	Kit.box(s, Vector3(0.018, 0.003, 0.004), Vector3(0, 0.005, 0), Color("4a4658"), 0.0005)
+	Kit.box(s, Vector3(0.004, 0.003, 0.018), Vector3(0, 0.005, 0), Color("4a4658"), 0.0005)
+	screws.append(s)
+	_screw_homes.append(pos)
+	_screws_left += 1
+
+
+func set_cover(part: RepairPart) -> void:
+	cover = part
+	_cover_home = part.transform
+
+
+## Tray of new parts to the right of the device.
+func add_tray(item: String, pos: Vector3) -> RepairPart:
+	var t := RepairPart.make(bench_only, "tray", Vector3(0.17, 0.05, 0.17), pos + Vector3(0, 0.025, 0))
+	t.data.item = item
+	Kit.box(t, Vector3(0.17, 0.012, 0.17), Vector3(0, -0.018, 0), Color("7b4fa0"), 0.004)
+	for z in [-0.08, 0.08]:
+		Kit.box(t, Vector3(0.17, 0.03, 0.01), Vector3(0, -0.008, z), Color("8f62b5"), 0.003)
+	for x in [-0.08, 0.08]:
+		Kit.box(t, Vector3(0.01, 0.03, 0.17), Vector3(x, -0.008, 0), Color("8f62b5"), 0.003)
+	_tray_item = item
+	_tray_label = Kit.label(bench_only, "", pos + Vector3(0, 0.004, 0.105), 0.02, Color("fff0cf"), true)
+	Shop.changed.connect(_show_tray_count)
+	_show_tray_count()
+	return t
+
+
+func _show_tray_count() -> void:
+	_tray_label.text = "%s x%d" % [Shop.ITEMS[_tray_item].name, Shop.stock[_tray_item]]
+
+
+## Takes one part out of stock and into the player's hand.
+func grab_from_tray(tray: RepairPart, part: RepairPart, turn: float, point: Vector3) -> void:
+	part.data.item = tray.data.item
+	part.data.turn = turn
+	hold(part, point)
+
+
+func hold(part: RepairPart, point: Vector3) -> void:
+	held = part
+	part.collision_layer = 0
+	on_move(point)
+	Sfx.play("click")
+
+
+func place_held(pos: Vector3) -> RepairPart:
+	var p := held
+	held = null
+	p.collision_layer = 4
+	create_tween().tween_property(p, "position", pos, 0.12)
+	Sfx.play("place")
+	return p
+
+
+## Slides something off the left edge and removes it.
+func bin(part: RepairPart) -> void:
+	part.collision_layer = 0
+	Sfx.play("click")
+	var t := create_tween()
+	t.tween_property(part, "position:y", part.position.y + 0.12, 0.12)
+	t.tween_property(part, "position", Vector3(-0.75, 0.15, 0.1), 0.25)
+	t.tween_callback(part.queue_free)
+
+
+func _undo_screw(s: RepairPart) -> void:
+	s.collision_layer = 0
+	_screws_left -= 1
+	Sfx.play("screw")
+	var t := create_tween()
+	t.tween_property(s, "rotation:y", TAU * 2.0, 0.3)
+	t.parallel().tween_property(s, "position:y", s.position.y + 0.05, 0.3)
+	t.tween_property(s, "position", Vector3(-0.3 + 0.03 * s.index, 0.012, 0.2), 0.2)
+
+
+func _lift_cover() -> void:
+	if stage != Stage.CLOSED:
+		return
+	if _screws_left > 0:
+		tell("%d screw%s still holding it shut." % [_screws_left, "" if _screws_left == 1 else "s"])
+		return
+	stage = Stage.OPEN
+	Sfx.play("place")
+	cover.collision_layer = 0
+	var t := create_tween()
+	t.tween_property(cover, "position:y", cover.position.y + 0.15, 0.18)
+	t.tween_property(cover, "position", cover_away, 0.25)
+	tell(hint())
+
+
+func _close_up() -> void:
+	var t := create_tween()
+	t.tween_interval(0.05)
+	if is_instance_valid(cover) and not cover.is_queued_for_deletion():
+		t.parallel().tween_property(cover, "transform", _cover_home, 0.4)
+	for i in screws.size():
+		t.parallel().tween_property(screws[i], "position", _screw_homes[i], 0.5)
