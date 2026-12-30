@@ -162,10 +162,10 @@ func add_tray(item: String, pos: Vector3) -> RepairPart:
 	var t := RepairPart.make(bench_only, "tray", Vector3(0.17, 0.05, 0.17), pos + Vector3(0, 0.025, 0))
 	t.data.item = item
 	var d := Detail.new()
-	var rim := Color("56627e")
-	d.box(Vector3(0.17, 0.012, 0.17), Vector3(0, -0.018, 0), Color("333a4e"), 0.0, 0.004)
+	var rim := Color("8a5a48")
+	d.box(Vector3(0.17, 0.012, 0.17), Vector3(0, -0.018, 0), Color("234a42"), 0.0, 0.004)
 	for i in 5:
-		d.box(Vector3(0.146, 0.001, 0.0025), Vector3(0, -0.012, -0.056 + i * 0.028), Color("414a62"), 0.0, 0.0003)
+		d.box(Vector3(0.146, 0.001, 0.0025), Vector3(0, -0.012, -0.056 + i * 0.028), Color("2d5a50"), 0.0, 0.0003)
 	for z in [-0.08, 0.08]:
 		d.box(Vector3(0.17, 0.03, 0.01), Vector3(0, -0.008, z), rim, 0.0, 0.003)
 	for x in [-0.08, 0.08]:

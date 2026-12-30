@@ -12,14 +12,17 @@ signal ordered(id: String)
 
 const GOLD := Color("e8b25a")
 const CREAM := Color("fff0cf")
-const PANEL := Color("231a35")
+const PANEL := Color("12302a")
+const RIBBON := Color("241c48")
 
 var _theme := Theme.new()
 var _heading := SystemFont.new()
 var _root := Control.new()
 var _cash: Label
 var _clock: Label
+var _day: Label
 var _prompt: Label
+var _ribbon: PanelContainer
 var _cross: Control
 var _jobs: Label
 var _toast: Label
@@ -38,28 +41,45 @@ func _ready() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_root)
-	var top := _box(Control.PRESET_TOP_RIGHT)
-	_cash = _label(top, "", 26, GOLD, true)
-	_clock = _label(top, "", 16, CREAM)
+	var top := _box(Control.PRESET_TOP_RIGHT, true)
+	_cash = _label(top, "", 36, Color("f6dc9a"), true)
 	_cash.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var when := _box(Control.PRESET_TOP_LEFT, true)
+	_day = _label(when, "", 14, GOLD, true)
+	_clock = _label(when, "", 30, CREAM, true)
+	for l: Label in [_cash, _day, _clock]:
+		l.add_theme_constant_override("outline_size", 6)
+		l.add_theme_color_override("font_outline_color", Color(0.09, 0.06, 0.1, 0.75))
 	var left := _box(Control.PRESET_TOP_LEFT)
+	left.get_parent().position.y = 88
 	_jobs = _label(left, "", 16, CREAM)
-	left.get_parent().resized.connect(func() -> void: _place_toast.call_deferred())
 	_cross = ColorRect.new()
 	_cross.color = Color(1, 0.94, 0.8, 0.9)
 	_cross.size = Vector2(5, 5)
 	_cross.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_cross)
 	_cross.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_KEEP_SIZE)
-	_prompt = _label(_root, "", 20, CREAM)
-	_prompt.add_theme_constant_override("outline_size", 8)
-	_prompt.add_theme_color_override("font_outline_color", PANEL)
+	_ribbon = PanelContainer.new()
+	_ribbon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var cloth := _style(Color(RIBBON, 0.95), GOLD, 9)
+	cloth.set_corner_radius_all(3)
+	cloth.border_width_left = 0
+	cloth.border_width_right = 0
+	cloth.set_border_width_all(1)
+	cloth.content_margin_left = 30
+	cloth.content_margin_right = 30
+	_ribbon.add_theme_stylebox_override("panel", cloth)
+	_root.add_child(_ribbon)
+	_prompt = _label(_ribbon, "", 19, CREAM, true)
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_prompt.set_anchors_preset(Control.PRESET_CENTER)
-	_prompt.offset_left = -300
-	_prompt.offset_right = 300
-	_prompt.offset_top = 40
+	# A little gold star at each end.
+	_ribbon.draw.connect(func() -> void:
+		for x in [0.0, _ribbon.size.x]:
+			var star := PackedVector2Array()
+			for i in 8:
+				star.append(Vector2(x, _ribbon.size.y / 2) + Vector2.UP.rotated(i * PI / 4) * (9.0 if i % 2 == 0 else 3.2))
+			_ribbon.draw_colored_polygon(star, Color("ffe3a0")))
+	_ribbon.visible = false
 	_toast_box = _box(Control.PRESET_CENTER_TOP).get_parent()
 	_toast = _label(_toast_box.get_child(0), "", 19, CREAM)
 	_toast_box.modulate.a = 0
@@ -69,25 +89,28 @@ func _ready() -> void:
 
 
 func set_prompt(text: String) -> void:
+	if _prompt.text == text:
+		return
 	_prompt.text = text
+	_ribbon.visible = text != ""
+	_ribbon.reset_size()
+	_ribbon.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 70)
+	_ribbon.queue_redraw()
 
 
 func set_clock(text: String) -> void:
-	_clock.text = text
+	var parts := text.split("   ")
+	_day.text = parts[0].to_upper()
+	_clock.text = parts[1]
 
 
 func set_jobs(text: String) -> void:
 	_jobs.text = text
 
 
-## Top middle, or further right when the job list is wide.
 func _place_toast() -> void:
 	_toast_box.reset_size()
 	_toast_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 16)
-	var list: Control = _jobs
-	while list.get_parent() is Control and not list is PanelContainer:
-		list = list.get_parent()
-	_toast_box.global_position.x = maxf(_toast_box.global_position.x, list.get_global_rect().end.x + 12.0)
 
 
 func toast(text: String, seconds := 4.5) -> void:
@@ -344,9 +367,11 @@ func show_pause() -> void:
 
 ## --- Helpers ---
 
-func _box(preset: Control.LayoutPreset) -> VBoxContainer:
+func _box(preset: Control.LayoutPreset, bare := false) -> VBoxContainer:
 	var pc := PanelContainer.new()
 	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if bare:
+		pc.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	var v := VBoxContainer.new()
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_theme_constant_override("separation", 0)
@@ -403,11 +428,11 @@ func _make_theme() -> void:
 	_heading.font_names = PackedStringArray(["Georgia", "DejaVu Serif", "serif"])
 	_heading.font_weight = 700
 	_theme.default_font_size = 18
-	_theme.set_stylebox("panel", "PanelContainer", _style(Color(PANEL, 0.93), GOLD, 12))
-	_theme.set_stylebox("normal", "Button", _style(Color("1f6b63"), Color("49ab94"), 7))
-	_theme.set_stylebox("hover", "Button", _style(Color("2c8a7f"), GOLD, 7))
-	_theme.set_stylebox("pressed", "Button", _style(Color("174f49"), GOLD, 7))
-	_theme.set_stylebox("disabled", "Button", _style(Color("3a3150"), Color("5b4a78"), 7))
-	_theme.set_color("font_disabled_color", "Button", Color("a99fc0"))
+	_theme.set_stylebox("panel", "PanelContainer", _style(Color(PANEL, 0.95), Color("4f8f78"), 12))
+	_theme.set_stylebox("normal", "Button", _style(Color("e6b765"), Color("f8dc9c"), 7))
+	_theme.set_stylebox("hover", "Button", _style(Color("f6cf83"), Color("fff0cf"), 7))
+	_theme.set_stylebox("pressed", "Button", _style(Color("c99548"), Color("f8dc9c"), 7))
+	_theme.set_stylebox("disabled", "Button", _style(Color("1f463d"), Color("356a5a"), 7))
+	_theme.set_color("font_disabled_color", "Button", Color("8fb5a4"))
 	for c in ["font_color", "font_hover_color", "font_pressed_color"]:
-		_theme.set_color(c, "Button", CREAM)
+		_theme.set_color(c, "Button", Color("33200f"))

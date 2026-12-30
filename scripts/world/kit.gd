@@ -10,6 +10,7 @@ static func mat(color: Color, glow := 0.0, metal := 0.0) -> StandardMaterial3D:
 	if not _mats.has(key):
 		var m := StandardMaterial3D.new()
 		m.albedo_color = color
+		m.vertex_color_use_as_albedo = true  # bevels are a touch lighter, like worn edges
 		m.roughness = 0.45 if metal > 0.0 else 0.85
 		m.metallic = metal
 		if color.a < 1.0:
@@ -96,6 +97,7 @@ static func flat(mesh: Mesh) -> ArrayMesh:
 		if n.length_squared() < 1e-14:
 			continue
 		for k in 3:
+			st.set_color(Color(0.95, 0.95, 0.95))
 			st.set_normal(n.normalized())
 			st.add_vertex(verts[i + k])
 	return st.commit()
@@ -120,7 +122,7 @@ static func bevel_box(size: Vector3, bevel: float) -> ArrayMesh:
 				v[b] = s[0] * (h[b] - c)
 				v[t] = s[1] * (h[t] - c)
 				face.append(v)
-			_poly(st, face)
+			_poly(st, face, 0.9)
 			for sb in [-1, 1]:
 				var edge: Array[Vector3] = []
 				for s in [[0, -1], [0, 1], [1, 1], [1, -1]]:
@@ -145,13 +147,14 @@ static func bevel_box(size: Vector3, bevel: float) -> ArrayMesh:
 
 
 ## Convex polygon on a shape centred on the origin, wound to face outwards.
-static func _poly(st: SurfaceTool, p: Array[Vector3]) -> void:
+static func _poly(st: SurfaceTool, p: Array[Vector3], shade := 1.0) -> void:
 	var n := (p[2] - p[0]).cross(p[1] - p[0]).normalized()
 	if n.dot(p[0] + p[1] + p[2]) < 0.0:
 		p.reverse()
 		n = -n
 	for i in range(1, p.size() - 1):
 		for v in [p[0], p[i], p[i + 1]]:
+			st.set_color(Color(shade, shade, shade))
 			st.set_normal(n)
 			st.add_vertex(v)
 
@@ -179,6 +182,7 @@ static func cable_mesh(a: Vector3, b: Vector3, arch: float, radius: float) -> Ar
 			var mid: Vector3 = (rings[i][s] + rings[i][s2]) / 2.0
 			var centre: Vector3 = (rings[i][0] + rings[i][3]) / 2.0
 			for v in [rings[i][s], rings[i + 1][s], rings[i + 1][s2], rings[i][s], rings[i + 1][s2], rings[i][s2]]:
+				st.set_color(Color.WHITE)
 				st.set_normal((mid - centre).normalized())
 				st.add_vertex(v)
 	return st.commit()

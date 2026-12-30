@@ -1,31 +1,32 @@
 class_name SyntyRoom extends ShopRoom
-## The same shop with the same floor plan, furnished with Synty models. Small things the
-## packs don't have (tools, signs, price tags) are still built from Kit shapes.
+## The same floor plan as a painted, storybook shop: leafy wallpaper, plum panelling and carved,
+## slightly crooked furniture. Electronics and the street are Synty models; the rest is built here.
 
-const TEAL := Color("63a89c")
-const PINE := Color("e2b184")
-const DARK := Color("8a5a44")
 const CREAM := Color("fff0cf")
+const PLUM := Color("6b4140")
+const OCHRE := Color("c98a3c")
+const AMBER := Color(0.9, 0.55, 0.16, 0.86)
 
-var _brick := Art.surface("PolygonShops_Building_Brick_White_01", TEAL, 2.4)
-var _panel := Art.surface("PolygonShops_Building_Wood_02", Color("b57f5c"), 1.5)
-var _trim_wood := Art.surface("PolygonShops_Building_Wood_02", Color("80543f"), 1.3)
-var _pale := Art.surface("PolygonShops_Building_Wood_02", PINE, 1.2)
+var _paper := Carve.mat(Color("2b5a49"), Carve.PAPER, 0.85, Color("7a9f6c"))
+var _green := Carve.mat(Color("2c5c4d"), Carve.PAINT, 0.6)
+var _panel := Carve.mat(PLUM)
+var _field := Carve.mat(Color("5b353a"))
+var _trim_wood := Carve.mat(Color("8c4f42"))
+var _ochre := Carve.mat(OCHRE, Carve.WOOD, 0.5)
+var _pale := Carve.mat(Color("dcb87c"), Carve.WOOD, 0.5)
+var _crimson := Carve.mat(Color("a8283c"), Carve.PAINT, 0.45)
 var _bench_seats: Node3D
+var _door := Node3D.new()
+var _sun := DirectionalLight3D.new()
+var _daylight := DirectionalLight3D.new()
+var _air := Environment.new()
+var _serif := Carve.serif()
 
 
 func _shell() -> void:
-	var boards := Art.surface("PolygonShops_Building_Wood_02", Color("c08a62"), 2.6, 0.6)
-	var tiles := Art.surface("PolygonShops_Building_Tile_05", Color("e8d6bd"), 1.9, 0.45)
-	Art.slab(self, Vector3(8.2, 0.1, 3.3), Vector3(0, -0.05, -1.75), boards)
-	Art.slab(self, Vector3(8.2, 0.1, 4.0), Vector3(0, -0.05, 1.88), tiles)
-	Art.slab(self, Vector3(8.0, 0.012, 0.07), Vector3(0, 0.004, -0.11), _trim_wood, 0.004)
+	Carve.box(self, Vector3(8.2, 0.1, 7.3), Vector3(0, -0.05, 0.2), Carve.mat(Color("6e3a28"), Carve.FLOOR, 0.5, Color("8f5335")))
 	Kit.solid(self, Vector3(9, 0.2, 8), Vector3(0, -0.1, 0.2))
-	Art.slab(self, Vector3(8.2, 0.1, 7.3), Vector3(0, 3.05, 0.2), Art.surface("PolygonShops_Building_Texture_02", Color("cdb79f"), 3.0))
-	for z in [-2.4, -0.6, 1.2, 3.0]:
-		Art.slab(self, Vector3(8.0, 0.18, 0.2), Vector3(0, 2.93, z), _trim_wood, 0.02)
-		for x in [-3.93, 3.93]:
-			Art.slab(self, Vector3(0.12, 0.3, 0.26), Vector3(x, 2.8, z), _trim_wood, 0.03)
+	Carve.box(self, Vector3(8.2, 0.1, 7.3), Vector3(0, 3.05, 0.2), Carve.mat(Color("c4b283"), Carve.PAINT, 0.9))
 	_wall(Vector3(0, 0, -3.3), 8.2, 0.0)
 	Kit.solid(self, Vector3(8.2, 3.0, 0.2), Vector3(0, 1.5, -3.4))
 	for x in [-4.0, 4.0]:
@@ -33,64 +34,146 @@ func _shell() -> void:
 		Kit.solid(self, Vector3(0.2, 3.0, 7.2), Vector3(signf(x) * 4.05, 1.5, 0.2))
 
 
-## Painted brick over wood panelling, facing the way "turn" points.
+## Wallpaper over plum panelling, facing the way "turn" points.
 func _wall(at: Vector3, width: float, turn: float) -> void:
 	var n := Node3D.new()
 	n.position = at
 	n.rotation.y = turn
 	add_child(n)
-	Art.slab(n, Vector3(width, 3.0, 0.1), Vector3(0, 1.5, -0.05), _brick)
-	Art.slab(n, Vector3(width, 0.92, 0.03), Vector3(0, 0.46, 0.012), _panel, 0.004)
-	Art.slab(n, Vector3(width, 0.16, 0.055), Vector3(0, 0.08, 0.022), _trim_wood, 0.012)
-	Art.slab(n, Vector3(width, 0.03, 0.075), Vector3(0, 0.165, 0.02), _trim_wood, 0.01)
-	Art.slab(n, Vector3(width, 0.07, 0.06), Vector3(0, 0.93, 0.025), _trim_wood, 0.014)
-	Art.slab(n, Vector3(width, 0.025, 0.09), Vector3(0, 0.972, 0.03), _trim_wood, 0.008)
-	Art.slab(n, Vector3(width, 0.12, 0.05), Vector3(0, 2.84, 0.02), _trim_wood, 0.014)
-	var count := int(width / 0.62)
-	for i in count + 1:
-		var x := (i - count / 2.0) * width / count
-		Art.slab(n, Vector3(0.075, 0.74, 0.03), Vector3(x, 0.54, 0.03), _trim_wood, 0.008)
-		if i < count:
-			Art.slab(n, Vector3(width / count - 0.17, 0.56, 0.022), Vector3(x + width / count / 2, 0.54, 0.024), _panel, 0.01)
+	Carve.box(n, Vector3(width, 3.0, 0.1), Vector3(0, 1.5, -0.05), _paper)
+	_wainscot(n, Vector3.ZERO, width, 0.95)
+	_cornice(n, Vector3.ZERO, width)
+
+
+func _wainscot(n: Node3D, at: Vector3, width: float, top: float) -> void:
+	Carve.box(n, Vector3(width, top - 0.03, 0.03), at + Vector3(0, top / 2 - 0.015, 0.012), _panel, 0.004)
+	Carve.box(n, Vector3(width, 0.15, 0.055), at + Vector3(0, 0.075, 0.022), _green, 0.012)
+	Carve.box(n, Vector3(width, 0.02, 0.066), at + Vector3(0, 0.158, 0.022), _trim_wood, 0.006)
+	Carve.box(n, Vector3(width, 0.05, 0.055), at + Vector3(0, top - 0.02, 0.025), _trim_wood, 0.014)
+	Carve.box(n, Vector3(width, 0.018, 0.07), at + Vector3(0, top + 0.012, 0.026), _ochre, 0.006)
+	var count := maxi(1, int(width / 0.74))
+	var step := width / count
+	for i in count:
+		var x := (i + 0.5 - count / 2.0) * step
+		var h := top - 0.33
+		var y := 0.17 + 0.05 + h / 2
+		Carve.box(n, Vector3(step - 0.13, h, 0.026), at + Vector3(x, y, 0.024), _trim_wood, 0.008)
+		Carve.box(n, Vector3(step - 0.165, h - 0.035, 0.03), at + Vector3(x, y, 0.024), _field, 0.002)
+		Carve.box(n, Vector3(step - 0.27, h - 0.14, 0.036), at + Vector3(x, y, 0.026), _panel, 0.014)
+
+
+func _cornice(n: Node3D, at: Vector3, width: float) -> void:
+	Carve.box(n, Vector3(width, 0.02, 0.04), at + Vector3(0, 2.76, 0.015), _ochre, 0.006)
+	Carve.box(n, Vector3(width, 0.12, 0.05), at + Vector3(0, 2.86, 0.02), _green, 0.012)
+	Carve.box(n, Vector3(width, 0.05, 0.11), at + Vector3(0, 2.945, 0.045), _green, 0.02)
+	Carve.box(n, Vector3(width, 0.022, 0.13), at + Vector3(0, 2.982, 0.055), _ochre, 0.008)
 
 
 func _front() -> void:
 	var z := 3.7
 	Kit.solid(self, Vector3(8.2, 3.0, 0.2), Vector3(0, 1.5, z + 0.05))
 	for w in [[0.95, -3.55], [0.45, -1.75], [0.65, 3.7]]:
-		Art.slab(self, Vector3(w[0], 3.0, 0.12), Vector3(w[1], 1.5, z), _brick)
-	Art.slab(self, Vector3(1.15, 0.6, 0.12), Vector3(-2.52, 2.7, z), _brick)
-	Art.slab(self, Vector3(4.95, 0.5, 0.12), Vector3(0.93, 2.75, z), _brick)
-	Art.slab(self, Vector3(4.95, 0.75, 0.12), Vector3(0.93, 0.375, z), _panel)
-	Art.slab(self, Vector3(4.95, 0.16, 0.06), Vector3(0.93, 0.08, z - 0.07), _trim_wood, 0.012)
-	for i in 9:
-		Art.slab(self, Vector3(0.07, 0.54, 0.03), Vector3(-1.5 + i * 0.608, 0.44, z - 0.07), _trim_wood, 0.008)
-	Art.slab(self, Vector3(5.1, 0.07, 0.3), Vector3(0.93, 0.77, z - 0.08), _pale, 0.015)
-	Art.slab(self, Vector3(5.05, 0.09, 0.2), Vector3(0.93, 2.5, z), _trim_wood, 0.015)
-	for x in [-1.52, 0.1, 1.75, 3.38]:
-		Art.slab(self, Vector3(0.08, 1.75, 0.18), Vector3(x, 1.64, z), _trim_wood, 0.015)
-	Art.slab(self, Vector3(4.9, 0.045, 0.1), Vector3(0.93, 2.12, z), _trim_wood, 0.01)
-	Kit.box(self, Vector3(4.9, 1.7, 0.01), Vector3(0.93, 1.64, z + 0.02), Color(0.75, 0.93, 1.0, 0.1), 0.001)
-	# Door: a glazed shopfront door with a window above it.
-	for x in [-3.075, -1.965]:
-		Art.slab(self, Vector3(0.1, 2.42, 0.2), Vector3(x, 1.21, z), _trim_wood, 0.015)
-	for y in [2.02, 2.4]:
-		Art.slab(self, Vector3(1.2, 0.08, 0.2), Vector3(-2.52, y, z), _trim_wood, 0.015)
-	Art.tint(Art.stand(self, "SM_Bld_Shopfront_Door_05", Vector3(-2.52, 0.0, z), 180, Vector3(1.0, 1.0, 1.0)), Color("e58a78"))
-	Kit.box(self, Vector3(1.0, 0.32, 0.01), Vector3(-2.52, 2.21, z), Color(0.75, 0.93, 1.0, 0.16), 0.001)
-	door_sign_node.position = Vector3(-2.52, 1.56, z - 0.09)
-	door_sign_node.rotation.y = PI
-	add_child(door_sign_node)
-	Kit.box(door_sign_node, Vector3(0.5, 0.24, 0.02), Vector3.ZERO, Color("3a2a33"), 0.012)
-	Kit.box(door_sign_node, Vector3(0.45, 0.19, 0.022), Vector3(0, 0, 0.001), CREAM, 0.008)
+		Carve.box(self, Vector3(w[0], 3.0, 0.12), Vector3(w[1], 1.5, z), _paper)
+	Carve.box(self, Vector3(1.15, 0.45, 0.12), Vector3(-2.52, 2.775, z), _paper)
+	Carve.box(self, Vector3(4.95, 0.45, 0.12), Vector3(0.93, 2.775, z), _paper)
+	Carve.box(self, Vector3(4.95, 0.76, 0.12), Vector3(0.93, 0.38, z), _panel)
+	var inside := Node3D.new()
+	inside.position = Vector3(0, 0, z - 0.06)
+	inside.rotation.y = PI
+	add_child(inside)
+	_wainscot(inside, Vector3(-0.93, 0, 0), 4.95, 0.74)
+	_wainscot(inside, Vector3(3.55, 0, 0), 0.9, 0.95)
+	_cornice(inside, Vector3.ZERO, 8.0)
+	_window(Vector3(0.93, 0, z), 4.95)
+	_front_door(z)
+	_street()
+	_bench_seats = _settle(Vector3(1.4, 0, 3.24), 2.2, Color("2f6f72"))
+	Carve.box(self, Vector3(1.05, 0.014, 0.66), Vector3(-2.52, 0.007, 3.05), Carve.mat(Color("8a6a42"), Carve.PAINT, 0.95), 0.004)
+	Carve.box(self, Vector3(0.93, 0.016, 0.54), Vector3(-2.52, 0.008, 3.05), Carve.mat(Color("5c3c2c"), Carve.PAINT, 0.95), 0.004)
+	var hello := Kit.label(self, "COME IN", Vector3(-2.52, 0.0175, 3.05), 0.17, Color("e0bc7c"), true)
+	hello.font = _serif
+	hello.rotation.y = PI
+
+
+## Five pointed arches under a strip of amber glass.
+func _window(at: Vector3, width: float) -> void:
+	Carve.box(self, Vector3(width + 0.16, 0.06, 0.36), at + Vector3(0, 0.8, -0.1), _ochre, 0.016)
+	Carve.box(self, Vector3(width + 0.06, 0.04, 0.3), at + Vector3(0, 0.755, -0.08), _trim_wood, 0.012)
+	Carve.box(self, Vector3(width + 0.14, 0.09, 0.2), at + Vector3(0, 2.54, 0), _ochre, 0.018)
+	Carve.box(self, Vector3(width, 0.05, 0.11), at + Vector3(0, 2.23, 0), _trim_wood, 0.012)
+	var bay := (width - 0.1) / 5
+	for i in 6:
+		var x := (i - 2.5) * bay
+		var outer := i == 0 or i == 5
+		Carve.box(self, Vector3(0.11 if outer else 0.055, 1.74, 0.18 if outer else 0.1), at + Vector3(x, 1.67, 0), _ochre if outer else _trim_wood, 0.014)
+		if not outer:
+			Kit.cyl(self, 0.036, 0.036, 0.03, at + Vector3(x, 1.1, -0.03), Carve.GOLD, 10, 0.0, 0.35)
+	for i in 5:
+		var x := (i - 2) * bay
+		Carve.plate(self, Carve.spandrel(bay - 0.03, 0.3, 0.03, 0.24), 0.06, at + Vector3(x, 1.915, 0), _trim_wood)
+		Kit.box(self, Vector3(bay - 0.05, 0.25, 0.012), at + Vector3(x, 2.375, 0.0), AMBER, 0.001, 0.5)
+		for k in [-1, 1]:
+			Carve.box(self, Vector3(0.022, 0.26, 0.05), at + Vector3(x + k * bay / 6, 2.375, 0), _trim_wood, 0.006)
+	Kit.box(self, Vector3(width - 0.1, 1.4, 0.008), at + Vector3(0, 1.52, 0.02), Color(0.7, 0.88, 1.0, 0.07), 0.001)
+
+
+func _front_door(z: float) -> void:
+	for x in [-3.07, -1.97]:
+		Carve.box(self, Vector3(0.11, 2.52, 0.2), Vector3(x, 1.26, z), _ochre, 0.018)
+	Carve.box(self, Vector3(1.24, 0.09, 0.22), Vector3(-2.52, 2.54, z), _ochre, 0.018)
+	Carve.box(self, Vector3(1.02, 0.07, 0.16), Vector3(-2.52, 2.06, z), _trim_wood, 0.014)
+	# Sunrise window over the door.
+	Kit.box(self, Vector3(1.0, 0.42, 0.012), Vector3(-2.52, 2.3, z), AMBER, 0.001, 0.5)
+	Carve.plate(self, Carve.arch(0.24, 0.12, 0.12), 0.05, Vector3(-2.52, 2.09, z), Carve.gold()).rotation.y = PI
+	for i in 7:
+		var a := (i - 3) * 0.43
+		var length: float = [0.38, 0.33, 0.3, 0.29, 0.3, 0.33, 0.38][i]
+		Carve.box(self, Vector3(0.02, length, 0.03), Vector3(-2.52 + sin(a) * (0.13 + length / 2), 2.09 + cos(a) * (0.13 + length / 2), z), _trim_wood, 0.005).rotation.z = -a
+	# The door hangs from its left side and swings out to the street.
+	_door.position = Vector3(-3.01, 0, z)
+	add_child(_door)
+	for x in [0.065, 0.915]:
+		Carve.box(_door, Vector3(0.13, 2.02, 0.06), Vector3(x, 1.01, 0), _crimson, 0.012)
+	for r in [[0.22, 0.11], [0.13, 0.9], [0.13, 1.955]]:
+		Carve.box(_door, Vector3(0.74, r[0], 0.058), Vector3(0.49, r[1], 0), _crimson, 0.012)
+	Carve.box(_door, Vector3(0.74, 0.66, 0.03), Vector3(0.49, 0.53, 0), Carve.mat(Color("8c2034"), Carve.PAINT, 0.5), 0.004)
+	Carve.box(_door, Vector3(0.6, 0.5, 0.045), Vector3(0.49, 0.53, 0), _crimson, 0.02)
+	Kit.box(_door, Vector3(0.74, 0.95, 0.01), Vector3(0.49, 1.43, 0), Color(0.7, 0.88, 1.0, 0.1), 0.001)
+	Carve.box(_door, Vector3(0.74, 0.028, 0.03), Vector3(0.49, 1.77, 0), _crimson, 0.006)
+	Carve.box(_door, Vector3(0.028, 0.15, 0.03), Vector3(0.49, 1.84, 0), _crimson, 0.006)
+	Kit.cyl(_door, 0.017, 0.017, 0.52, Vector3(0.9, 1.12, -0.085), Color("f1d592"), 10)
+	for y in [0.88, 1.36]:
+		Kit.cyl(_door, 0.03, 0.03, 0.04, Vector3(0.9, y, -0.085), Carve.GOLD, 10, 0.0, 0.35)
+		Kit.cyl(_door, 0.012, 0.012, 0.07, Vector3(0.9, y, -0.05), Carve.GOLD, 8, 0.0, 0.35).rotation.x = PI / 2
+	door_sign_node.position = Vector3(0.49, 1.5, -0.045)
+	door_sign_node.rotation.y = PI / 2
+	_door.add_child(door_sign_node)
+	Carve.plate(door_sign_node, Carve.arch(0.5, 0.26, 0.07), 0.02, Vector3(0, -0.13, 0), _ochre, 0.004)
+	Carve.plate(door_sign_node, Carve.arch(0.45, 0.215, 0.055), 0.024, Vector3(0, -0.11, 0.001), Carve.mat(Color("f3e2b8"), Carve.PAINT), 0.003)
 	for x in [-0.12, 0.12]:
 		Kit.box(door_sign_node, Vector3(0.006, 0.22, 0.004), Vector3(x * 0.55, 0.21, 0), Color("6b5a52"), 0.001).rotation.z = x * 4.2
-	door_sign = Kit.label(door_sign_node, "OPEN", Vector3(0, 0, 0.014), 0.13, Color("2c8a63"))
-	for p in [["SM_Bld_Window_Poster_Inside_05", -1.25, 1.15], ["SM_Bld_Window_Poster_Inside_01", 3.0, 1.2], ["SM_Bld_Window_Poster_Inside_04", 2.6, 1.08]]:
-		Art.stand(self, p[0], Vector3(p[1], p[2], z - 0.02), 180)
-	_street()
-	_bench_seats = Art.stand(self, "SM_Prop_Bench_04", Vector3(1.4, 0, 3.28), 180, Vector3(1.35, 0.95, 0.75))
-	Art.stand(self, "SM_Prop_Shop_Mat_02", Vector3(-2.52, 0.0, 2.95), 0, Vector3(0.62, 1, 0.85))
+	door_sign = Kit.label(door_sign_node, "OPEN", Vector3(0, -0.015, 0.017), 0.125, Color("2c6b50"))
+	door_sign.font = _serif
+
+
+## A carved waiting bench with a buttoned cushion, its back to the window.
+func _settle(at: Vector3, width: float, cloth: Color) -> Node3D:
+	var n := Node3D.new()
+	n.position = at
+	n.rotation.y = PI
+	add_child(n)
+	var cushion := Carve.mat(cloth, Carve.PAINT, 0.9)
+	for x in [-1, 1]:
+		for z in [-0.2, 0.2]:
+			Carve.loft(n, [[0.0, 0.042, 0.042, x * 0.02], [0.05, 0.028, 0.028, x * 0.014], [0.14, 0.042, 0.04], [0.3, 0.03, 0.03], [0.4, 0.04, 0.04]], Vector3(x * (width / 2 - 0.05), 0, z), _trim_wood)
+	Carve.box(n, Vector3(width, 0.06, 0.5), Vector3(0, 0.4, 0), _pale, 0.014)
+	Carve.plate(n, Carve.apron(width - 0.1, 0.09, 4), 0.02, Vector3(0, 0.375, 0.235), _trim_wood)
+	var count := roundi(width / 0.55)
+	for i in count:
+		var x := (i - (count - 1) / 2.0) * (width - 0.06) / count
+		Carve.box(n, Vector3((width - 0.06) / count - 0.012, 0.08, 0.46), Vector3(x, 0.465, 0), cushion, 0.03)
+		Kit.ball(n, 0.014, Vector3(x, 0.503, 0.02), Carve.GOLD)
+	return n
 
 
 func _street() -> void:
@@ -120,35 +203,42 @@ func _street() -> void:
 	for g: GeometryInstance3D in n.find_children("*", "GeometryInstance3D", true, false):
 		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		g.layers = 2
-	# The sun comes in through the window, so the far side of the street gets its own light.
-	var day := DirectionalLight3D.new()
-	day.rotation_degrees = Vector3(-40, 155, 0)
-	day.light_color = Color("ffe3bd")
-	day.light_energy = 1.25
-	day.light_cull_mask = 2
-	add_child(day)
+	# The street gets its own cold light, so the shop feels warm next to it.
+	_daylight.rotation_degrees = Vector3(-40, 155, 0)
+	_daylight.light_cull_mask = 2
+	add_child(_daylight)
 
 
 func _counter() -> void:
-	for x in [-2.83, -0.48]:
-		Art.put(self, "SM_Prop_Mall_Kiosk_Cafe_01", Vector3(x, 0, -0.35), 0, Vector3(1.049, 1.028, 0.86))
+	Carve.cabinet(self, 4.7, 0.7, 0.94, 5, "panels", "drawers").position = Vector3(-1.65, 0, -0.35)
 	Kit.solid(self, Vector3(4.75, 1.2, 0.7), Vector3(-1.65, 0.6, -0.35))
-	# Work mat where devices are handed over.
-	Kit.box(self, Vector3(0.78, 0.008, 0.52), Vector3(-0.6, 0.944, -0.35), Color("24655a"), 0.003)
-	Kit.box(self, Vector3(0.72, 0.009, 0.46), Vector3(-0.6, 0.9445, -0.35), Color("2f8573"), 0.003)
-	Art.stand(self, "SM_Prop_Shop_Cash_Register_02", Vector3(-1.5, 0.94, -0.36), 180, 0.72)
-	Art.stand(self, "SM_Prop_Shop_Payment_Terminal_01", Vector3(-1.12, 0.94, -0.14), 15, 0.8)
+	# Things kept on the open shelves under the counter.
+	Art.stand(self, "SM_Prop_Warehouse_Cardboard_Box_03", Vector3(-0.2, 0.41, -0.5), 8, 0.28)
+	Art.stand(self, "SM_Prop_Computer_Modem_02", Vector3(-1.2, 0.41, -0.52), 170, 0.9)
+	Art.stand(self, "SM_Prop_Computer_Radio_01", Vector3(-1.75, 0.41, -0.52), 186, 0.6)
+	Art.stand(self, "SM_Prop_Warehouse_Cardboard_Box_01", Vector3(-0.85, 0.115, -0.5), -12, 0.32)
+	# Leather mat where devices are handed over.
+	Carve.box(self, Vector3(0.78, 0.008, 0.5), Vector3(-0.6, 0.944, -0.35), Carve.mat(Color("1f5a4c"), Carve.PAINT, 0.55), 0.003)
+	Carve.box(self, Vector3(0.74, 0.0085, 0.46), Vector3(-0.6, 0.9442, -0.35), _ochre, 0.001)
+	Carve.box(self, Vector3(0.732, 0.009, 0.452), Vector3(-0.6, 0.9444, -0.35), Carve.mat(Color("2c6456"), Carve.PAINT, 0.55), 0.001)
+	_till(Vector3(-1.52, 0.94, -0.36))
+	Art.stand(self, "SM_Prop_Shop_Payment_Terminal_01", Vector3(-1.1, 0.94, -0.16), 15, 0.72)
 	Art.stand(self, "SM_Prop_Cafe_CoffeeCup_01", Vector3(-0.08, 0.94, -0.57), 0, 1.0)
-	Art.stand(self, "SM_Prop_Cafe_Tip_Jar_01", Vector3(-1.15, 0.94, -0.52), 0, 0.8)
-	Art.stand(self, "SM_Prop_Shop_Scanner_01_Stand_01", Vector3(-1.98, 0.94, -0.4), 180, 0.9)
+	Art.stand(self, "SM_Prop_Cafe_Tip_Jar_01", Vector3(-1.98, 0.94, -0.5), 0, 0.8)
 	# Bell.
-	Kit.cyl(self, 0.052, 0.062, 0.02, Vector3(-0.12, 0.95, -0.14), Color("3a2a33"), 14)
-	Kit.cyl(self, 0.022, 0.048, 0.03, Vector3(-0.12, 0.977, -0.14), Color("f0c25a"), 14, 0.0, 0.5)
-	Kit.cyl(self, 0.008, 0.008, 0.016, Vector3(-0.12, 0.998, -0.14), Color("f0c25a"), 8, 0.0, 0.5)
-	# Business cards and a leaflet holder.
-	Art.stand(self, "SM_Prop_Cafe_Menu_Board_01", Vector3(-2.4, 0.94, -0.18), 0, 1.0)
-	for i in 4:
-		Kit.box(self, Vector3(0.09, 0.004, 0.055), Vector3(-2.12 + i * 0.002, 0.943 + i * 0.004, -0.15), CREAM.darkened(0.04 * (i % 2)), 0.001).rotation.y = 0.05 * i
+	Kit.cyl(self, 0.052, 0.062, 0.02, Vector3(-0.12, 0.95, -0.14), Color("4b2d38"), 14)
+	Kit.cyl(self, 0.022, 0.048, 0.03, Vector3(-0.12, 0.977, -0.14), Carve.GOLD, 14, 0.0, 0.35)
+	Kit.cyl(self, 0.008, 0.008, 0.016, Vector3(-0.12, 0.998, -0.14), Carve.GOLD, 8, 0.0, 0.35)
+	# A small standing card.
+	var card := Node3D.new()
+	card.position = Vector3(-2.35, 0.94, -0.25)
+	card.rotation.y = PI + 0.25
+	add_child(card)
+	Carve.box(card, Vector3(0.24, 0.04, 0.09), Vector3(0, 0.02, 0), Carve.mat(Color("2f6f72"), Carve.PAINT), 0.008)
+	Carve.box(card, Vector3(0.27, 0.12, 0.014), Vector3(0, 0.095, 0), Carve.mat(Color("f3e2b8"), Carve.PAINT), 0.004)
+	for side in [1, -1]:
+		var l := Kit.label(card, "NO FIX, NO FEE", Vector3(0, 0.097, side * 0.009), 0.034, Color("7a2432"))
+		l.rotation.y = 0.0 if side > 0 else PI
 	# Computer, facing the player.
 	computer.position = Vector3(0.33, 0.94, -0.3)
 	computer.rotation.y = PI
@@ -159,11 +249,44 @@ func _counter() -> void:
 	_shop_screen(computer)
 
 
+## An old-fashioned cash register with a chalkboard total, facing the player.
+func _till(at: Vector3) -> void:
+	var n := Node3D.new()
+	n.position = at
+	n.rotation.y = PI
+	add_child(n)
+	var navy := Carve.mat(Color("39345a"), Carve.PAINT, 0.45)
+	var plum := Carve.mat(Color("8a4a44"), Carve.WOOD, 0.45)
+	Carve.box(n, Vector3(0.46, 0.1, 0.42), Vector3(0, 0.05, 0), navy, 0.016)
+	Carve.box(n, Vector3(0.4, 0.065, 0.02), Vector3(0, 0.05, 0.208), Carve.mat(Color("4a4472"), Carve.PAINT, 0.45), 0.008)
+	Kit.cyl(n, 0.01, 0.01, 0.16, Vector3(0, 0.05, 0.236), Carve.GOLD, 8, 0.0, 0.35).rotation.z = PI / 2
+	Carve.box(n, Vector3(0.44, 0.014, 0.4), Vector3(0, 0.106, 0), _ochre, 0.005)
+	Carve.loft(n, [[0.0, 0.2, 0.17], [0.05, 0.2, 0.165, 0, -0.005], [0.15, 0.19, 0.08, 0, -0.08], [0.19, 0.195, 0.075, 0, -0.08]], Vector3(0, 0.11, 0), plum)
+	for r in 3:
+		for c in 5:
+			var key := Kit.box(n, Vector3(0.042, 0.018, 0.026), Vector3((c - 2) * 0.056, 0.176 + r * 0.03, 0.135 - r * 0.03), [CREAM, CREAM, CREAM, Color("e0a94e"), Color("d9665a")][c], 0.005)
+			key.rotation.x = 0.75
+	Kit.cyl(n, 0.012, 0.012, 0.14, Vector3(0, 0.36, -0.09), Carve.GOLD, 8, 0.0, 0.35)
+	var board := Node3D.new()
+	board.position = Vector3(0, 0.5, -0.09)
+	board.rotation.x = -0.08
+	n.add_child(board)
+	Carve.box(board, Vector3(0.42, 0.27, 0.03), Vector3.ZERO, _pale, 0.012)
+	Carve.box(board, Vector3(0.36, 0.21, 0.032), Vector3(0, 0, 0.001), Carve.mat(Color("22483a"), Carve.PAINT, 0.9), 0.002)
+	Carve.plate(board, Carve.arch(0.12, 0.05, 0.05), 0.02, Vector3(0, 0.13, 0), Carve.gold(), 0.003)
+	Kit.label(board, "IN THE TILL", Vector3(0, 0.06, 0.019), 0.036, Color("cfe3d2"))
+	var total := Kit.label(board, "", Vector3(0, -0.025, 0.019), 0.1, Color("f3f6ea"))
+	var show_total := func() -> void: total.text = "$%d" % Shop.cash
+	Shop.changed.connect(show_total)
+	tree_exiting.connect(func() -> void: Shop.changed.disconnect(show_total))
+	show_total.call()
+
+
 func _shop_screen(n: Node3D) -> void:
 	var s := Node3D.new()
 	s.position = Vector3(0, 0.297, 0.052)
 	n.add_child(s)
-	Kit.box(s, Vector3(0.4, 0.31, 0.004), Vector3.ZERO, Color("1b4f63"), 0.002, 0.5)
+	Kit.box(s, Vector3(0.4, 0.31, 0.004), Vector3.ZERO, Color("1c4a3e"), 0.002, 0.45)
 	Kit.box(s, Vector3(0.4, 0.05, 0.005), Vector3(0, 0.13, 0.001), Color("f2c14e"), 0.001, 0.5)
 	Kit.label(s, "STOCK & PRICES", Vector3(0, 0.13, 0.005), 0.034, Color("3a2438"))
 	for i in 6:
@@ -174,19 +297,18 @@ func _shop_screen(n: Node3D) -> void:
 
 
 func _workbench() -> void:
-	for x in [-1.055, 0.655]:
-		Art.put(self, "SM_Prop_Shop_Table_07", Vector3(x, 0, -2.86), 0, Vector3(0.914, 1.014, 0.96))
+	Carve.cabinet(self, 3.4, 0.76, 0.9, 5, "drawers").position = Vector3(-0.2, 0, -2.86)
 	Kit.solid(self, Vector3(3.4, 1.2, 0.8), Vector3(-0.2, 0.6, -2.85))
-	Kit.box(self, Vector3(1.54, 0.008, 0.77), Vector3(-0.17, 0.898, -2.85), Color("205c52"), 0.003)
-	Kit.box(self, Vector3(1.48, 0.009, 0.71), Vector3(-0.17, 0.8985, -2.85), Color("2f8573"), 0.003)
-	var line := Color("4aa390")
-	for i in 14:
-		Kit.box(self, Vector3(0.003, 0.001, 0.7), Vector3(-0.85 + i * 0.105, 0.9033, -2.85), line if i % 2 == 0 else Color("3a9280"), 0.0002)
-	for i in 7:
-		Kit.box(self, Vector3(1.47, 0.001, 0.003), Vector3(-0.17, 0.9032, -3.165 + i * 0.105), line if i % 2 == 0 else Color("3a9280"), 0.0002)
+	for b in [["SM_Prop_Warehouse_Cardboard_Box_03", -1.5, 0.115, 0.4], ["SM_Prop_Computer_Printer_01", -0.85, 0.115, 0.6], ["SM_Prop_Computer_Radio_01", -0.2, 0.39, 0.6], ["SM_Prop_Warehouse_Cardboard_Box_01", 0.5, 0.115, 0.42], ["SM_Prop_Computer_Gaming_Console_01", 1.15, 0.115, 0.7]]:
+		Art.stand(self, b[0], Vector3(b[1], b[2], -2.88), 6, b[3])
+	# Leather repair mat with a gold line round the edge.
+	var mat_at := Vector3(-0.17, 0.898, -2.85)
+	Carve.box(self, Vector3(1.0, 0.008, 0.64), mat_at, Carve.mat(Color("1b5145"), Carve.PAINT, 0.6), 0.003)
+	Carve.box(self, Vector3(0.955, 0.0086, 0.595), mat_at, Carve.gold(), 0.0005)
+	Carve.box(self, Vector3(0.945, 0.009, 0.585), mat_at, Carve.mat(Color("285c4f"), Carve.PAINT, 0.6), 0.0005)
 	# Rack for devices waiting to be fixed.
-	Art.slab(self, Vector3(3.0, 0.05, 0.42), Vector3(-0.2, 1.5, -3.08), _pale, 0.012)
-	Art.slab(self, Vector3(3.0, 0.07, 0.03), Vector3(-0.2, 1.47, -2.875), _trim_wood, 0.008)
+	Carve.box(self, Vector3(3.0, 0.05, 0.42), Vector3(-0.2, 1.5, -3.08), _pale, 0.012)
+	Carve.box(self, Vector3(3.0, 0.07, 0.03), Vector3(-0.2, 1.47, -2.875), _trim_wood, 0.008)
 	for x in [-1.6, -0.67, 0.27, 1.2]:
 		Kit.box(self, Vector3(0.035, 0.24, 0.03), Vector3(x, 1.36, -3.27), Color("3b3f4a"), 0.006, 0.0, 0.3)
 		Kit.box(self, Vector3(0.03, 0.03, 0.36), Vector3(x, 1.46, -3.09), Color("3b3f4a"), 0.006, 0.0, 0.3)
@@ -195,15 +317,22 @@ func _workbench() -> void:
 	_desk_lamp(Vector3(-1.5, 0.9, -3.02))
 	_solder_station(Vector3(1.16, 0.9, -3.0))
 	Art.stand(self, "SM_Prop_Computer_Modem_01", Vector3(-1.62, 0.9, -2.68), 20, 0.9)
-	Art.stand(self, "SM_Prop_Bar_Stool_03", Vector3(-1.45, 0, -2.05), 0, 0.85)
+	var stool := Node3D.new()
+	stool.position = Vector3(-1.45, 0, -2.05)
+	add_child(stool)
+	for i in 4:
+		var a := PI / 4 + i * PI / 2
+		Carve.loft(stool, [[0.0, 0.026, 0.026, sin(a) * 0.05, cos(a) * 0.05], [0.05, 0.02, 0.02, sin(a) * 0.045, cos(a) * 0.045], [0.3, 0.027, 0.027, sin(a) * 0.02, cos(a) * 0.02], [0.62, 0.02, 0.02]], Vector3(sin(a) * 0.13, 0, cos(a) * 0.13), _trim_wood)
+	Kit.cyl(stool, 0.19, 0.18, 0.04, Vector3(0, 0.63, 0), Color("dcb87c"), 14)
+	Kit.cyl(stool, 0.15, 0.18, 0.05, Vector3(0, 0.67, 0), Color("a8283c"), 14)
 
 
 func _pegboard() -> void:
-	Art.slab(self, Vector3(3.1, 0.8, 0.03), Vector3(-0.2, 2.3, -3.27), _pale, 0.006)
+	Carve.box(self, Vector3(3.1, 0.8, 0.03), Vector3(-0.2, 2.3, -3.27), _pale, 0.006)
 	for y in [1.9, 2.7]:
-		Art.slab(self, Vector3(3.18, 0.05, 0.05), Vector3(-0.2, y, -3.265), _trim_wood, 0.01)
+		Carve.box(self, Vector3(3.18, 0.05, 0.05), Vector3(-0.2, y, -3.265), _trim_wood, 0.01)
 	for x in [-1.77, 1.37]:
-		Art.slab(self, Vector3(0.05, 0.85, 0.05), Vector3(x, 2.3, -3.265), _trim_wood, 0.01)
+		Carve.box(self, Vector3(0.05, 0.85, 0.05), Vector3(x, 2.3, -3.265), _trim_wood, 0.01)
 	var spots := MultiMesh.new()
 	spots.transform_format = MultiMesh.TRANSFORM_3D
 	var hole := QuadMesh.new()
@@ -226,7 +355,7 @@ func _pegboard() -> void:
 	_pliers(Vector3(-0.38, 2.35, z), Color("e2574c"))
 	_pliers(Vector3(-0.2, 2.35, z), Color("3f8ff0"))
 	# Hammer and handsaw.
-	Art.slab(self, Vector3(0.032, 0.32, 0.026), Vector3(0.0, 2.27, z), _pale, 0.008)
+	Carve.box(self, Vector3(0.032, 0.32, 0.026), Vector3(0.0, 2.27, z), _pale, 0.008)
 	Kit.box(self, Vector3(0.15, 0.048, 0.044), Vector3(0.0, 2.45, z), Color("5b606c"), 0.01, 0.0, 0.4)
 	# Rolls of tape and wire.
 	for r in [[0.24, 2.5, "3f8ff0"], [0.24, 2.27, "2a2a33"], [0.45, 2.5, "e2574c"], [0.45, 2.27, "f2c14e"]]:
@@ -314,18 +443,22 @@ func _shelf() -> void:
 
 
 func _rack(at: Vector3, width: float, rows: Dictionary) -> void:
-	Art.put(self, "SM_Prop_Shop_Shelf_01", Vector3(4.09, 0, at.z - width / 2), -90, Vector3(width / 2.5, 0.88, 1.25))
+	var unit := Carve.shelves(self, width - 0.02, 0.44, 2.1, [0.24] + rows.values())
+	unit.position = at + Vector3(0.02, 0, 0)
+	unit.rotation.y = -PI / 2
 	Kit.solid(self, Vector3(0.6, 2.0, width + 0.1), at + Vector3(0.03, 1.0, 0))
+	for i in 3:
+		Art.stand(self, "SM_Prop_Warehouse_Cardboard_Box_0%d" % [1, 3, 4][i], at + Vector3(0.02, 0.24, (i - 1) * width * 0.3), 84 + i * 7, 0.3)
 	for id in rows:
-		Art.slab(self, Vector3(0.4, 0.035, width - 0.16), at + Vector3(0.0, rows[id] - 0.02, 0), _pale, 0.008)
-		for z in [-1, 1]:
-			Kit.box(self, Vector3(0.32, 0.05, 0.02), at + Vector3(0.05, rows[id] - 0.06, z * (width / 2 - 0.16)), Color("5b606c"), 0.006, 0.0, 0.3)
-		_price_tag(id, at + Vector3(-0.215, rows[id] - 0.035, 0), at + Vector3(0.0, rows[id], -width / 2 + 0.24), (width - 0.48) / 4.0)
+		_price_tag(id, at + Vector3(-0.225, rows[id] - 0.045, 0), at + Vector3(0.0, rows[id], -width / 2 + 0.24), (width - 0.48) / 4.0)
 
 
 func _price_tag(id: String, tag_at: Vector3, stock_at: Vector3, gap: float) -> void:
 	super(id, tag_at, stock_at, gap)
-	stock_spots[id].tag.get_parent().scale = Vector3(0.74, 0.74, 1.0)
+	var tag: Node3D = stock_spots[id].tag.get_parent()
+	tag.scale = Vector3(0.7, 0.7, 1.0)
+	tag.get_child(0).material_override = Kit.mat(Color("f6e6bf"), 0.12)
+	tag.get_child(1).material_override = Kit.mat(Color("23614a"))
 
 
 func _product(id: String, n: Node3D, at: Vector3) -> void:
@@ -410,27 +543,37 @@ func _pad_box(n: Node3D, at: Vector3, colour: Color) -> void:
 func show_upgrade(id: String) -> void:
 	match id:
 		"monitors":
-			Art.stand(self, "SM_Prop_Shop_Table_07", Vector3(3.68, 0, 2.93), -90, Vector3(0.62, 1.03, 0.7))
+			var stand := Carve.cabinet(self, 1.12, 0.5, 0.915, 2, "panels")
+			stand.position = Vector3(3.7, 0, 2.93)
+			stand.rotation.y = -PI / 2
 			Kit.solid(self, Vector3(0.6, 1.2, 1.2), Vector3(3.7, 0.6, 2.93))
-			_price_tag("monitor", Vector3(3.375, 0.8, 2.93), Vector3(3.68, 0.915, 2.62), 0.31)
+			_price_tag("monitor", Vector3(3.395, 0.8, 2.93), Vector3(3.68, 0.915, 2.62), 0.31)
 			show_stock()
 		"seats":
 			_bench_seats.visible = false
 			for x in [0.55, 2.35]:
-				Art.stand(self, "SM_Prop_Bench_09", Vector3(x, 0, 3.25), 180, Vector3(0.98, 0.95, 0.9))
+				var sofa := _settle(Vector3(x, 0, 3.22), 1.66, Color("a8283c"))
+				var back := Carve.apron(1.66, 0.12, 1)
+				for i in back.size():
+					back[i].y = -back[i].y * 2.0 + (0.3 if i > 1 else 0.0)
+				Carve.plate(sofa, back, 0.05, Vector3(0, 0.44, -0.23), _pale, 0.012)
+				for k in 3:
+					Carve.box(sofa, Vector3(0.5, 0.27, 0.07), Vector3((k - 1) * 0.53, 0.63, -0.185), Carve.mat(Color("a8283c"), Carve.PAINT, 0.9), 0.03)
 		"pc_builds":
 			var sign_node := Node3D.new()
-			sign_node.position = Vector3(-2.75, 2.72, 3.6)
-			sign_node.rotation.y = PI
+			sign_node.position = Vector3(-3.95, 2.5, -0.9)
+			sign_node.rotation.y = PI / 2
 			add_child(sign_node)
-			Kit.box(sign_node, Vector3(1.75, 0.3, 0.05), Vector3.ZERO, Color("2b2f3b"), 0.02)
-			Kit.box(sign_node, Vector3(1.69, 0.24, 0.052), Vector3.ZERO, Color("1d2029"), 0.01)
-			Kit.label(sign_node, "CUSTOM PCs", Vector3(0, 0, 0.035), 0.22, Color("7ff0e0"))
+			_plaque(sign_node, 1.5, 0.3)
+			var words := Kit.label(sign_node, "CUSTOM PCs", Vector3(0, 0, 0.035), 0.18, Color("f6dfa4"))
+			words.font = _serif
 			Art.stand(self, "SM_Prop_Computer_Tower_03", Vector3(-3.72, 0.94, -0.35), 60, 0.72)
 			Art.stand(self, "SM_Prop_Computer_Monitor_06", Vector3(-3.1, 0.94, -0.42), 0, 0.62)
 			Art.stand(self, "SM_Prop_Computer_Keyboard_04", Vector3(-3.1, 0.94, -0.17), 0, 0.6)
 		"helper":
-			Art.stand(self, "SM_Prop_Shop_Table_05", SAM_DESK + Vector3(0.05, 0, 0), 90, Vector3(0.78, 0.872, 0.86))
+			var desk := Carve.cabinet(self, 1.2, 0.58, 0.916, 2, "panels")
+			desk.position = SAM_DESK
+			desk.rotation.y = PI / 2
 			Kit.box(self, Vector3(0.5, 0.008, 0.72), SAM_DESK + Vector3(0.03, 0.92, 0), Color("7a5aa8"), 0.003)
 			Kit.solid(self, Vector3(0.7, 1.2, 1.2), SAM_DESK + Vector3(0, 0.6, 0))
 			Art.stand(self, "SM_Prop_Shop_Chair_01", SAM_DESK + Vector3(0.62, 0, -0.75), -60, 0.95)
@@ -495,41 +638,62 @@ func _cabinet(at: Vector3, colour: Color, trim: Color, _title: String) -> void:
 	add_child(glow)
 
 
+## A dark green sign board with a gold rim.
+func _plaque(n: Node3D, w: float, h: float) -> void:
+	Carve.box(n, Vector3(w, h, 0.05), Vector3.ZERO, Carve.gold(), 0.018)
+	Carve.box(n, Vector3(w - 0.05, h - 0.05, 0.056), Vector3.ZERO, Carve.mat(Color("17443a"), Carve.PAINT, 0.6), 0.006)
+	Carve.box(n, Vector3(w - 0.11, h - 0.11, 0.058), Vector3.ZERO, Carve.gold(), 0.002)
+	Carve.box(n, Vector3(w - 0.122, h - 0.122, 0.06), Vector3.ZERO, Carve.mat(Color("1b4e42"), Carve.PAINT, 0.6), 0.002)
+
+
 func _decor() -> void:
-	# Shop sign behind the bench: a dark board with bulbs round the edge.
+	# Shop sign behind the bench.
 	var s := Node3D.new()
-	s.position = Vector3(2.72, 2.2, -3.24)
+	s.position = Vector3(2.72, 2.1, -3.24)
 	add_child(s)
-	Kit.box(s, Vector3(1.9, 0.86, 0.06), Vector3.ZERO, Color("f0b94a"), 0.02)
-	Kit.box(s, Vector3(1.78, 0.74, 0.07), Vector3(0, 0, 0.002), Color("35264a"), 0.015)
-	Kit.label(s, "FIG", Vector3(0.0, 0.12, 0.045), 0.38, Color("ff9ad5"))
-	Kit.label(s, "ELECTRONICS REPAIR", Vector3(0, -0.21, 0.045), 0.135, Color("8dffe6"))
-	for i in 34:
-		var t := i / 34.0 * 5.2
-		var p := Vector2(-0.915 + t, 0.4) if t < 1.83 else (Vector2(0.915, 0.4 - (t - 1.83)) if t < 2.6 else (Vector2(0.915 - (t - 2.6), -0.4) if t < 4.43 else Vector2(-0.915, -0.4 + (t - 4.43))))
-		Kit.ball(s, 0.016, Vector3(p.x, p.y, 0.034), Color("fff2c4"), 1.3)
+	_plaque(s, 1.9, 0.84)
+	Carve.plate(s, Carve.arch(0.8, 0.24, 0.24), 0.04, Vector3(0, 0.41, 0), Carve.gold(), 0.01)
+	Carve.plate(s, Carve.arch(0.7, 0.19, 0.19), 0.05, Vector3(0, 0.42, 0), Carve.mat(Color("17443a"), Carve.PAINT, 0.6), 0.006)
+	Carve.plate(s, Carve.bolt(0.17), 0.016, Vector3(0, 0.51, 0.032), Carve.gold(), 0.002)
+	for row in [["FIG", 0.13, 0.36, Color("f6dfa4")], ["ELECTRONICS REPAIR", -0.19, 0.125, Color("f3ead0")]]:
+		var l := Kit.label(s, row[0], Vector3(0, row[1], 0.035), row[2], row[3])
+		l.font = _serif
+		l.shaded = true
 	# Cabinet with music gear under the sign.
-	Art.stand(self, "SM_Prop_Shop_Shelf_04", Vector3(2.72, 0, -3.02), 0, Vector3(0.72, 0.74, 0.6))
+	Carve.cabinet(self, 1.6, 0.48, 0.82, 3, "panels").position = Vector3(2.72, 0, -3.02)
 	Kit.solid(self, Vector3(1.75, 1.0, 0.55), Vector3(2.72, 0.5, -3.02))
 	Art.stand(self, "SM_Prop_Music_Boombox_01", Vector3(2.3, 0.82, -3.05), 8, 0.72)
 	Art.stand(self, "SM_Prop_Music_Turntable_01", Vector3(3.08, 0.82, -3.05), -6, 0.72)
-	# Pictures.
-	for a in [["SM_Prop_Music_Framed_Record_01", Vector3(-3.985, 1.95, -0.62), 0.72], ["SM_Prop_Music_Framed_Record_01", Vector3(-3.985, 1.95, -1.25), 0.72]]:
-		Art.put(self, a[0], a[1], 90, a[2])
+	# Pictures in thick gilded frames.
+	for y in [-1.25, -0.55]:
+		var frame := Node3D.new()
+		frame.position = Vector3(-3.97, 1.95, y)
+		frame.rotation = Vector3(0, PI / 2, 0.025 * signf(y + 0.9))
+		add_child(frame)
+		Carve.box(frame, Vector3(0.56, 0.62, 0.05), Vector3.ZERO, _ochre, 0.018)
+		Carve.box(frame, Vector3(0.46, 0.52, 0.052), Vector3(0, 0, 0.001), Carve.mat(Color("f0dfb6"), Carve.PAINT), 0.003)
+		Kit.cyl(frame, 0.19, 0.19, 0.012, Vector3(0, 0.02, 0.028), Color("24202b"), 24).rotation.x = PI / 2
+		Kit.cyl(frame, 0.065, 0.065, 0.014, Vector3(0, 0.02, 0.029), Color("a8283c") if y < -1.0 else Color("2f7478"), 18).rotation.x = PI / 2
+		Kit.cyl(frame, 0.008, 0.008, 0.016, Vector3(0, 0.02, 0.029), CREAM, 8).rotation.x = PI / 2
+		Kit.box(frame, Vector3(0.16, 0.03, 0.006), Vector3(0, -0.215, 0.028), Carve.GOLD, 0.002)
 	Art.stand(self, "SM_Prop_Notice_Board_01", Vector3(-3.95, 1.45, 2.65), 90, 0.72)
-	# Plants.
 	Art.stand(self, "SM_Prop_Planter_Plant_01", Vector3(-3.55, 0, 3.15), 30, 0.8)
-	Art.stand(self, "SM_Prop_Gumball_Machine_01", Vector3(-1.78, 0, 3.38), 180, 1.05)
-	Art.stand(self, "SM_Prop_Rubbish_Bin_01", Vector3(0.93, 0, -0.35), 0, 0.68)
+	Art.stand(self, "SM_Prop_Gumball_Machine_01", Vector3(-1.72, 0, 3.38), 180, 1.0)
+	var bin := Node3D.new()
+	bin.position = Vector3(1.02, 0, -0.35)
+	add_child(bin)
+	Carve.loft(bin, [[0.0, 0.11, 0.11], [0.03, 0.12, 0.12], [0.36, 0.15, 0.15], [0.4, 0.16, 0.16]], Vector3.ZERO, _green)
+	Carve.loft(bin, [[0.0, 0.135, 0.135], [0.002, 0.135, 0.135]], Vector3(0, 0.4, 0), Carve.mat(Color("241a20"), Carve.PAINT))
+	Carve.plate(bin, Carve.bolt(0.13), 0.01, Vector3(0, 0.2, 0.14), Carve.gold()).rotation.x = 0.09
 
 
 func _clutter() -> void:
 	# A patterned rug, boxes of old gear, a clock and shelves of things people never collected.
-	for r in [[1.05, "8f3a34"], [0.97, "e9c98a"], [0.88, "8f3a34"], [0.72, "2f6f73"], [0.42, "e9c98a"], [0.36, "8f3a34"]]:
+	for r in [[1.05, "5a2c3a"], [0.98, "d9ae64"], [0.95, "5a2c3a"], [0.74, "285f58"], [0.44, "d9ae64"], [0.41, "5a2c3a"]]:
 		Kit.cyl(self, r[0], r[0], 0.012, Vector3(0.9, 0.006 + (1.05 - r[0]) * 0.006, 1.35), Color(r[1]), 28)
 	for i in 14:
 		var a := TAU * i / 14
-		var d := Kit.box(self, Vector3(0.13, 0.004, 0.13), Vector3(0.9 + sin(a) * 0.57, 0.0145, 1.35 + cos(a) * 0.57), Color("e9c98a"), 0.001)
+		var d := Kit.box(self, Vector3(0.13, 0.004, 0.13), Vector3(0.9 + sin(a) * 0.57, 0.0145, 1.35 + cos(a) * 0.57), Color("d9ae64"), 0.001)
 		d.rotation.y = a + PI / 4
 	Art.stand(self, "SM_Prop_Warehouse_Cardboard_Box_03", Vector3(1.72, 0, -2.98), 12, 0.42)
 	Art.stand(self, "SM_Prop_Warehouse_Cardboard_Box_01", Vector3(1.7, 0.34, -2.98), -8, 0.5)
@@ -538,7 +702,7 @@ func _clutter() -> void:
 	var dial := Node3D.new()
 	dial.position = Vector3(-2.75, 2.36, -3.27)
 	add_child(dial)
-	Kit.cyl(dial, 0.27, 0.27, 0.06, Vector3.ZERO, Color("3b2a30"), 24).rotation.x = PI / 2
+	Kit.cyl(dial, 0.27, 0.27, 0.06, Vector3.ZERO, Color("8c4f42"), 24).rotation.x = PI / 2
 	Kit.cyl(dial, 0.25, 0.255, 0.02, Vector3(0, 0, 0.028), Color("f0b94a"), 24, 0.0, 0.3).rotation.x = PI / 2
 	Kit.cyl(dial, 0.225, 0.225, 0.02, Vector3(0, 0, 0.032), Color("fff6e2"), 24).rotation.x = PI / 2
 	for i in 60:
@@ -553,7 +717,7 @@ func _clutter() -> void:
 		clock_hands[h[2]] = hand
 	Kit.cyl(dial, 0.014, 0.014, 0.02, Vector3(0, 0, 0.05), Color("d9493f"), 10).rotation.x = PI / 2
 	for y in [1.28, 1.72]:
-		Art.slab(self, Vector3(1.5, 0.045, 0.32), Vector3(-2.95, y, -3.12), _pale, 0.01)
+		Carve.box(self, Vector3(1.5, 0.045, 0.32), Vector3(-2.95, y, -3.12), _pale, 0.01)
 		for x in [-3.55, -2.35]:
 			Kit.box(self, Vector3(0.03, 0.14, 0.03), Vector3(x, y - 0.09, -3.27), Color("3b3f4a"), 0.005)
 			Kit.box(self, Vector3(0.026, 0.026, 0.26), Vector3(x, y - 0.035, -3.14), Color("3b3f4a"), 0.005)
@@ -563,64 +727,75 @@ func _clutter() -> void:
 	Art.stand(self, "SM_Prop_Computer_Gaming_Console_01", Vector3(-3.5, 1.305, -3.14), 30, 0.7)
 	Art.stand(self, "SM_Prop_Computer_Modem_02", Vector3(-3.18, 1.305, -3.1), 0, 1.0)
 	Art.stand(self, "SM_Prop_Computer_Printer_01", Vector3(-2.68, 1.305, -3.08), -4, 0.62)
-	# Bunting over the window.
-	Kit.box(self, Vector3(4.9, 0.008, 0.008), Vector3(0.93, 2.72, 3.6), CREAM, 0.001)
-	for i in 15:
-		var flag := Kit.cyl(self, 0.09, 0.0, 0.16, Vector3(-1.4 + i * 0.335, 2.64, 3.6), [Color("d9493f"), Color("f2b33a"), Color("3a9c8e"), Color("e07a9f")][i % 4], 3)
-		flag.scale.z = 0.12
-	Kit.ball(self, 0.05, Vector3(-2.05, 2.3, 3.5), Color("f0b94a"))
-	# Ducts, a fan and a camera overhead.
-	Art.stand(self, "SM_Prop_CeilingFan_01", Vector3(1.4, 2.28, 0.4), 20, Vector3(0.62, 0.36, 0.62))
-	Art.stand(self, "SM_Prop_SecurityCamera_01", Vector3(3.8, 2.5, -3.05), -35, 0.8)
-	Art.put(self, "SM_Prop_Wall_Powerbox_01", Vector3(-3.985, 0.95, 0.15), 90, 0.8)
+	Kit.ball(self, 0.045, Vector3(-2.05, 2.2, 3.52), Carve.GOLD)
+
+
+## The door opens for anyone walking through it.
+func _process(delta: float) -> void:
+	super(delta)
+	var open := false
+	for p: Customer in get_tree().get_nodes_in_group("people"):
+		if p.walking and absf(p.global_position.x + 2.52) < 0.9 and p.global_position.z > 2.7 and p.global_position.z < 5.4:
+			open = true
+	_door.rotation.y = lerp_angle(_door.rotation.y, -1.75 if open else 0.0, minf(1.0, delta * (9.0 if open else 4.0)))
+
+
+## Light follows the day: pale mornings, golden afternoons, blue dusk outside.
+func set_clock(minutes: int) -> void:
+	super(minutes)
+	var t := clampf((minutes - 540) / 540.0, 0.0, 1.0)
+	_sun.light_color = Color("ffdca6").lerp(Color("ff9a58"), t)
+	_sun.light_energy = lerpf(2.6, 1.7, t * t)
+	_sun.rotation_degrees = Vector3(lerpf(-38, -24, t), lerpf(34, 12, t), 0)
+	_daylight.light_color = Color("c3d8ea").lerp(Color("7d86c4"), t * t)
+	_daylight.light_energy = lerpf(0.95, 0.4, t * t)
+	var mist := Color("9fb6c6").lerp(Color("414a72"), t * t)
+	_air.background_color = mist
+	_air.fog_light_color = mist
 
 
 func _lights() -> void:
-	var env := Environment.new()
-	env.background_mode = Environment.BG_SKY
-	var sky := Sky.new()
-	var air := ProceduralSkyMaterial.new()
-	air.sky_top_color = Color("6fb0e0")
-	air.sky_horizon_color = Color("ffe0b8")
-	air.ground_horizon_color = Color("ffe0b8")
-	sky.sky_material = air
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("cdc3da")
-	env.ambient_light_energy = 0.62
-	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_white = 1.6
-	env.ssao_enabled = true
-	env.ssao_radius = 0.6
-	env.ssao_intensity = 2.6
-	env.ssil_enabled = true
-	env.ssil_intensity = 0.8
-	env.glow_enabled = true
-	env.glow_intensity = 0.4
-	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.08
-	env.adjustment_contrast = 1.04
+	_air.background_mode = Environment.BG_COLOR
+	_air.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	_air.ambient_light_color = Color("a995bd")
+	_air.ambient_light_energy = 0.68
+	_air.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	# Cold mist that only starts out on the street.
+	_air.fog_enabled = true
+	_air.fog_mode = Environment.FOG_MODE_DEPTH
+	_air.fog_depth_begin = 7.0
+	_air.fog_depth_end = 34.0
+	_air.fog_depth_curve = 0.8
+	_air.fog_density = 0.85
+	_air.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	_air.tonemap_white = 1.7
+	_air.ssao_enabled = true
+	_air.ssao_radius = 0.7
+	_air.ssao_intensity = 2.8
+	_air.ssil_enabled = true
+	_air.ssil_intensity = 1.0
+	_air.glow_enabled = true
+	_air.glow_intensity = 0.5
+	_air.adjustment_enabled = true
+	_air.adjustment_saturation = 1.0
+	_air.adjustment_contrast = 1.05
 	var we := WorldEnvironment.new()
-	we.environment = env
+	we.environment = _air
 	add_child(we)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-34, 28, 0)
-	sun.light_color = Color("ffd9a8")
-	sun.light_energy = 1.5
-	sun.shadow_enabled = true
-	sun.shadow_blur = 1.5
-	sun.directional_shadow_max_distance = 22.0
-	add_child(sun)
-	for l in [[Vector3(-0.2, 2.3, -1.75), 1.35, true], [Vector3(-1.6, 2.3, 1.5), 1.15, true], [Vector3(2.6, 2.3, 1.5), 1.0, false], [Vector3(2.6, 2.3, -1.7), 0.8, false]]:
+	_sun.shadow_enabled = true
+	_sun.shadow_blur = 1.2
+	_sun.light_cull_mask = 1
+	_sun.directional_shadow_max_distance = 20.0
+	add_child(_sun)
+	for l in [[Vector3(-0.2, 2.42, -1.75), 1.75, true], [Vector3(-1.6, 2.42, 1.5), 1.45, true], [Vector3(2.6, 2.42, 1.5), 1.15, false], [Vector3(2.6, 2.42, -1.7), 1.0, false]]:
 		var o := OmniLight3D.new()
-		o.position = l[0] - Vector3(0, 0.12, 0)
+		o.position = l[0] - Vector3(0, 0.1, 0)
 		o.light_energy = l[1]
-		o.light_color = Color("ffe2b8")
-		o.omni_range = 5.5
+		o.light_color = Color("ffd08a")
+		o.omni_range = 5.6
+		o.omni_attenuation = 1.15
 		o.shadow_enabled = l[2]
+		o.light_cull_mask = 1
 		add_child(o)
-		var lamp := Art.stand(self, "SM_Prop_Lighting_Ceiling_Shaded_03", l[0], 0, Vector3(0.6, 0.6, 0.6))
-		var bulb := Kit.cyl(self, 0.17, 0.17, 0.01, l[0] + Vector3(0, 0.03, 0), Color("fff0c8"), 14, 1.7)
-		for g: GeometryInstance3D in lamp.find_children("*", "GeometryInstance3D", true, false) + [lamp, bulb]:
-			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		Carve.lantern(self, l[0], 3.0)
+	set_clock(540)

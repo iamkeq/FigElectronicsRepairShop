@@ -14,7 +14,8 @@ The game saves at the end of each day. Buy stock, parts and shop upgrades at the
 
 ## Artwork
 
-The shop is furnished with models from Synty's POLYGON Shops and City packs. They are licensed, so
+The wallpaper, woodwork and furniture are drawn and carved in code (`painted.gdshader`, `carve.gd`).
+The electronics and the street are models from Synty's POLYGON Shops and City packs. Those are licensed, so
 they are not in this repository. If you own the packs in Godot format, copy in the ones the game uses:
 
     python tools/copy_synty.py "path/to/your/assets/Synty"
