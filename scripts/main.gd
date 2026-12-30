@@ -10,7 +10,7 @@ const SHELF_SPOTS := {
 	"monitor": Vector3(2.9, 0, 2.6),
 }
 const WAIT_SPOTS: Array[Vector3] = [Vector3(0.6, 0, 2.75), Vector3(1.3, 0, 2.75), Vector3(2.0, 0, 2.75), Vector3(2.7, 0, 2.75)]
-const QUEUE: Array[Vector3] = [AT_COUNTER, Vector3(-0.85, 0, 1.24), Vector3(-1.45, 0, 1.72), Vector3(-2.15, 0, 1.95), Vector3(-2.55, 0, 2.6)]
+const QUEUE: Array[Vector3] = [AT_COUNTER, Vector3(-1.35, 0, 0.75), Vector3(-2.1, 0, 1.0), Vector3(-2.15, 0, 1.9), Vector3(-1.5, 0, 2.35)]  ## spread out, so nobody hides behind the first
 const RACK_X: Array[float] = [-1.62, -1.06, -0.5, 0.06, 0.62, 1.18]  ## one device each, so this is how many jobs you can hold
 const READY_X: Array[float] = [-2.72, -3.18, -3.64]
 const AT_LOCKER := Vector3(1.2, 0, 0.55)
@@ -20,9 +20,11 @@ const PLAY_PRICE := 3
 const SNACK_PRICE := 2
 const OPENING := 8 * 60
 const CLOSING := 20 * 60
+const LAST_HOUR := 19 * 60  ## when the player is told that closing time is near
 const CLOCK := 1.2  ## game minutes in a second, so a full day is ten minutes long
 const PATIENCE := 75.0  ## seconds a new customer waits to be served; twice that on day 1
 const RUSH := 1.15  ## same-day repairs cost this much more
+const MISSED := 0.9  ## a same-day repair that is not done by closing pays this share of the ordinary price, and no tip
 const WALK_IN_GAP := 35.0  ## seconds between drop-ins once everyone expected has been
 
 signal reload_wanted
@@ -57,9 +59,11 @@ var closed := false  ## after eight: the door is locked and the clock has stoppe
 var gap := 32.0
 var next_in := 3.0
 var elapsed := 0.0
+var list_open := false  ## the job list shows every job, not only the totals
 var _back_in := 4.0
 var _second := 0.0
 var busy := false
+var serving: Customer  ## who the player is making a deal with right now
 var _had_mouse := false
 var day_over := false
 var opened := false  ## false until the start screens are out of the way
@@ -147,7 +151,7 @@ func _reload() -> void:
 
 func _actions() -> void:
 	var keys := {"forward": [KEY_W, KEY_UP], "back": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT],
-		"use": [KEY_E], "turn": [KEY_R], "lens": [KEY_F], "menu": [KEY_ESCAPE],
+		"use": [KEY_E], "turn": [KEY_R], "list": [KEY_TAB], "lens": [KEY_F], "menu": [KEY_ESCAPE],
 		"look_left": [], "look_right": [], "look_up": [], "look_down": []}
 	if web:  # arrows look around, for when the browser will not hand over the mouse
 		keys.merge({"forward": [KEY_W], "back": [KEY_S], "left": [KEY_A], "right": [KEY_D],
@@ -186,6 +190,8 @@ func _process(delta: float) -> void:
 	if minutes != was:
 		room.set_clock(minutes)
 		_show_clock()
+		if was < LAST_HOUR and minutes >= LAST_HOUR and minutes < CLOSING:
+			_warn_closing()
 	if minutes >= CLOSING:
 		_close_shop()
 		return
@@ -293,28 +299,54 @@ func _close_shop() -> void:
 	visitors.clear()
 	room.flip_sign(false)
 	Sfx.play("bell")
-	hud.toast("Eight o'clock. The door is locked and the clock has stopped. Finish any repairs you like, then use the day book by the back shelves.", 10)
+	var unserved: Array[String] = []
+	var missed := 0
 	for c: Customer in people.duplicate():
 		if c.leaving:
 			continue
 		if c.info.purpose == "play":
 			_send_home(c)
-		elif c.job and not c.job.done and c.job != bench.job:
-			_send_off(c)
+		elif c.job and not c.job.done and not _in_hand(c.job):
+			missed += 0 if c.job.due else 1
+			_send_off(c, true)
+		elif c.job == null and c.purpose in ["repair", "buy"] and c != serving:
+			unserved.append(String(c.info.name).replace("\"", ""))
+			_send_home(c)
+	var text := "Eight o'clock. The door is locked and the clock has stopped.\nFinish any repairs you like, then use the day book by the back shelves."
+	if not unserved.is_empty():
+		text += "\n%s will come back another day." % (unserved[0] if unserved.size() == 1 else ", ".join(unserved.slice(0, -1)) + " and " + unserved[-1])
+	if missed > 0:
+		text += "\n%d %s promised for today will now pay less, with no tip." % [missed, "repair" if missed == 1 else "repairs"]
+	hud.toast(text, 10)
 	_list_jobs()
 
 
-## Closing time for somebody whose device is not done. The first time they leave it until tomorrow, for the ordinary price.
-## Anyone who already came back for it takes it home.
-func _send_off(c: Customer) -> void:
+func _warn_closing() -> void:
+	var due := jobs.filter(func(j: RepairJob) -> bool: return not j.done and (j.today or j.due)).size()
+	Sfx.play("bell")
+	hud.toast("Seven o'clock. The door locks at eight." + ("" if due == 0 else " %d %s still due today." % [due, "repair is" if due == 1 else "repairs are"]), 7)
+
+
+## Somebody is working on it at this very moment, so its owner stays to see how it goes.
+func _in_hand(job: RepairJob) -> bool:
+	return job == bench.job or workers.any(func(w: Worker) -> bool: return w.job == job)
+
+
+## Closing time for somebody whose device is not done. The first time they leave it until tomorrow, for less than
+## the ordinary price and no tip. Anyone who already came back for it takes it home.
+func _send_off(c: Customer, quiet := false) -> void:
 	var job := c.job
 	if job.due:
-		_quote(c, "\"Still not done? I'll take it as it is.\"")
+		if not quiet:
+			_quote(c, "\"Still not done? I'll take it as it is.\"")
 		Shop.notes.append("%s went home unfixed." % job.title)
 		_drop_job(job)
 	else:
-		_quote(c, "\"I'll come back for it tomorrow, then.\"")
-		job.quote = job.base
+		job.missed = true
+		job.quote = roundi(job.base * MISSED)
+		Shop.notes.append("%s was promised to %s for today. It now pays $%d and no tip." % [job.title, job.info.name, job.quote])
+		if not quiet:
+			_quote(c, "\"You said today. I'll pay $%d tomorrow, and no tip.\"" % job.quote)
 	_send_home(c)
 
 
@@ -466,7 +498,7 @@ func _send_home(c: Customer) -> void:
 	c.calm()
 	c.hold("")
 	_leave_cabinet(c)
-	c.walk([Vector3(-1.9, 0, 1.6), DOOR, OUTSIDE] as Array[Vector3])
+	c.walk([Vector3(-0.9, 0, 1.6), DOOR, OUTSIDE] as Array[Vector3])
 	await c.arrived
 	people.erase(c)
 	flags[c.info.id + "_gone"] = true
@@ -501,8 +533,10 @@ func _take_in(c: Customer) -> void:
 	device.rotation.y = PI
 	add_child(device)
 	_pause_for_panel()
-	hud.show_intake(c.info, RUSH, "" if _room_on_rack() else "Your rack is full, so finish something first.", closed)
+	serving = c
+	hud.show_intake(c.info, RUSH, MISSED, "" if _room_on_rack() else "Your rack is full, so finish something first.", closed)
 	var result: Array = await hud.intake_done
+	serving = null
 	_resume()
 	if result[0] == "no":
 		device.queue_free()
@@ -523,6 +557,7 @@ func _take_in(c: Customer) -> void:
 	job.info = c.info
 	job.base = result[1]
 	job.quote = result[1] if result[0] == "tomorrow" else roundi(result[1] * RUSH)
+	job.today = result[0] == "today"
 	job.device = device
 	c.job = job
 	jobs.append(job)
@@ -536,6 +571,8 @@ func _take_in(c: Customer) -> void:
 	_list_jobs()
 	if result[0] == "tomorrow":
 		_send_home(c)
+	elif closed:  # the clock struck eight while you were still talking
+		_send_off(c)
 	else:
 		_wait_about(c)
 
@@ -682,7 +719,7 @@ func _to_rack(job: RepairJob) -> void:
 	add_child(d)
 	_lean(d, Vector3(RACK_X[i], 1.53, -3.06))
 	var spot := Interactable.make(self, Vector3(0.52, 0.42, 0.5), Vector3(RACK_X[i], 1.68, -3.0),
-		func() -> String: return "Repair the " + job.title, Callable(self, "_start_job").bind(job), d)
+		func() -> String: return "Repair the %s for %s (%s)" % [job.title, job.info.name, _when(job)], Callable(self, "_start_job").bind(job), d)
 	job.set_meta("spot", spot)
 
 
@@ -833,6 +870,8 @@ func _pay(c: Customer, amount: int) -> void:
 
 func _tip(c: Customer) -> int:
 	var job := c.job
+	if job.missed:
+		return 0
 	var rate := 0.2 if job.quality > 0.95 else (0.1 if job.quality > 0.7 else 0.0)
 	if c.waited > 180.0 and not Shop.has("seats"):
 		rate *= 0.5
@@ -888,16 +927,29 @@ func _priya_talk(c: Customer) -> void:
 func _list_jobs() -> void:
 	var t := ""
 	if opened and not open:
-		t = "Closed for the day\nUse the day book when you are done" if closed else "The shop is closed\nFlip the sign on the door to open"
-	for c in people:
-		if c.patience > 0.0:
-			t += "\n%s is waiting, %ds left" % [c.info.name, ceili(c.patience)]
+		t = "Closed for the day\nFinish up in the day book" if closed else "The shop is closed\nFlip the sign on the door to open"
+	var hurried := people.filter(func(c: Customer) -> bool: return c.patience > 0.0)
+	hurried.sort_custom(func(a: Customer, b: Customer) -> bool: return a.patience < b.patience)
+	if not hurried.is_empty():
+		t += "\n%s leaves in %ds%s" % [hurried[0].info.name, ceili(hurried[0].patience), "  (+%d waiting)" % (hurried.size() - 1) if hurried.size() > 1 else ""]
 	if not jobs.is_empty():
-		t += "\nRack %d of %d" % [jobs.filter(func(j: RepairJob) -> bool: return not j.done).size(), rack.size()]
-	for j in jobs:
-		var here := is_instance_valid(j.customer) and not j.customer.leaving
-		t += "\n%s for %s, $%d  (%s)" % [j.title, j.info.name, j.quote, ("in a locker" if j in lockers else "ready") if j.done else ("waiting here" if here else ("due today" if j.due else "for tomorrow"))]
+		var left := jobs.filter(func(j: RepairJob) -> bool: return not j.done).size()
+		t += "\nRack %d of %d%s" % [left, rack.size(), ",  %d ready" % (jobs.size() - left) if left < jobs.size() else ""]
+		if not list_open:
+			t += "\n[Tab] Show jobs"
+		else:
+			for j in jobs:
+				t += "\n%s, %s, $%d (%s)" % [j.title, j.info.name, j.quote, _when(j)]
+			t += "\n[Tab] Hide jobs"
 	hud.set_jobs(t.strip_edges() if t != "" else "No jobs waiting")
+
+
+func _when(j: RepairJob) -> String:
+	if j.done:
+		return "in a locker" if j in lockers else "ready"
+	if is_instance_valid(j.customer) and not j.customer.leaving:
+		return "waiting here"
+	return "due today" if j.due else "for tomorrow"
 
 
 ## --- Selling and stock ---
@@ -1036,7 +1088,7 @@ func _leave_cabinet(c: Customer) -> void:
 ## --- Upgrades, Sam and machines ---
 
 func _upgraded(id: String) -> void:
-	hud.toast("%s is yours." % Shop.UPGRADES[id].name)
+	hud.toast(Shop.UPGRADES[id].get("bought", "%s is yours." % Shop.UPGRADES[id].name))
 	if id in ["helper", "screen_press"]:
 		_hire(id)
 	elif id == "lockers":  # whatever is waiting for an owner who isn't here moves straight in
@@ -1118,6 +1170,8 @@ func _worker_done(w: Worker, j: RepairJob) -> void:
 	if not j.do_for_player(w.who, w.quality):
 		hud.toast("%s ran out of parts for the %s. It is back on the rack." % [w.who, j.title.to_lower()])
 		_to_rack(j)
+		if closed and is_instance_valid(j.customer) and _waiting(j.customer):
+			_send_off(j.customer)
 
 
 ## --- Switching between walking and panels ---
@@ -1154,6 +1208,10 @@ func _pause_game() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("list") and not busy:
+		list_open = not list_open
+		_list_jobs()
+		return
 	if not event.is_action_pressed("menu") or day_over:
 		return
 	if bench.job:

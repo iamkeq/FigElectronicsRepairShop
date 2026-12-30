@@ -130,7 +130,7 @@ func _dress() -> void:
 
 
 func hint() -> String:
-	return "Click old batteries to bin them, take new ones from the tray, and match the + and - marks."
+	return "Click old batteries to bin them, take new ones from the tray, and match the + and - marks." + (" Have a good look inside while it is empty, too." if crust else "")
 
 
 func parts_needed() -> Dictionary:

@@ -27,6 +27,7 @@ var _prompt: Label
 var _ribbon: PanelContainer
 var _cross: Control
 var _jobs: Label
+var _jobs_box: Control
 var _toast: Label
 var _toast_box: PanelContainer
 var _toast_tween: Tween
@@ -54,7 +55,8 @@ func _ready() -> void:
 	_day = _label(when, "", 18, GOLD, true)
 	_clock = _label(when, "", 30, CREAM, true)
 	var left := _box(Control.PRESET_TOP_LEFT)
-	left.get_parent().position.y = 124
+	_jobs_box = left.get_parent()
+	_jobs_box.position.y = 124
 	_jobs = _label(left, "", 16, CREAM)
 	_cross = ColorRect.new()
 	_cross.color = Color(1, 0.94, 0.8, 0.9)
@@ -112,7 +114,9 @@ func set_clock(text: String) -> void:
 
 
 func set_jobs(text: String) -> void:
-	_jobs.text = text
+	if _jobs.text != text:
+		_jobs.text = text
+		_jobs_box.reset_size()
 
 
 func _place_toast() -> void:
@@ -173,6 +177,7 @@ func _build_bench() -> void:
 
 func show_bench(title: String) -> void:
 	_bench.visible = true
+	_jobs_box.visible = false
 	_bench_title.text = title
 	_lens.visible = Shop.has("lamp")
 	_cross.visible = false
@@ -186,6 +191,7 @@ func bench_say(text: String, tone: String) -> void:
 
 func hide_bench() -> void:
 	_bench.visible = false
+	_jobs_box.visible = true
 	_cross.visible = true
 
 
@@ -203,6 +209,7 @@ func _open(width: float) -> VBoxContainer:
 	v.add_theme_constant_override("separation", 10)
 	pc.add_child(v)
 	_cross.visible = false
+	_jobs_box.visible = false
 	set_prompt("")
 	return v
 
@@ -212,10 +219,11 @@ func close_modal() -> void:
 		modal.queue_free()
 		modal = null
 	_cross.visible = true
+	_jobs_box.visible = not _bench.visible
 
 
 ## The customer explains the problem; the player looks closer, names a price or refuses.
-func show_intake(info: Dictionary, rush := 1.0, full := "", late := false) -> void:
+func show_intake(info: Dictionary, rush := 1.0, missed := 1.0, full := "", late := false) -> void:
 	var v := _open(480)
 	# Off to the right, so the customer stays in view.
 	modal.anchor_left = 0.58
@@ -249,14 +257,22 @@ func show_intake(info: Dictionary, rush := 1.0, full := "", late := false) -> vo
 			intake_done.emit("no", -1)
 	var today := _button(v, "", offer.bind("today"))
 	var tomorrow := _button(v, "", offer.bind("tomorrow"))
+	var risk := _label(v, "", 15, CREAM)
+	risk.modulate.a = 0.8
 	var show_price := func(x: float) -> void:
 		price.text = "Your price: $%d" % int(x)
 		today.text = "I can do that today, for $%d" % roundi(int(x) * rush)
 		tomorrow.text = "That will be done tomorrow, for $%d" % int(x)
+		risk.text = "Promised today but not done by 8 PM: $%d and no tip." % roundi(int(x) * missed)
 	slider.value_changed.connect(show_price)
 	slider.value = (fair[0] + fair[1]) / 2
 	show_price.call(slider.value)
 	today.visible = not late  # the shop has already closed
+	risk.visible = not late and info.get("only", "") != "tomorrow"
+	if not late and info.has("only"):
+		(tomorrow if info.only == "today" else today).disabled = true
+		var why := _wrap(v, "\"I need it back today.\"" if info.only == "today" else "\"I can't wait here. I'll come back tomorrow.\"", 16)
+		why.add_theme_color_override("font_color", GOLD)
 	if full != "":
 		today.disabled = true
 		tomorrow.disabled = true
@@ -379,7 +395,7 @@ func show_welcome() -> void:
 	_wrap(v, "Agree a price at the counter, fix the device at the workbench behind you, then hand it back.", 18)
 	for r in [["Flip the sign to open.", "The clock runs from 8 AM, and the door locks itself at 8 PM."],
 			["Watch the bar over their head.", "New customers leave if nobody serves them in time."],
-			["Today or tomorrow?", "Same-day repairs pay more, but they wait here. Leave the rest for after closing."],
+			["Today or tomorrow?", "Today pays more, but miss 8 PM and you lose the tip and some of the price."],
 			["Test only when you are ready.", "One failed test halves your tip. Two lose it."],
 			["Mind the rent.", "$%d is due when you finish the day in the day book." % Shop.rent()]]:
 		_label(v, r[0], 19, GOLD, true)
@@ -450,7 +466,7 @@ func _sum(parent: Node, title: String, rows: Array, direction: int) -> void:
 func show_pause() -> void:
 	var v := _open(420)
 	_label(v, "Paused", 28, GOLD, true)
-	_wrap(v, "WASD to walk, mouse%s to look, E or left click to use things. At the bench: left click to work, right click or R to turn a part, F for the magnifier if you own it, Esc to step away." % (" or arrow keys" if OS.has_feature("web") else ""), 16)
+	_wrap(v, "WASD to walk, mouse%s to look, E or left click to use things. At the bench: left click to work, right click or R to turn a part, F for the magnifier if you own it, Tab for the job list, Esc to step away." % (" or arrow keys" if OS.has_feature("web") else ""), 16)
 	_button(v, "Resume", func() -> void: panel_closed.emit())
 	if not OS.has_feature("web"):
 		_button(v, "Quit game", func() -> void: get_tree().quit())

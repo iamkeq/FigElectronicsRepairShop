@@ -155,7 +155,7 @@ func _hand(side: String) -> Vector3:
 	return _skeleton.global_transform * _skeleton.get_bone_global_pose(Reach.bone(_skeleton, "hand", side)).origin
 
 
-## Shows a short line over the customer's head.
+## Shows a short line beside the customer's head, below the sign over the window.
 func speak(text: String) -> void:
 	if _bubble:
 		_bubble.queue_free()
@@ -163,13 +163,12 @@ func speak(text: String) -> void:
 	if text == "":
 		return
 	_bubble = Node3D.new()
-	_bubble.position.y = _over_head() + (0.05 if _timer else 0.0)
 	add_child(_bubble)
 	var width := 0.14 + text.length() * 0.042
 	_bubble_half = width / 2.0
 	Kit.box(_bubble, Vector3(width + 0.016, 0.176, 0.012), Vector3(0, 0, -0.006), Color("1f63d8"), 0.03)
 	Kit.box(_bubble, Vector3(width, 0.16, 0.016), Vector3.ZERO, Color("ffffff"), 0.03, 0.35)
-	Kit.box(_bubble, Vector3(0.055, 0.055, 0.012), Vector3(0, -0.085, 0), Color("ffffff"), 0.004, 0.35).rotation.z = PI / 4
+	Kit.box(_bubble, Vector3(0.055, 0.055, 0.012), Vector3(_bubble_half, 0, -0.002), Color("ffffff"), 0.004, 0.35).rotation.z = PI / 4
 	Kit.label(_bubble, text, Vector3(0, 0, 0.0095), 0.085, Color("14223c"))
 	for m in _bubble.get_children():
 		if m is MeshInstance3D:
@@ -196,17 +195,23 @@ func _process(delta: float) -> void:
 	_clock += delta
 	var cam := get_viewport().get_camera_3d()
 	if _bubble and cam:
+		var beside := Vector3(cam.global_basis.x.x, 0, cam.global_basis.x.z).normalized()
+		_bubble.global_position = global_position + Vector3(0, 1.66 * _size, 0) - beside * (_bubble_half + 0.27)
 		var to_cam := cam.global_position - _bubble.global_position
 		_bubble.global_rotation = Vector3(0, atan2(to_cam.x, to_cam.z), 0)
 		_bubble.visible = _bubble_fits(cam)
 	if _timer and cam:
+		_timer.position = Vector3(0, _over_head() - 0.16, 0)  # small while they stand in line
+		if _bubble and _bubble.visible:  # tucked under what they are saying
+			var beside := Vector3(cam.global_basis.x.x, 0, cam.global_basis.x.z).normalized()
+			_timer.global_position = global_position + Vector3(0, 1.66 * _size - 0.15, 0) - beside * 0.54
 		var over := cam.global_position - _timer.global_position
 		_timer.global_rotation = Vector3(0, atan2(over.x, over.z), 0)
 		var share := clampf(patience / patience_full, 0.0, 1.0)
 		_fill.scale.x = maxf(share, 0.01)
 		_fill.position.x = 0.065 - 0.18 * (1.0 - share)
 		_fill.material_override.albedo_color = Color("ff4d3d").lerp(Color("ffc22b"), clampf(share * 2.5, 0, 1)).lerp(Color("4fd07c"), clampf(share * 2.5 - 1.0, 0, 1))
-		_timer.scale = Vector3.ONE * (1.0 + (0.08 * sin(_clock * 12.0) if share < 0.25 else 0.0))
+		_timer.scale = Vector3.ONE * (1.0 if _bubble and _bubble.visible else 0.62) * (1.0 + (0.08 * sin(_clock * 12.0) if share < 0.25 else 0.0))
 	if _held:
 		_held.visible = not walking
 	if _bag:

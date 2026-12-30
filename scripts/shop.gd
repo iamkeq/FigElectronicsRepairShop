@@ -36,14 +36,14 @@ const UPGRADES := {
 	"driver": {"name": "Magnetic screwdriver", "cost": 90, "text": "One click undoes every screw."},
 	"meter": {"name": "Test meter", "cost": 120, "text": "The first failed test on each job is free."},
 	"lamp": {"name": "Magnifier lamp", "cost": 110, "text": "Press F at the bench to see where to look."},
-	"seats": {"name": "Comfy seats", "cost": 100, "text": "A long wait no longer shrinks tips."},
+	"seats": {"name": "Comfy seats", "cost": 100, "text": "A long wait no longer shrinks tips.", "bought": "Comfy seats are yours."},
 	"parts_wall": {"name": "Parts wall", "cost": 160, "text": "Reorders repair parts when they run low."},
-	"lockers": {"name": "Pickup lockers", "cost": 220, "text": "Owners collect overnight repairs and pay by themselves."},
+	"lockers": {"name": "Pickup lockers", "cost": 220, "text": "Owners collect overnight repairs and pay by themselves.", "bought": "Pickup lockers are yours."},
 	"arcade_1": {"name": "Arcade: Fig Fighters", "cost": 180, "text": "Customers pay to play, even while they wait."},
 	"arcade_2": {"name": "Arcade: Moon Muncher", "cost": 260, "text": "A second cabinet, and more visitors.", "needs": "arcade_1"},
 	"monitors": {"name": "Monitor display", "cost": 140, "text": "Sell monitors, your priciest shelf item."},
 	"pc_builds": {"name": "PC building sign", "cost": 200, "text": "Customers order custom PCs."},
-	"helper": {"name": "Hire Sam", "cost": 150, "text": "Hand Sam a repair. Wages are $35 a day."},
+	"helper": {"name": "Hire Sam", "cost": 150, "text": "Hand Sam a repair. Wages are $35 a day.", "bought": "Sam works here now."},
 	"screen_press": {"name": "Screen press machine", "cost": 380, "text": "Swaps phone screens by itself."},
 }
 
@@ -69,6 +69,7 @@ var overnight: Array = []  ## devices left in the shop, as RepairJob.pack() make
 var counting = null  ## a Dictionary that notes parts used while the player works at the bench
 var notes: Array[String] = []
 var recent_guests: Array = []  ## what the last few days' customers looked like, so new ones look different
+var recent_kinds: Array = []  ## the last few kinds of repair, oldest first, so they keep changing
 var recent_lines: Array = []  ## what customers have said, oldest first, so nobody repeats it soon
 
 
@@ -82,6 +83,7 @@ func new_game() -> void:
 	owned.clear()
 	recent_guests = []
 	recent_lines = []
+	recent_kinds = []
 	overnight = []
 	keep = KEEP.duplicate()
 	for id in ITEMS:
@@ -199,7 +201,7 @@ func has_save() -> bool:
 func save_game() -> void:
 	var f := FileAccess.open(save_path, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"day": day, "cash": cash, "stock": stock, "prices": prices, "owned": owned, "keep": keep, "recent_guests": recent_guests, "recent_lines": recent_lines, "overnight": var_to_str(overnight)}))
+		f.store_string(JSON.stringify({"day": day, "cash": cash, "stock": stock, "prices": prices, "owned": owned, "keep": keep, "recent_guests": recent_guests, "recent_lines": recent_lines, "recent_kinds": recent_kinds, "overnight": var_to_str(overnight)}))
 
 
 func load_game() -> bool:
@@ -216,6 +218,7 @@ func load_game() -> bool:
 		prices[id] = int(data.prices.get(id, ITEMS[id].sell))
 	recent_guests = Array(data.get("recent_guests", []))
 	recent_lines = Array(data.get("recent_lines", []))
+	recent_kinds = Array(data.get("recent_kinds", []))
 	var wanted: Dictionary = data.get("keep", {})
 	for id in wanted:
 		if ITEMS.has(id):

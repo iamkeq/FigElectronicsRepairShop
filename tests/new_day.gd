@@ -91,12 +91,22 @@ func _closing() -> void:
 	await wait(0.1)
 	main.hud.intake_done.emit("tomorrow", 40)
 	await wait(0.2)
+	main._arrive(_guest("Hal", "remote"))
+	if not await front("Hal"):
+		return
+	var lost := Shop.lost
 	main.visitors.append(_guest("Fay", "remote"))
 	main.next_in = 999.0
+	main.elapsed = (Main.LAST_HOUR - Main.OPENING) / Main.CLOCK - 0.5
+	await wait(1.0)
+	check("Seven" in main.hud._toast.text and "1 repair is still due today" in main.hud._toast.text, "a warning at 7 PM")
 	main.elapsed = (Main.CLOSING - Main.OPENING) / Main.CLOCK - 0.5
 	await wait(1.5)
 	check(main.closed and not main.open and main.visitors.is_empty() and main.room.door_sign.text == "CLOSED", "the door closes by itself at 8 PM")
-	check(_job("Bob").quote == 50 and _job("Bob").customer.leaving, "Bob leaves his robot until tomorrow at the ordinary price")
+	check(_job("Bob").quote == 45 and _job("Bob").missed and _job("Bob").customer.leaving, "Bob was promised today, so he leaves his robot for $45")
+	var hal: Customer = main.people.filter(func(p: Customer) -> bool: return p.info.id == "Hal")[0]
+	check(hal.leaving and Shop.lost == lost, "Hal goes home politely and does not count as lost")
+	check("Hal will come back" in main.hud._toast.text, "the closing message says so")
 	await stand(Vector3(0.6, 0.02, -1.2), Vector3(-1.6, 1.4, 3))
 	await shot("night")
 	Engine.time_scale = 6.0
@@ -197,6 +207,20 @@ func _rack_limit() -> void:
 	check(offers.size() == 2 and offers.all(func(b: Button) -> bool: return b.disabled), "a full rack takes no more jobs")
 	await shot("rack_full")
 	main.hud.intake_done.emit("no", 0)
-	await wait(0.2)
+	await wait(0.3)
+	for only in ["today", "tomorrow"]:
+		var g := _guest("Only_" + only, "remote")
+		g.only = only
+		main.hud.show_intake(g, Main.RUSH, Main.MISSED)
+		await wait(0.1)
+		var usable: Array = main.hud.modal.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return not b.disabled and (b.text.begins_with("I can") or b.text.begins_with("That will")))
+		check(usable.size() == 1 and (only == "today") == usable[0].text.begins_with("I can"), "somebody who can only do " + only)
+		await shot("only_" + only)
+	main.hud.close_modal()
+	check(main.hud._jobs_box.visible and not "Guest3" in main.hud._jobs.text, "the job list stays short")
+	await key(KEY_TAB)
+	check("Guest3" in main.hud._jobs.text, "Tab shows every job")
+	await shot("jobs_open")
+	await key(KEY_TAB)
 	await stand(Vector3(-0.2, 0.02, -1.0), Vector3(-0.2, 1.6, -3.06))
 	await shot("rack_six")

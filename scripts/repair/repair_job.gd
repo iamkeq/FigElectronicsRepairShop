@@ -10,6 +10,8 @@ var title := ""
 var kind := ""
 var quote := 0
 var base := 0  ## the price without the extra for doing it the same day
+var today := false  ## promised for the day it came in
+var missed := false  ## promised for that day and not done in time, so there is no tip
 var due := false  ## left on an earlier day, so its owner is back for it today
 var used := {}  ## parts fitted so far, handed back if it has to be started again
 var device: RepairDevice
@@ -47,7 +49,7 @@ func do_for_player(who: String, result: float) -> bool:
 
 ## Everything needed to carry on with this job another day.
 func pack() -> Dictionary:
-	return {"info": info, "kind": kind, "title": title, "quote": quote, "base": base, "done": done, "quality": quality, "done_by": done_by}
+	return {"info": info, "kind": kind, "title": title, "quote": quote, "base": base, "missed": missed, "done": done, "quality": quality, "done_by": done_by}
 
 
 static func unpack(d: Dictionary) -> RepairJob:

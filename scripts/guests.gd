@@ -2,6 +2,9 @@ class_name Guests
 ## Decides who visits on each day. Day 1 is written by hand; later days are mixed from the lists here,
 ## with people made up by CustomerCreator.
 
+const ONLY_TODAY := 0.15  ## share of customers who will not leave their device overnight
+const ONLY_TOMORROW := 0.2  ## share who cannot wait in the shop
+
 static var _creator: CustomerCreator  ## makes up everyone who isn't written by hand
 
 ## Each device: name, clue, parts text, fair price, first day it can turn up, and what people say.
@@ -104,17 +107,20 @@ static func for_day(day: int, rng: RandomNumberGenerator) -> Array:
 	_creator = CustomerCreator.new(rng, Shop.recent_guests)
 	if day == 1:
 		list = first_day()
+		for g in list:
+			if g.has("device"):
+				_note(g.device)
 	else:
-		var kinds := _kinds(day)
-		_shuffle(kinds, rng)
+		var first: Array = []
 		# New things first on day 2, so the player meets them straight away.
 		if day == 2:
-			kinds = ["laptop", "pc", "console", "tv"]
+			first = ["laptop", "pc", "console", "tv"]
 		elif day == 3:
-			var fresh := ["cassette", "pad", "printer"]
-			kinds = fresh + kinds.filter(func(k: String) -> bool: return not k in fresh)
+			first = ["cassette", "pad", "printer"]
 		for i in mini(3 + day / 2, 6):
-			list.append(_repair(kinds[i % kinds.size()], rng))
+			if i < first.size():
+				_note(first[i])
+			list.append(_repair(first[i] if i < first.size() else _deal(_kinds(day), rng), rng))
 		if Shop.has("pc_builds"):
 			list.insert(1, _build(rng))
 		for i in 1 + (1 if day >= 4 else 0):
@@ -138,12 +144,26 @@ static func _kinds(day: int) -> Array:
 	return REPAIRS.keys().filter(func(k: String) -> bool: return REPAIRS[k].day <= day)
 
 
+## Picks a kind of repair that has not come in lately.
+static func _deal(kinds: Array, rng: RandomNumberGenerator) -> String:
+	var lately := Shop.recent_kinds.slice(-clampi(kinds.size() - 2, 0, 5))
+	var fresh := kinds.filter(func(k: String) -> bool: return not k in lately)
+	var kind: String = fresh[rng.randi_range(0, fresh.size() - 1)]
+	_note(kind)
+	return kind
+
+
+static func _note(kind: String) -> void:
+	Shop.recent_kinds.append(kind)
+	if Shop.recent_kinds.size() > 8:
+		Shop.recent_kinds.pop_front()
+
+
 ## Somebody who drops in once everyone expected that day has been.
 static func walk_in(day: int, rng: RandomNumberGenerator) -> Dictionary:
 	if rng.randf() < 0.5:
 		return _shopper(rng)
-	var kinds := _kinds(day) if day > 1 else ["remote", "robot"]
-	return _repair(kinds[rng.randi_range(0, kinds.size() - 1)], rng)
+	return _repair(_deal(_kinds(day) if day > 1 else ["remote", "robot", "stereo", "handheld"], rng), rng)
 
 
 ## Somebody who only came for the arcade.
@@ -182,6 +202,9 @@ static func _repair(kind: String, rng: RandomNumberGenerator) -> Dictionary:
 	g.merge({"purpose": "repair", "device": kind, "device_name": r.name, "clue": r.clue, "parts": r.parts, "fair": r.fair,
 		"line": _fresh(r.lines, rng), "budget": int(r.fair[1] * rng.randf_range(0.95, 1.35)),
 		"thanks": _fresh(THANKS, rng)})
+	var roll := rng.randf()
+	if roll < ONLY_TODAY + ONLY_TOMORROW:
+		g.only = "today" if roll < ONLY_TODAY else "tomorrow"
 	return g
 
 

@@ -83,7 +83,7 @@ func _rack() -> void:
 		await shot("rack_" + set_[0])
 		for i in set_.size():
 			await stand(Vector3(Main.RACK_X[i], 0.02, -1.95), Vector3(Main.RACK_X[i], 1.68, -3.06))
-			check(main.player.target != null and main.player.target.prompt.call() == "Repair the " + set_[i], set_[i] + " can be picked from the rack")
+			check(main.player.target != null and main.player.target.prompt.call().begins_with("Repair the " + set_[i]), set_[i] + " can be picked from the rack")
 		for j in all:
 			await _drop(j)
 
