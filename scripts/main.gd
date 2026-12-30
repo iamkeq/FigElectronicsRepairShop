@@ -21,7 +21,7 @@ signal reload_wanted
 ## Set by the automated play-through so it never grabs the real mouse.
 static var hands_off := false
 
-var room := ShopRoom.new()
+var room: ShopRoom = SyntyRoom.new() if Art.ready() else ShopRoom.new()
 var player := Player.new()
 var bench := RepairBench.new()
 var hud := Hud.new()
@@ -584,7 +584,7 @@ func _hire(id: String) -> void:
 		at = ShopRoom.SAM_DESK
 		w.bench_spot = at + Vector3(0, 0.925, 0)
 		var sam := Customer.new()
-		sam.setup({"purpose": "", "name": "Sam", "skin": Color("a86f4c"), "top": Color("2f8f7a"), "hair": Color("e8b25a"), "style": "bun", "apron": true})
+		sam.setup({"purpose": "", "name": "Sam", "model": "Worker_helper_f", "paint": {"8553bd": "2f8f7a", "633e8d": "236b5c"}})
 		w.add_child(sam)
 		sam.position = at + Vector3(0.72, 0, 0)
 		sam.rotation.y = -PI / 2

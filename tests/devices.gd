@@ -26,7 +26,7 @@ func run_test() -> void:
 
 func fix(kind: String, how: Callable) -> void:
 	var c := Customer.new()
-	c.setup({"purpose": "", "name": kind, "id": kind, "skin": Color.TAN, "top": Color.RED, "hair": Color.BLACK, "thanks": ""})
+	c.setup({"purpose": "", "name": kind, "id": kind, "thanks": ""})
 	c.position = Vector3(2, 0, 2.5)
 	main.add_child(c)
 	var j := RepairJob.new()

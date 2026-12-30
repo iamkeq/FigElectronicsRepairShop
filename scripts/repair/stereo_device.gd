@@ -79,6 +79,39 @@ func setup(rng: RandomNumberGenerator) -> void:
 		add_screw(p)
 	var tray := add_tray("fuse", Vector3(0.42, 0, 0.02))
 	_fuse_model(tray, false)
+	_dress()
+
+
+## Looks only: nothing here can be clicked.
+func _dress() -> void:
+	var wood := Color("a8593a")
+	var keep: Array[Rect2] = [Rect2(-0.17, -0.112, 0.34, 0.235)]
+	Detail.board(self, Rect2(-0.22, -0.15, 0.44, 0.3), 0.027, Color("2d6b57"), 7, keep)
+	var d := Detail.new()
+	d.case_inside(0.475, 0.32, 0.027, 0.112, wood)
+	d.feet(0.52, 0.36)
+	d.box(Vector3(0.495, 0.006, 0.004), Vector3(0, 0.112, 0.1835), Color("c89a4a"), 0.0, 0.001, 0.0, 0.4)
+	d.box(Vector3(0.495, 0.006, 0.004), Vector3(0, 0.01, 0.1835), Color("c89a4a"), 0.0, 0.001, 0.0, 0.4)
+	for x in [-0.17, 0.17]:
+		d.cyl(0.05, 0.006, Vector3(x, 0.06, 0.1845), Color("c89a4a"), Detail.FRONT, 18, 0.0, 0.4)
+		for i in 8:
+			var a := TAU * i / 8
+			d.cyl(0.0022, 0.004, Vector3(x + sin(a) * 0.036, 0.06 + cos(a) * 0.036, 0.192), Color("6a5a78"), Detail.FRONT, 6)
+	d.box(Vector3(0.142, 0.046, 0.006), Vector3(0, 0.08, 0.1835), Color("2b2233"), 0.0, 0.002)
+	for i in 11:
+		d.box(Vector3(0.0014, 0.012 if i % 5 == 0 else 0.007, 0.001), Vector3(-0.05 + i * 0.01, 0.087, 0.1895), Color("1c4a48"), 0.0, 0.0002)
+	d.box(Vector3(0.002, 0.03, 0.0015), Vector3(0.018, 0.08, 0.19), Color("d9493f"), 0.0, 0.0002, 0.6)
+	for x in [-0.045, 0.0, 0.045]:
+		d.box(Vector3(0.002, 0.009, 0.002), Vector3(x, 0.041, 0.1955), Color("fff0cf"), 0.0, 0.0003)
+	d.build(self)
+	var top := Detail.new()
+	top.seam(Vector2(0.525, 0.365), 0.0121, wood.darkened(0.25))
+	for x in [-0.17, 0.17]:
+		for i in 4:
+			top.box(Vector3(0.06 + 0.03 * (i % 2), 0.0006, 0.0014), Vector3(x + 0.01 * (i % 3), 0.0121, -0.09 + i * 0.055), wood.darkened(0.12), 0.03, 0.0002)
+	top.box(Vector3(0.07, 0.002, 0.022), Vector3(0, 0.0125, 0.125), Color("c89a4a"), 0.0, 0.0006, 0.0, 0.4)
+	top.build(cover)
+	Kit.label(cover, "HI-FI", Vector3(0, 0.0141, 0.125), 0.018, Color("4a2a1c"), true)
 
 
 func hint() -> String:

@@ -33,6 +33,31 @@ func setup() -> void:
 	n.scale = Vector3.ONE * 0.5
 	add_tray("new_phone", Vector3(0.36, 0, 0)).add_child(n)
 	_phone(n, Vector3.ZERO, Color("3f6fb0"), Color("5ad1e6"))
+	_dress()
+
+
+## Looks only: nothing here can be clicked.
+func _dress() -> void:
+	var d := Detail.new()
+	for s in [[OLD, Color("6b6f82")], [NEW, Color("1f5548")]]:
+		var at: Vector3 = s[0]
+		if at == OLD:
+			for z in [-0.06, -0.025]:
+				d.box(Vector3(0.004, 0.007, 0.026), at + Vector3(-0.077, 0.011, z), s[1], 0.0, 0.001)
+			for i in 5:
+				d.box(Vector3(0.012, 0.0006, 0.0012), at + Vector3(0.02 + (i - 2) * 0.012, 0.0231, -0.09 + 0.01 * (i % 3)), Color("b9c8da"), i * 0.8, 0.0002)
+		else:
+			# Corner marks showing where the new phone goes.
+			for x in [-1, 1]:
+				for z in [-1, 1]:
+					d.box(Vector3(0.024, 0.0012, 0.004), at + Vector3(x * 0.066, 0.0035, z * 0.141), Color("fff0cf"), 0.0, 0.0003)
+					d.box(Vector3(0.004, 0.0012, 0.024), at + Vector3(x * 0.076, 0.0035, z * 0.131), Color("fff0cf"), 0.0, 0.0003)
+	d.build(self)
+	var chip := Detail.new()
+	for x in [-1, 1]:
+		for i in 3:
+			chip.box(Vector3(0.006, 0.0012, 0.0035), Vector3(x * 0.0055, 0.0036, (i - 1) * 0.005), Detail.GOLD, 0.0, 0.0003, 0.0, 0.5)
+	chip.build(sim)
 
 
 func hint() -> String:

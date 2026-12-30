@@ -90,11 +90,41 @@ func setup(build: bool, for_games: bool, rng: RandomNumberGenerator, improve := 
 	set_cover(lid)
 	add_screw(Vector3(0.185, 0.113, -0.14))
 	add_screw(Vector3(0.185, 0.113, 0.14))
+	_dress()
 
 
 ## The stock item a slot should end up with.
 func _wanted(slot: String) -> String:
 	return "gpu_pro" if slot == "gpu" and (gaming or upgrade == "gpu") else slot
+
+
+## Looks only: nothing here can be clicked.
+func _dress() -> void:
+	var shell := Color("4b3566") if gaming else Color("5b6a86")
+	Detail.board(self, Rect2(-0.186, -0.146, 0.242, 0.272), 0.0272, Color("2d6b57"), 13, [Rect2(0.01, 0.08, 0.09, 0.07), Rect2(0.0, -0.05, 0.1, 0.06)])
+	var d := Detail.new()
+	d.case_inside(0.385, 0.32, 0.027, 0.082, shell)
+	d.feet(0.42, 0.36)
+	# Rear plate, drive cage and a bundle of cables tied to the wall.
+	d.vents(5, Vector3(0.003, 0.05, 0.012), Vector3(0, 0, 0.02), Vector3(-0.194, 0.055, 0.05), Detail.STEEL)
+	d.vents(7, Vector3(0.004, 0.03, 0.005), Vector3(0, 0, 0.011), Vector3(0.216, 0.05, 0.09), shell.darkened(0.5))
+	d.box(Vector3(0.1, 0.002, 0.085), Vector3(0.12, 0.0205, -0.1), Color("7f8596"), 0.0, 0.0005, 0.0, 0.3)
+	for i in 4:
+		d.box(Vector3(0.0045, 0.0045, 0.17), Vector3(0.178 + i * 0.0045, 0.03 + 0.004 * (i % 2), 0.0), [Color("d9493f"), Color("2b2f3b"), Color("f2c14e"), Color("2b2f3b")][i], 0.0, 0.001)
+	for z in [-0.05, 0.03]:
+		d.box(Vector3(0.024, 0.012, 0.005), Vector3(0.185, 0.032, z), Color("fff0cf"), 0.0, 0.001)
+	d.cyl(0.011, 0.004, Vector3(0.17, 0.06, 0.181), Detail.STEEL, Detail.FRONT, 14, 0.0, 0.4)
+	d.cyl(0.007, 0.006, Vector3(0.17, 0.06, 0.181), Color("7ff0c0"), Detail.FRONT, 12, 0.8)
+	for x in [-0.185, -0.165]:
+		d.box(Vector3(0.012, 0.006, 0.004), Vector3(x, 0.06, 0.1805), Detail.BLACK, 0.0, 0.0008)
+	d.build(self)
+	var top := Detail.new()
+	top.seam(Vector2(0.425, 0.365), 0.0091, shell.darkened(0.2))
+	top.box(Vector3(0.254, 0.003, 0.214), Vector3(-0.04, 0.0089, 0), shell.darkened(0.35), 0.0, 0.0008)
+	for i in 3:
+		top.box(Vector3(0.012, 0.0006, 0.17 - i * 0.03), Vector3(-0.09 + i * 0.022, 0.0112, 0), Color("3d5478"), 0.5, 0.0002)
+	top.vents(8, Vector3(0.055, 0.0012, 0.005), Vector3(0, 0, 0.012), Vector3(0.145, 0.0092, 0), shell.darkened(0.45))
+	top.build(cover)
 
 
 func hint() -> String:
@@ -242,6 +272,61 @@ func _make_part(item: String, burnt: bool) -> RepairPart:
 
 
 func _model(n: Node, item: String, burnt: bool) -> void:
+	_model_shape(n, item, burnt)
+	var d := Detail.new()
+	match item:
+		"cpu":
+			for i in 7:
+				d.box(Vector3(0.0022, 0.012, 0.066), Vector3((i - 3) * 0.0095, 0.004, 0), Detail.STEEL, 0.0, 0.0004, 0.0, 0.4)
+			d.cyl(0.0335, 0.012, Vector3(0, 0.008, 0), Color("262430"), Basis(), 18)
+			d.cyl(0.0085, 0.004, Vector3(0, 0.0205, 0), Color("fff0cf"), Basis(), 12)
+			for x in [-1, 1]:
+				for z in [-1, 1]:
+					d.cyl(0.0035, 0.01, Vector3(x * 0.03, 0.004, z * 0.03), Detail.BLACK, Basis(), 8)
+		"ram":
+			for x in [-0.008, 0.008]:
+				for i in 14:
+					d.box(Vector3(0.0098, 0.005, 0.0045), Vector3(x, -0.0125, -0.05 + i * 0.0077), Detail.GOLD, 0.0, 0.0003, 0.0, 0.4)
+			for z in [-1, 1]:
+				d.box(Vector3(0.03, 0.02, 0.005), Vector3(0, -0.004, z * 0.0605), Color("fff0cf"), 0.0, 0.001)
+		"ssd":
+			d.box(Vector3(0.03, 0.0008, 0.004), Vector3(-0.006, 0.0077, -0.008), Color("3a2438"), 0.0, 0.0002)
+			d.box(Vector3(0.042, 0.0008, 0.002), Vector3(0, 0.0077, 0.002), Color("8a5a1c"), 0.0, 0.0002)
+			d.box(Vector3(0.036, 0.0008, 0.002), Vector3(-0.003, 0.0077, 0.008), Color("8a5a1c"), 0.0, 0.0002)
+			for x in [-1, 1]:
+				for z in [-1, 1]:
+					d.cyl(0.0022, 0.001, Vector3(x * 0.037, 0.0062, z * 0.026), Detail.STEEL, Basis(), 8, 0.0, 0.4)
+			d.box(Vector3(0.006, 0.006, 0.034), Vector3(0.043, -0.001, 0), Detail.BLACK, 0.0, 0.001)
+		"psu":
+			for r in [0.018, 0.027]:
+				for i in 14:
+					var a := TAU * i / 14
+					d.box(Vector3(r * 0.46, 0.002, 0.0018), Vector3(sin(a) * r, 0.0312, cos(a) * r), Color("a9a6bd"), a, 0.0003)
+			d.cyl(0.007, 0.003, Vector3(0, 0.032, 0), Color("a9a6bd"), Basis(), 10)
+			for x in [-1, 1]:
+				for z in [-1, 1]:
+					d.cyl(0.0032, 0.001, Vector3(x * 0.045, 0.0278, z * 0.04), Detail.STEEL, Basis(), 8, 0.0, 0.4)
+			d.box(Vector3(0.05, 0.02, 0.001), Vector3(0, 0, 0.0478), Color("f2c14e"), 0.0, 0.0003)
+		_:
+			var pro := item == "gpu_pro"
+			d.box(Vector3(0.218, 0.003, 0.054), Vector3(0, -0.0145, 0), Color("1f4f40"), 0.0, 0.0006)
+			d.box(Vector3(0.004, 0.034, 0.054), Vector3(-0.109, 0.002, 0), Detail.STEEL, 0.0, 0.0008, 0.0, 0.4)
+			for i in 12:
+				d.box(Vector3(0.0055, 0.0032, 0.004), Vector3(-0.045 + i * 0.0075, -0.0145, 0.0265), Detail.GOLD, 0.0, 0.0003, 0.0, 0.4)
+			for x in ([-0.07, 0.0, 0.07] if pro else [-0.04]):
+				d.cyl(0.0238, 0.003, Vector3(x, 0.0148, 0), Color("fff0cf") if pro else Color("5d6a8c"), Basis(), 18)
+				for i in 4:
+					d.box(Vector3(0.034, 0.0022, 0.005), Vector3(x, 0.019, 0), Color("b9bcc9"), i * PI / 4, 0.0005)
+				d.cyl(0.006, 0.003, Vector3(x, 0.0205, 0), Color("3a3047"), Basis(), 10)
+			if not pro:
+				d.vents(9, Vector3(0.0025, 0.0014, 0.036), Vector3(0.008, 0, 0), Vector3(0.045, 0.0152, 0), Color("4d5877"))
+	if burnt:
+		for at in [Vector3(0.012, 0.0158, 0.022), Vector3(-0.012, 0.0158, 0.018), Vector3(0.0, 0.0158, 0.036)]:
+			d.cyl(0.007, 0.002, at, Color("15110f"), Basis(), 7)
+	d.build(n)
+
+
+func _model_shape(n: Node, item: String, burnt: bool) -> void:
 	match item:
 		"cpu":
 			Kit.box(n, Vector3(0.07, 0.012, 0.07), Vector3(0, -0.005, 0), Color("d9dbe6"), 0.003, 0.0, 0.3)

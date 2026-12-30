@@ -54,6 +54,51 @@ func setup(rng: RandomNumberGenerator) -> void:
 		for z in [-0.14, 0.14]:
 			add_screw(Vector3(x, 0.114, z))
 	_show_picture()
+	_dress()
+
+
+## Looks only: nothing here can be clicked.
+func _dress() -> void:
+	var body := Color("a8593a")
+	Detail.board(self, Rect2(-0.197, -0.147, 0.394, 0.294), 0.0272, Color("3b5f8a"), 9, [], false)
+	var d := Detail.new()
+	d.case_inside(0.405, 0.3, 0.027, 0.082, body)
+	d.feet(0.44, 0.34)
+	# Flyback coil: copper windings, fins and a fat red lead.
+	for i in 5:
+		d.cyl(0.032, 0.0022, Vector3(0.14, 0.0755 + i * 0.0038, -0.06), Color("b06a2a"), Basis(), 14, 0.0, 0.3)
+	for i in 6:
+		d.box(Vector3(0.0935, 0.04, 0.003), Vector3(0.14, 0.05, -0.108 + i * 0.019), Color("54516a"), 0.0, 0.0008)
+	d.box(Vector3(0.03, 0.001, 0.022), Vector3(0.115, 0.0756, -0.018), Color("f2c14e"), 0.0, 0.0003)
+	d.build(self)
+	var lead := MeshInstance3D.new()
+	lead.mesh = Kit.cable_mesh(Vector3(0.14, 0.09, -0.06), Vector3(0.07, 0.03, -0.13), 0.012, 0.004)
+	lead.material_override = Kit.mat(Color("d9493f"))
+	add_child(lead)
+	for k in knobs:
+		var ring := Detail.new()
+		ring.cyl(0.032, 0.002, Vector3(0, -0.012, 0), Color("2a3f5c"), Basis(), 16)
+		for i in 10:
+			var a := TAU * i / 10
+			ring.box(Vector3(0.004, 0.022, 0.004), Vector3(sin(a) * 0.0255, 0.0, cos(a) * 0.0255), Color("c9822a"), a, 0.0008)
+		ring.build(k)
+	var bench := Detail.new()
+	bench.box(Vector3(0.186, 0.004, 0.156), Vector3(0.37, 0.019, -0.12), Color("8a6a4a"), 0.0, 0.001)
+	for i in 2:
+		bench.cyl(0.005, 0.004, Vector3(0.44 + i * 0.013, 0.021, -0.04), [Color("d9493f"), Color("4cc26a")][i], Basis(), 8, 0.6)
+	bench.build(bench_only)
+	var top := Detail.new()
+	top.seam(Vector2(0.445, 0.345), 0.0101, body.darkened(0.2))
+	top.vents(6, Vector3(0.05, 0.0012, 0.005), Vector3(0, 0, 0.012), Vector3(-0.15, 0.0102, -0.03), body.darkened(0.45))
+	top.vents(6, Vector3(0.05, 0.0012, 0.005), Vector3(0, 0, 0.012), Vector3(0.15, 0.0102, -0.03), body.darkened(0.45))
+	top.box(Vector3(0.09, 0.0015, 0.045), Vector3(0, 0.0355, 0), Color("fff0cf"), 0.0, 0.0005)
+	top.box(Vector3(0.09, 0.0018, 0.012), Vector3(0, 0.0356, -0.0165), Color("d9493f"), 0.0, 0.0004)
+	for i in 3:
+		top.box(Vector3(0.07 - i * 0.014, 0.0018, 0.002), Vector3(-i * 0.007, 0.0356, -0.003 + i * 0.007), Color("6b5a52"), 0.0, 0.0002)
+	for x in [-0.12, 0.13]:
+		top.cyl(0.009, 0.004, Vector3(x, 0.012, 0.115), Detail.STEEL, Basis(), 10, 0.0, 0.4)
+		top.cyl(0.005, 0.007, Vector3(x, 0.013, 0.115), Detail.BLACK, Basis(), 8)
+	top.build(cover)
 
 
 func hint() -> String:

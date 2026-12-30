@@ -53,6 +53,41 @@ func setup(rng: RandomNumberGenerator) -> void:
 	set_cover(lid)
 	for x in [-0.19, 0.19]:
 		add_screw(Vector3(x, 0.079, -0.13))
+	_dress()
+
+
+## Looks only: nothing here can be clicked.
+func _dress() -> void:
+	var grey := Color("8d93ad")
+	var d := Detail.new()
+	d.feet(0.42, 0.3)
+	d.box(Vector3(0.372, 0.0012, 0.167), Vector3(0, 0.0303, -0.045), grey.darkened(0.25), 0.0, 0.0004)
+	d.box(Vector3(0.126, 0.0014, 0.076), Vector3(0, 0.0303, 0.09), grey.darkened(0.25), 0.0, 0.0004)
+	d.box(Vector3(0.12, 0.0006, 0.0014), Vector3(0, 0.0325, 0.111), grey.darkened(0.1), 0.0, 0.0002)
+	d.box(Vector3(0.0014, 0.0006, 0.013), Vector3(0, 0.0325, 0.118), grey.darkened(0.1), 0.0, 0.0002)
+	for x in [-0.14, 0.14]:
+		for i in 24:
+			d.cyl(0.0016, 0.0006, Vector3(x + (i % 8 - 3.5) * 0.007, 0.0302, 0.085 + (i / 8) * 0.007), grey.darkened(0.45), Basis(), 6)
+	for x in [-0.13, 0.13]:
+		d.cyl(0.0085, 0.07, Vector3(x, 0.034, -0.143), Color("5d6280"), Basis(Vector3(0, 0, 1), PI / 2), 12)
+	for i in 3:
+		d.cyl(0.0022, 0.0012, Vector3(0.165 + i * 0.01, 0.0305, 0.138), [Color("4cc26a"), Color("f2c14e"), Color("5b6072")][i], Basis(), 8, 0.7 if i < 2 else 0.0)
+	d.box(Vector3(0.028, 0.0008, 0.02), Vector3(-0.182, 0.0304, 0.132), Color("3f8ff0"), 0.0, 0.0003)
+	d.box(Vector3(0.028, 0.0008, 0.007), Vector3(-0.182, 0.0306, 0.139), Color("fff0cf"), 0.0, 0.0003)
+	for z in [-0.08, -0.05, -0.01]:
+		for x in [-0.2105, 0.2105]:
+			d.box(Vector3(0.003, 0.008, 0.02), Vector3(x, 0.017, z), Color("1c1a2b"), 0.0, 0.0008)
+	d.build(self)
+	var top := Detail.new()
+	top.seam(Vector2(0.425, 0.305), 0.0091, grey.darkened(0.1), 0.01)
+	top.cyl(0.034, 0.0016, Vector3(0, 0.0092, 0), grey.darkened(0.2), Basis(), 22)
+	top.box(Vector3(0.05, 0.0012, 0.034), Vector3(-0.14, 0.0094, 0.09), Color("f2c14e"), 0.2, 0.0004)
+	top.box(Vector3(0.036, 0.0016, 0.006), Vector3(-0.14, 0.0096, 0.09), Color("3a2438"), 0.2, 0.0004)
+	top.cyl(0.02, 0.0012, Vector3(-0.09, 0.0094, 0.1), Color("4fb3a5"), Basis(), 12)
+	top.cyl(0.013, 0.0016, Vector3(-0.09, 0.0096, 0.1), Color("fff0cf"), Basis(), 5)
+	for x in [-0.13, 0.13]:
+		top.box(Vector3(0.075, 0.012, 0.01), Vector3(x, 0.0, -0.152), Color("5d6280"), 0.0, 0.003)
+	top.build(cover)
 
 
 func hint() -> String:

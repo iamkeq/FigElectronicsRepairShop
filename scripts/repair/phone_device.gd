@@ -15,6 +15,7 @@ var clip: RepairPart
 
 func setup(colour: Color, loose_clip: bool, sticker: bool) -> void:
 	view_distance = 0.5
+	set_meta("colour", colour)
 	cover_away = Vector3(-0.3, 0.02, -0.02)
 	clip_in = not loose_clip
 	Kit.box(self, SIZE, Vector3(0, 0.01, 0), colour, 0.008)
@@ -47,6 +48,35 @@ func setup(colour: Color, loose_clip: bool, sticker: bool) -> void:
 	spare.scale = Vector3(0.5, 1, 0.45)
 	tray.add_child(spare)
 	_screen_model(spare, false)
+	_dress()
+
+
+## Looks only: nothing here can be clicked.
+func _dress() -> void:
+	var shell: Color = get_meta("colour")
+	Detail.board(self, Rect2(-0.071, -0.141, 0.142, 0.282), 0.0226, Color("2b2a3c"), 3, [], false)
+	var d := Detail.new()
+	_phone_frame(d, shell)
+	# Battery wrapper, pull tab, camera and shielded chips.
+	d.box(Vector3(0.094, 0.0045, 0.154), Vector3(-0.02, 0.0225, 0.03), Color("2c3050"), 0.0, 0.0015)
+	d.box(Vector3(0.09, 0.0008, 0.01), Vector3(-0.02, 0.0262, -0.037), Color("f2c14e"), 0.0, 0.0002)
+	d.box(Vector3(0.022, 0.001, 0.018), Vector3(-0.02, 0.0264, 0.095), Color("7be09a"), 0.0, 0.0003)
+	for i in 3:
+		d.box(Vector3(0.05 - i * 0.012, 0.0006, 0.0018), Vector3(-0.026 - i * 0.004, 0.0262, 0.056 + i * 0.006), Color("8a90b8"), 0.0, 0.0002)
+	d.cyl(0.011, 0.007, Vector3(-0.047, 0.0265, -0.108), Detail.BLACK, Basis(), 14)
+	d.cyl(0.007, 0.008, Vector3(-0.047, 0.0265, -0.108), Color("4a6fa8"), Basis(), 12)
+	d.cyl(0.0085, 0.006, Vector3(-0.022, 0.0265, -0.108), Detail.BLACK, Basis(), 14)
+	d.cyl(0.005, 0.007, Vector3(-0.022, 0.0265, -0.108), Color("4a6fa8"), Basis(), 12)
+	d.box(Vector3(0.036, 0.002, 0.02), Vector3(-0.035, 0.0268, -0.074), Detail.STEEL, 0.0, 0.0005, 0.0, 0.4)
+	d.build(self)
+
+
+func _phone_frame(d: Detail, shell: Color) -> void:
+	for z in [-0.06, -0.025]:
+		d.box(Vector3(0.004, 0.007, 0.026), Vector3(-0.0855, 0.011, z), shell.darkened(0.25), 0.0, 0.001)
+	d.box(Vector3(0.004, 0.007, 0.034), Vector3(0.0855, 0.011, -0.05), shell.darkened(0.25), 0.0, 0.001)
+	d.vents(5, Vector3(0.004, 0.005, 0.003), Vector3(0.0075, 0, 0), Vector3(-0.045, 0.009, 0.1805), shell.darkened(0.55))
+	d.box(Vector3(0.022, 0.0065, 0.003), Vector3(0.012, 0.009, 0.1805), Detail.BLACK, 0.0, 0.001)
 
 
 func hint() -> String:
@@ -141,6 +171,20 @@ func _screen_model(parent: Node, cracked: bool) -> void:
 	Kit.box(parent, Vector3(0.16, 0.01, 0.3), Vector3.ZERO, Color("15131f"), 0.003)
 	Kit.box(parent, Vector3(0.144, 0.002, 0.26), Vector3(0, 0.0055, 0.004), Color("39495f") if cracked else Color("5ad1e6"), 0.0005, 0.0 if cracked else 0.45)
 	Kit.box(parent, Vector3(0.045, 0.002, 0.012), Vector3(0, 0.0068, -0.12), Color("15131f"), 0.0005)
+	var d := Detail.new()
+	d.box(Vector3(0.022, 0.0006, 0.0025), Vector3(0, 0.0052, -0.142), Color("4a4a5c"), 0.0, 0.0002)
+	d.cyl(0.0035, 0.0008, Vector3(0.014, 0.0079, -0.12), Color("2f4a7a"), Basis(), 8)
+	if cracked:
+		# Splinters between the big cracks.
+		for i in 9:
+			var a := i * 0.7
+			d.box(Vector3(0.012 + 0.005 * (i % 3), 0.0008, 0.0012), Vector3(0.02 + cos(a) * (0.022 + 0.004 * (i % 4)), 0.0071, -0.03 - sin(a) * (0.022 + 0.004 * (i % 4))), Color("b9c8da"), a + 1.3, 0.0002)
+	else:
+		d.box(Vector3(0.1, 0.0008, 0.018), Vector3(0, 0.0068, -0.07), Color("eafcff"), 0.0, 0.0003, 0.4)
+		d.box(Vector3(0.11, 0.0008, 0.026), Vector3(0, 0.0068, 0.11), Color("bff0f7"), 0.0, 0.0003, 0.3)
+		for i in 4:
+			d.box(Vector3(0.018, 0.0008, 0.018), Vector3((i - 1.5) * 0.026, 0.0075, 0.11), [Color("4cc26a"), Color("e2574c"), Color("8f62b5"), Color("f2c14e")][i], 0.0, 0.0003, 0.3)
+	d.build(parent)
 	if cracked:
 		var at := Vector3(0.02, 0.0072, -0.03)
 		for a in [0.3, 1.1, 1.9, 2.7, 3.6, 4.4, 5.4]:

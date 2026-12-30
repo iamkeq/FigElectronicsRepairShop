@@ -45,6 +45,7 @@ func _ready() -> void:
 	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var left := _box(Control.PRESET_TOP_LEFT)
 	_jobs = _label(left, "", 16, CREAM)
+	left.get_parent().resized.connect(func() -> void: _place_toast.call_deferred())
 	_cross = ColorRect.new()
 	_cross.color = Color(1, 0.94, 0.8, 0.9)
 	_cross.size = Vector2(5, 5)
@@ -79,10 +80,19 @@ func set_jobs(text: String) -> void:
 	_jobs.text = text
 
 
-func toast(text: String, seconds := 4.5) -> void:
-	_toast.text = text
+## Top middle, or further right when the job list is wide.
+func _place_toast() -> void:
 	_toast_box.reset_size()
 	_toast_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 16)
+	var list: Control = _jobs
+	while list.get_parent() is Control and not list is PanelContainer:
+		list = list.get_parent()
+	_toast_box.global_position.x = maxf(_toast_box.global_position.x, list.get_global_rect().end.x + 12.0)
+
+
+func toast(text: String, seconds := 4.5) -> void:
+	_toast.text = text
+	_place_toast()
 	if _toast_tween:
 		_toast_tween.kill()
 	_toast_tween = create_tween()

@@ -68,6 +68,34 @@ func setup(rng: RandomNumberGenerator) -> void:
 	set_cover(lid)
 	for p in [Vector3(-0.18, 0.094, -0.13), Vector3(0.18, 0.094, -0.13), Vector3(0.18, 0.094, 0.13)]:
 		add_screw(p)
+	_dress()
+
+
+## Looks only: nothing here can be clicked.
+func _dress() -> void:
+	var body := Color("3a3a5c")
+	var keep: Array[Rect2] = [Rect2(-0.19, Z - 0.075, 0.38, 0.15)]
+	Detail.board(self, Rect2(-0.187, -0.137, 0.374, 0.274), 0.025, Color("2d6b57"), 11, keep)
+	var d := Detail.new()
+	d.case_inside(0.385, 0.28, 0.025, 0.062, body)
+	d.feet(0.42, 0.32)
+	# A steel plate and guide rails under the gears.
+	d.box(Vector3(0.33, 0.001, 0.09), Vector3(0, 0.0255, Z), Color("7f8596"), 0.0, 0.0003, 0.0, 0.3)
+	for z in [-0.04, 0.04]:
+		d.box(Vector3(0.33, 0.004, 0.004), Vector3(0, 0.027, Z + z), Detail.STEEL, 0.0, 0.0006, 0.0, 0.4)
+	d.box(Vector3(0.28, 0.02, 0.004), Vector3(-0.04, 0.045, 0.1595), body.lightened(0.14), 0.0, 0.0015)
+	d.cyl(0.016, 0.006, Vector3(0.15, 0.042, 0.16), Detail.STEEL, Detail.FRONT, 14, 0.0, 0.4)
+	for x in [-0.15, -0.12]:
+		d.box(Vector3(0.018, 0.008, 0.004), Vector3(x, 0.024, 0.1605), Color("14121c"), 0.0, 0.001)
+	d.build(self)
+	var top := Detail.new()
+	top.seam(Vector2(0.425, 0.325), 0.0111, body.darkened(0.3))
+	top.vents(9, Vector3(0.12, 0.0012, 0.005), Vector3(0, 0, 0.012), Vector3(0.09, 0.0112, -0.045), body.darkened(0.45))
+	for x in [-0.153, -0.047]:
+		top.box(Vector3(0.004, 0.0032, 0.32), Vector3(x, 0.0112, 0), Color("fff0cf"), 0.0, 0.0006)
+	top.cyl(0.026, 0.004, Vector3(-0.1, 0.0125, 0.02), Color("2a2a45"), Basis(), 20)
+	top.build(cover)
+	Kit.label(cover, "F", Vector3(-0.1, 0.0148, 0.02), 0.036, Color("ff9ad5"), true)
 
 
 func hint() -> String:
