@@ -1,56 +1,120 @@
 extends Node
-## Autoload "Shop": money, stock, prices and the day's figures.
+## Autoload "Shop": money, stock, prices, upgrades, the day's figures and the saved game.
 
 signal changed
-
-const RENT := 60
+signal upgraded(id: String)
 
 ## Everything the shop can hold. "sell" is the starting shelf price; 0 means repair part only.
+## "needs" hides an item until that upgrade is owned.
 const ITEMS := {
-	"battery": {"name": "AA battery", "cost": 2, "sell": 4, "start": 8},
-	"cable": {"name": "Charging cable", "cost": 4, "sell": 10, "start": 3},
-	"headphones": {"name": "Headphones", "cost": 14, "sell": 30, "start": 2},
-	"fuse": {"name": "Glass fuse", "cost": 3, "sell": 0, "start": 1},
-	"phone_screen": {"name": "Phone screen", "cost": 28, "sell": 0, "start": 1},
+	"battery": {"name": "AA battery", "cost": 2, "sell": 4, "start": 8, "tab": "shelf"},
+	"cable": {"name": "Charging cable", "cost": 4, "sell": 10, "start": 3, "tab": "shelf"},
+	"headphones": {"name": "Headphones", "cost": 14, "sell": 30, "start": 2, "tab": "shelf"},
+	"mouse": {"name": "Mouse", "cost": 8, "sell": 18, "start": 2, "tab": "shelf"},
+	"keyboard": {"name": "Keyboard", "cost": 15, "sell": 32, "start": 1, "tab": "shelf"},
+	"gamepad": {"name": "Controller", "cost": 18, "sell": 38, "start": 1, "tab": "shelf"},
+	"speakers": {"name": "Speakers", "cost": 20, "sell": 42, "start": 1, "tab": "shelf"},
+	"monitor": {"name": "Monitor", "cost": 70, "sell": 125, "start": 0, "tab": "shelf", "needs": "monitors"},
+	"fuse": {"name": "Glass fuse", "cost": 3, "sell": 0, "start": 1, "tab": "parts"},
+	"phone_screen": {"name": "Phone screen", "cost": 28, "sell": 0, "start": 1, "tab": "parts"},
+	"phone_battery": {"name": "Big phone battery", "cost": 18, "sell": 0, "start": 0, "tab": "parts"},
+	"new_phone": {"name": "New phone", "cost": 130, "sell": 0, "start": 0, "tab": "parts"},
+	"capacitor": {"name": "Capacitor", "cost": 3, "sell": 0, "start": 2, "tab": "parts"},
+	"hdmi": {"name": "Picture port", "cost": 8, "sell": 0, "start": 1, "tab": "parts"},
+	"cpu": {"name": "Processor", "cost": 45, "sell": 0, "start": 0, "tab": "parts"},
+	"ram": {"name": "Memory", "cost": 15, "sell": 0, "start": 1, "tab": "parts"},
+	"ssd": {"name": "Solid-state drive", "cost": 25, "sell": 0, "start": 0, "tab": "parts"},
+	"psu": {"name": "Power supply", "cost": 30, "sell": 0, "start": 0, "tab": "parts"},
+	"gpu": {"name": "Basic graphics", "cost": 40, "sell": 0, "start": 0, "tab": "parts"},
+	"gpu_pro": {"name": "Gaming graphics", "cost": 95, "sell": 0, "start": 0, "tab": "parts"},
 }
 
+const UPGRADES := {
+	"driver": {"name": "Magnetic screwdriver", "cost": 90, "text": "One click undoes every screw."},
+	"meter": {"name": "Test meter", "cost": 120, "text": "The first failed test on each job is free."},
+	"seats": {"name": "Comfy seats", "cost": 100, "text": "A long wait no longer shrinks tips."},
+	"arcade_1": {"name": "Arcade: Fig Fighters", "cost": 180, "text": "Customers pay to play, even while they wait."},
+	"arcade_2": {"name": "Arcade: Moon Muncher", "cost": 260, "text": "A second cabinet, and more visitors.", "needs": "arcade_1"},
+	"monitors": {"name": "Monitor display", "cost": 140, "text": "Sell monitors, your priciest shelf item."},
+	"pc_builds": {"name": "PC building sign", "cost": 200, "text": "Customers order custom PCs."},
+	"helper": {"name": "Hire Sam", "cost": 150, "text": "Hand Sam a repair. Wages are $35 a day."},
+	"screen_press": {"name": "Screen press machine", "cost": 380, "text": "Swaps phone screens by itself."},
+}
+
+const START_CASH := 120
+const WAGE := 35
+const STATS := ["repairs", "tips", "sales", "arcade", "orders", "upgrades", "fines", "refunds"]
+
+var save_path := "user://save.json"
+var running := false  ## false until the player picks Continue or New game
+var day := 1
 var cash := 0
 var stock := {}
 var prices := {}
+var owned: Array = []
 var stats := {}
+var jobs_done := 0
 var notes: Array[String] = []
 
 
 func _ready() -> void:
-	reset()
+	new_game()
 
 
-func reset() -> void:
-	cash = 120
-	stock.clear()
-	prices.clear()
-	notes.clear()
+func new_game() -> void:
+	day = 1
+	cash = START_CASH
+	owned.clear()
 	for id in ITEMS:
 		stock[id] = ITEMS[id].start
 		prices[id] = ITEMS[id].sell
-	stats = {"repairs": 0, "tips": 0, "sales": 0, "orders": 0, "fines": 0, "jobs": 0}
+	start_day()
+
+
+func start_day() -> void:
+	notes.clear()
+	jobs_done = 0
+	for s in STATS:
+		stats[s] = 0
 	changed.emit()
 
 
-## Money in or out, filed under one of the stats keys.
+func has(upgrade: String) -> bool:
+	return upgrade in owned
+
+
+func available(entry: Dictionary) -> bool:
+	return not entry.has("needs") or has(entry.needs)
+
+
+func rent() -> int:
+	return 60 + 10 * mini(day - 1, 9)
+
+
+func wages() -> int:
+	return WAGE if has("helper") else 0
+
+
+## Money in, filed under one of the STATS.
 func earn(amount: int, kind: String) -> void:
 	cash += amount
 	stats[kind] += amount
 	changed.emit()
 
 
+## Money out by choice; refused when the till is short.
 func spend(amount: int, kind: String) -> bool:
 	if cash < amount:
 		return false
+	charge(amount, kind)
+	return true
+
+
+## Money out that cannot be refused, such as a fine.
+func charge(amount: int, kind: String) -> void:
 	cash -= amount
 	stats[kind] += amount
 	changed.emit()
-	return true
 
 
 func take(id: String, count := 1) -> bool:
@@ -71,5 +135,56 @@ func set_price(id: String, price: int) -> void:
 	changed.emit()
 
 
+func buy_upgrade(id: String) -> bool:
+	if has(id) or not available(UPGRADES[id]) or not spend(UPGRADES[id].cost, "upgrades"):
+		return false
+	owned.append(id)
+	upgraded.emit(id)
+	changed.emit()
+	return true
+
+
 func net() -> int:
-	return stats.repairs + stats.tips + stats.sales - stats.orders - stats.fines - RENT
+	return stats.repairs + stats.tips + stats.sales + stats.arcade - stats.orders - stats.upgrades \
+		- stats.fines - stats.refunds - rent() - wages()
+
+
+## Pays the bills, moves on to the next morning and saves. Called when the day is closed.
+func finish_day() -> void:
+	cash -= rent() + wages()
+	day += 1
+	save_game()
+	day -= 1
+	changed.emit()
+
+
+func next_day() -> void:
+	day += 1
+	start_day()
+
+
+func has_save() -> bool:
+	return FileAccess.file_exists(save_path)
+
+
+func save_game() -> void:
+	var f := FileAccess.open(save_path, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify({"day": day, "cash": cash, "stock": stock, "prices": prices, "owned": owned}))
+
+
+func load_game() -> bool:
+	if not has_save():
+		return false
+	var data = JSON.parse_string(FileAccess.get_file_as_string(save_path))
+	if not data is Dictionary or not data.has("day"):
+		return false
+	new_game()
+	day = int(data.day)
+	cash = int(data.cash)
+	for id in ITEMS:
+		stock[id] = int(data.stock.get(id, ITEMS[id].start))
+		prices[id] = int(data.prices.get(id, ITEMS[id].sell))
+	owned = data.owned.filter(func(u: String) -> bool: return UPGRADES.has(u))
+	changed.emit()
+	return true

@@ -8,6 +8,7 @@ var customer: Customer
 var title := ""
 var kind := ""
 var quote := 0
+var deposit := 0  ## already paid up front, for PC builds
 var device: RepairDevice
 var done := false
 var quality := 0.0  ## 0 to 1, lowered by failed tests

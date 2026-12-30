@@ -22,8 +22,8 @@ var cover_away := Vector3(-0.36, 0.0, -0.08)
 var _cover_home: Transform3D
 var _screw_homes: Array[Vector3] = []
 var _screws_left := 0
-var _tray_item := ""
-var _tray_label: Label3D
+var tray_labels := {}  ## item id: its count label
+var _free_test_used := false
 
 
 func _init() -> void:
@@ -68,7 +68,12 @@ func press(part: RepairPart, point: Vector3) -> void:
 	if stage == Stage.DONE:
 		return
 	if part and part.kind == "screw":
-		_undo_screw(part)
+		if Shop.has("driver"):
+			for s in screws:
+				if s.collision_layer != 0:
+					_undo_screw(s)
+		else:
+			_undo_screw(part)
 	elif part and part.kind == "cover":
 		_lift_cover()
 	elif part and stage == Stage.CLOSED:
@@ -88,7 +93,11 @@ func test() -> void:
 		return
 	var problem := find_problem()
 	if problem != "":
-		mistakes += 1
+		if Shop.has("meter") and not _free_test_used:
+			_free_test_used = true
+			problem += "  (The meter caught it, so no harm done.)"
+		else:
+			mistakes += 1
 		Sfx.play("bad")
 		said.emit(problem, "bad")
 		return
@@ -107,13 +116,14 @@ func quality() -> float:
 ## Returns a held part to stock, for when the player walks away from the bench.
 func drop_held() -> void:
 	if held:
-		Shop.give(held.data.item)
+		if held.data.get("item", "") != "":
+			Shop.give(held.data.item)
 		held.queue_free()
 		held = null
 
 
 func turn_held() -> void:
-	if held:
+	if held and held.data.get("turn", 0.0) != 0.0:
 		held.rotation.y = wrapf(held.rotation.y + held.data.turn, -PI, PI)
 		Sfx.play("click")
 
@@ -148,15 +158,18 @@ func add_tray(item: String, pos: Vector3) -> RepairPart:
 		Kit.box(t, Vector3(0.17, 0.03, 0.01), Vector3(0, -0.008, z), Color("8f62b5"), 0.003)
 	for x in [-0.08, 0.08]:
 		Kit.box(t, Vector3(0.01, 0.03, 0.17), Vector3(x, -0.008, 0), Color("8f62b5"), 0.003)
-	_tray_item = item
-	_tray_label = Kit.label(bench_only, "", pos + Vector3(0, 0.004, 0.105), 0.02, Color("fff0cf"), true)
-	Shop.changed.connect(_show_tray_count)
-	_show_tray_count()
+	tray_labels[item] = Kit.label(bench_only, "", pos + Vector3(0, 0.034, 0.083), 0.0175, Color("fff0cf"), true)
+	tray_labels[item].outline_size = 14
+	tray_labels[item].outline_modulate = Color("3a2450")
+	if not Shop.changed.is_connected(_show_tray_counts):
+		Shop.changed.connect(_show_tray_counts)
+	_show_tray_counts()
 	return t
 
 
-func _show_tray_count() -> void:
-	_tray_label.text = "%s x%d" % [Shop.ITEMS[_tray_item].name, Shop.stock[_tray_item]]
+func _show_tray_counts() -> void:
+	for item in tray_labels:
+		tray_labels[item].text = "%s x%d" % [Shop.ITEMS[item].name, Shop.stock[item]]
 
 
 ## Takes one part out of stock and into the player's hand.

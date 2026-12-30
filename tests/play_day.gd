@@ -1,172 +1,8 @@
-extends Node
-## Plays a whole day by sending real mouse and key events, and checks the results.
+extends TestDriver
+## Plays the whole first day by hand and checks the results.
 ## godot --path . res://tests/play_day.tscn -- [refuse|accept] [screenshot folder]
 
-const Main := preload("res://scripts/main.gd")
-
-var main: Node
-var shots := ""
 var refuse := true
-var failures := 0
-
-
-func _ready() -> void:
-	get_window().set_flag(Window.FLAG_NO_FOCUS, true)
-	var args := OS.get_cmdline_user_args()
-	refuse = args.size() == 0 or args[0] != "accept"
-	if args.size() > 1:
-		shots = args[1]
-	Main.hands_off = true
-	main = load("res://scenes/main.tscn").instantiate()
-	add_child(main)
-	_run()
-
-
-func check(ok: bool, what: String) -> void:
-	print("PASS  " if ok else "FAIL  ", what)
-	if not ok:
-		failures += 1
-
-
-func wait(seconds: float) -> void:
-	await get_tree().create_timer(seconds).timeout
-
-
-func shot(title: String) -> void:
-	if shots == "" or DisplayServer.get_name() == "headless":
-		return
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [shots, title])
-
-
-func until(what: String, test: Callable, limit := 60.0) -> bool:
-	var t := 0.0
-	while not test.call():
-		await get_tree().process_frame
-		t += get_process_delta_time()
-		if t > limit:
-			check(false, "timed out waiting for " + what)
-			await shot("failed")
-			get_tree().quit(1)
-			return false
-	return true
-
-
-func stand(pos: Vector3, look: Vector3) -> void:
-	main.player.position = pos
-	var d: Vector3 = look - (pos + Vector3(0, 1.62, 0))
-	main.player.rotation.y = atan2(-d.x, -d.z)
-	main.player.camera.rotation.x = atan2(d.y, Vector2(d.x, d.z).length())
-	for i in 4:
-		await get_tree().physics_frame
-	await get_tree().process_frame
-
-
-func key(code: Key) -> void:
-	for down in [true, false]:
-		var e := InputEventKey.new()
-		e.physical_keycode = code
-		e.keycode = code
-		e.pressed = down
-		get_viewport().push_input(e)
-	await get_tree().process_frame
-
-
-func move_mouse(p: Vector2) -> void:
-	var e := InputEventMouseMotion.new()
-	e.position = p
-	e.global_position = p
-	get_viewport().push_input(e)
-	await get_tree().physics_frame
-
-
-func button(p: Vector2, down: bool, which := MOUSE_BUTTON_LEFT) -> void:
-	var e := InputEventMouseButton.new()
-	e.button_index = which
-	e.position = p
-	e.global_position = p
-	e.pressed = down
-	get_viewport().push_input(e)
-	await get_tree().physics_frame
-
-
-func click(p: Vector2) -> void:
-	await move_mouse(p)
-	await button(p, true)
-	await button(p, false)
-
-
-func press(text: String) -> void:
-	for b in main.hud.find_children("*", "Button", true, false):
-		if b.text.begins_with(text) and b.is_visible_in_tree() and not b.is_queued_for_deletion():
-			await click(b.get_global_rect().get_center())
-			await get_tree().process_frame
-			return
-	check(false, "button '%s' not found" % text)
-
-
-func at(part: Node3D) -> Vector2:
-	return main.bench.camera.unproject_position(part.global_position)
-
-
-func tap(part: Node3D) -> void:
-	await click(at(part))
-	await wait(0.45)
-
-
-func part(d: Node, kind: String, i := 0) -> RepairPart:
-	for p in d.find_children("*", "", true, false):
-		if p is RepairPart and p.kind == kind and p.index == i and p.collision_layer != 0 and not p.is_queued_for_deletion():
-			return p
-	check(false, "part %s %d not found" % [kind, i])
-	return null
-
-
-func front(id: String) -> bool:
-	Engine.time_scale = 4.0
-	var ok: bool = await until(id + " at the counter", func() -> bool:
-		return main.line.size() > 0 and main.line[0].info.id == id and not main.line[0].walking, 150.0)
-	Engine.time_scale = 1.0
-	return ok
-
-
-func use_customer() -> void:
-	var c: Customer = main.line[0]
-	await stand(Vector3(-0.6, 0.02, -1.2), c.position + Vector3(0, 1.45 * c.info.get("size", 1.0), 0))
-	check(main.player.target != null, "can target " + c.info.name)
-	await key(KEY_E)
-	await wait(0.3)
-
-
-func open_job(id: String) -> RepairDevice:
-	var job: RepairJob = main.jobs.filter(func(j: RepairJob) -> bool: return j.customer.info.id == id)[0]
-	var i: int = main.rack.find(job)
-	await stand(Vector3(Main.RACK_X[i], 0.02, -1.95), Vector3(Main.RACK_X[i], 1.62, -3.06))
-	await shot(id + "_rack")
-	await key(KEY_E)
-	await wait(0.3)
-	check(main.bench.job == job, "bench opened for " + id)
-	await shot(id + "_closed")
-	for s in job.device.screws.duplicate():
-		await tap(s)
-	await tap(job.device.cover)
-	check(job.device.stage == RepairDevice.Stage.OPEN, id + " opened")
-	return job.device
-
-
-func fail_test(d: RepairDevice, why: String) -> void:
-	var before := d.mistakes
-	await press("Test it")
-	check(d.mistakes == before + 1, "test fails: " + why + " (" + d.find_problem() + ")")
-
-
-func pass_test(id: String, d: RepairDevice) -> void:
-	check(d._tray_label.text.ends_with("x%d" % Shop.stock[d._tray_item]), id + " tray shows the real count")
-	await shot(id + "_fixed")
-	await press("Test it")
-	check(d.stage == RepairDevice.Stage.DONE, id + " passes its test: " + d.find_problem())
-	await wait(2.5)
-	check(main.bench.job == null and main.player.enabled, id + " returned to walking")
 
 
 func fix_batteries(id: String) -> void:
@@ -279,7 +115,8 @@ func collect(id: String) -> void:
 	check(Shop.cash > cash, "%s paid: $%d to $%d" % [id, cash, Shop.cash])
 
 
-func _run() -> void:
+func run_test() -> void:
+	refuse = args.size() == 0 or args[0] != "accept"
 	await wait(0.5)
 	await shot("00_counter")
 	await stand(Vector3(2.6, 0.02, -1.6), Vector3(-2.0, 1.0, 2.6))
@@ -356,7 +193,7 @@ func _run() -> void:
 		await shot("priya_fine")
 		await press("Pay the fine")
 		check(Shop.stats.fines == 80, "fined for the stolen phone")
-	Engine.time_scale = 4.0
+	Engine.time_scale = 8.0
 	await until("everyone gone", main._all_served)
 	Engine.time_scale = 1.0
 	await stand(Vector3(-2.5, 0.02, 2.3), Vector3(-2.52, 1.6, 3.6))
@@ -365,11 +202,17 @@ func _run() -> void:
 	await shot("99_summary")
 	check(main.day_over, "day closed")
 	check(Shop.cash == 120 + Shop.net(), "till matches the summary ($%d)" % Shop.cash)
+	var saved := Shop.cash
+	await press("Open up for day 2")
+	await wait(0.5)
+	check(Shop.day == 2 and not main.day_over and main.visitors.size() + main.people.size() >= 6, "day 2 opens")
+	Shop.new_game()
+	check(Shop.load_game() and Shop.day == 2 and Shop.cash == saved, "save file brings back day 2")
 
 	# A helper or machine must be able to finish any repair without the mini game.
 	for id in ["edna", "gus", "priya"]:
 		var j := RepairJob.new()
-		j.device = main._make_device(main._guest_list().filter(func(g: Dictionary) -> bool: return g.id == id)[0])
+		j.device = main._make_device(Guests.first_day().filter(func(g: Dictionary) -> bool: return g.id == id)[0])
 		add_child(j.device)
 		var needs := j.device.parts_needed()
 		for p in Shop.stock:
@@ -379,5 +222,4 @@ func _run() -> void:
 			Shop.stock[p] = needs[p]
 		check(j.do_for_player("helper", 0.8) and j.done_by == "helper" and j.device.find_problem() == "", id + ": helper can finish it")
 		j.device.queue_free()
-	print("RESULT failures=%d cash=%d" % [failures, Shop.cash])
-	get_tree().quit(1 if failures else 0)
+	finish()

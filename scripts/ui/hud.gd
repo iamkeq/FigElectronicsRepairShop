@@ -6,6 +6,8 @@ signal panel_closed
 signal test_pressed
 signal leave_pressed
 signal restart_pressed
+signal next_day_pressed
+signal continue_pressed
 signal ordered(id: String)
 
 const GOLD := Color("e8b25a")
@@ -211,60 +213,114 @@ func show_message(title: String, text: String, button := "OK") -> void:
 	_button(v, button, func() -> void: panel_closed.emit())
 
 
-func show_computer() -> void:
-	var v := _open(700)
-	_label(v, "Stock and prices", 26, GOLD, true)
-	_wrap(v, "Orders arrive by courier in about ten seconds. Batteries on the shelf are the same ones you use in repairs.", 16)
+func show_computer(tab := "shelf") -> void:
+	var v := _open(740)
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 10)
+	v.add_child(tabs)
+	for t in [["shelf", "Shelf items"], ["parts", "Repair parts"], ["upgrades", "Shop upgrades"]]:
+		var b := _button(tabs, t[1], show_computer.bind(t[0]))
+		b.disabled = t[0] == tab
+	var till := _label(tabs, "Till: $%d" % Shop.cash, 20, GOLD, true)
+	till.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	till.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_watch(till, func() -> void: till.text = "Till: $%d" % Shop.cash)
+	if tab == "upgrades":
+		_upgrade_rows(v)
+	else:
+		_stock_rows(v, tab)
+	_button(v, "Done", func() -> void: panel_closed.emit())
+
+
+func _stock_rows(v: VBoxContainer, tab: String) -> void:
+	_wrap(v, "Orders arrive by courier in about ten seconds." + (" Shelf batteries are the same ones you use in repairs." if tab == "shelf" else ""), 16)
 	var grid := GridContainer.new()
-	grid.columns = 6
+	grid.columns = 6 if tab == "shelf" else 3
 	grid.add_theme_constant_override("h_separation", 16)
-	grid.add_theme_constant_override("v_separation", 8)
+	grid.add_theme_constant_override("v_separation", 5)
 	v.add_child(grid)
-	for h in ["Item", "In stock", "", "Shelf price", "", ""]:
+	for h in ["Item", "In stock", "", "Shelf price", "", ""].slice(0, grid.columns):
 		_label(grid, h, 15, GOLD)
 	for id in Shop.ITEMS:
 		var item: Dictionary = Shop.ITEMS[id]
+		if item.tab != tab or not Shop.available(item):
+			continue
 		_label(grid, item.name, 18, CREAM).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var count := _label(grid, "", 18, CREAM)
+		var count := _label(grid, str(Shop.stock[id]), 18, CREAM)
+		_watch(count, func() -> void: count.text = str(Shop.stock[id]))
 		_button(grid, "Order 1 for $%d" % item.cost, func() -> void: ordered.emit(id))
-		var price := _label(grid, "", 18, CREAM)
-		var update := func() -> void:
-			count.text = str(Shop.stock[id])
-			price.text = "$%d" % Shop.prices[id] if item.sell > 0 else "repairs only"
-		update.call()
-		Shop.changed.connect(update)
-		grid.tree_exiting.connect(func() -> void: Shop.changed.disconnect(update))
-		if item.sell > 0:
+		if tab == "shelf":
+			var price := _label(grid, "$%d" % Shop.prices[id], 18, CREAM)
+			_watch(price, func() -> void: price.text = "$%d" % Shop.prices[id])
 			_button(grid, " - ", func() -> void: Shop.set_price(id, Shop.prices[id] - 1))
 			_button(grid, " + ", func() -> void: Shop.set_price(id, Shop.prices[id] + 1))
-		else:
-			_label(grid, "", 18, CREAM)
-			_label(grid, "", 18, CREAM)
-	_button(v, "Done", func() -> void: panel_closed.emit())
+
+
+func _upgrade_rows(v: VBoxContainer) -> void:
+	for id in Shop.UPGRADES:
+		var u: Dictionary = Shop.UPGRADES[id]
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 14)
+		v.add_child(row)
+		var n := _label(row, u.name, 18, GOLD)
+		n.custom_minimum_size.x = 210
+		_wrap(row, u.text, 16).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var b := _button(row, "Buy for $%d" % u.cost, func() -> void:
+			if Shop.buy_upgrade(id):
+				Sfx.play("good")
+				show_computer("upgrades"))
+		b.custom_minimum_size.x = 130
+		var refresh := func() -> void: b.disabled = Shop.has(id) or not Shop.available(u) or Shop.cash < u.cost
+		if Shop.has(id):
+			b.text = "Owned"
+		elif not Shop.available(u):
+			b.text = "Locked"
+		refresh.call()
+		_watch(b, refresh)
+
+
+## Calls back on every shop change for as long as the control exists.
+func _watch(c: Control, update: Callable) -> void:
+	Shop.changed.connect(update)
+	c.tree_exiting.connect(func() -> void: Shop.changed.disconnect(update))
+
+
+func show_start() -> void:
+	var v := _open(460)
+	_label(v, "Fig Electronics Repair", 30, GOLD, true)
+	_wrap(v, "Your shop is waiting where you left it.", 18)
+	_button(v, "Continue", func() -> void: continue_pressed.emit())
+	_button(v, "New game (replaces your save at the end of day 1)", func() -> void: panel_closed.emit())
 
 
 func show_summary() -> void:
 	var s := Shop.stats
 	var v := _open(520)
-	_label(v, "End of day 1", 30, GOLD, true)
+	_label(v, "End of day %d" % Shop.day, 30, GOLD, true)
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 40)
 	v.add_child(grid)
-	var rows := [["Repairs (%d)" % s.jobs, s.repairs], ["Tips", s.tips], ["Shelf sales", s.sales],
-		["Stock ordered", -s.orders], ["Rent", -Shop.RENT]]
-	if s.fines > 0:
-		rows.append(["Fine", -s.fines])
-	rows.append(["Today's profit", Shop.net()])
+	var rows := [["Jobs (%d)" % Shop.jobs_done, s.repairs], ["Tips", s.tips], ["Shelf sales", s.sales]]
+	if s.arcade > 0:
+		rows.append(["Arcade", s.arcade])
+	rows.append(["Stock ordered", -s.orders])
+	for r in [["Shop upgrades", -s.upgrades], ["Refunds", -s.refunds], ["Fines", -s.fines], ["Sam's wages", -Shop.wages()]]:
+		if r[1] < 0:
+			rows.append(r)
+	rows.append(["Rent", -Shop.rent()])
+	rows.append(["Today's total", Shop.net()])
 	for r in rows:
-		var last: bool = r[0] == "Today's profit"
+		var last: bool = r[0] == "Today's total"
 		_label(grid, r[0], 22 if last else 18, GOLD if last else CREAM, last).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var n := _label(grid, ("-$%d" if r[1] < 0 else "$%d") % absi(r[1]), 22 if last else 18, Color("ff9d86") if r[1] < 0 else Color("8ff0a8"))
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	for n in Shop.notes:
 		_wrap(v, n, 16)
 	_label(v, "Money in the till: $%d" % Shop.cash, 20, GOLD, true)
-	_button(v, "Play the day again", func() -> void: restart_pressed.emit())
+	_wrap(v, "The game is saved. Spend your money on upgrades at the computer tomorrow.", 15)
+	_button(v, "Open up for day %d" % (Shop.day + 1), func() -> void: next_day_pressed.emit())
+	_button(v, "Start over from day 1", func() -> void: restart_pressed.emit())
 	_button(v, "Quit", func() -> void: get_tree().quit())
 
 
@@ -341,5 +397,7 @@ func _make_theme() -> void:
 	_theme.set_stylebox("normal", "Button", _style(Color("1f6b63"), Color("49ab94"), 7))
 	_theme.set_stylebox("hover", "Button", _style(Color("2c8a7f"), GOLD, 7))
 	_theme.set_stylebox("pressed", "Button", _style(Color("174f49"), GOLD, 7))
+	_theme.set_stylebox("disabled", "Button", _style(Color("3a3150"), Color("5b4a78"), 7))
+	_theme.set_color("font_disabled_color", "Button", Color("a99fc0"))
 	for c in ["font_color", "font_hover_color", "font_pressed_color"]:
 		_theme.set_color(c, "Button", CREAM)
