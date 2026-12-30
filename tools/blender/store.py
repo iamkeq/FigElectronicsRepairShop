@@ -3,7 +3,7 @@ blender --background --factory-startup --python tools/blender/store.py -- <outpu
 import sys, os
 OUT = sys.argv[sys.argv.index('--') + 1]
 HERE = os.path.dirname(os.path.abspath(__file__))
-for f in ('kit.py', 'forms.py', 'goods.py'): exec(open(os.path.join(HERE, f)).read())
+for f in ('kit.py', 'forms.py', 'goods.py', 'neon.py'): exec(open(os.path.join(HERE, f)).read())
 # Game coordinates: x right, z to the street, y up. In Blender that is (x, -z, y), so things facing -y here face the street.
 DARK, ACC, TRIM = 'dark', 'acc', 'trim'
 tops = []
@@ -86,8 +86,11 @@ with part('front', (0, FY, 0)):
     fr = M('3a4252', 'metal'); g = M(WHITE, 'glass')
     box((8.2, .12, .42), (0, 0, 2.81), M(BLUE), bev=0); box((8.2, .15, .02), (0, 0, 2.61), steel(), bev=.004); box((8.2, .14, .025), (0, 0, 2.588), M(ACC), bev=0)
     with grp((.9, .066, 2.81), (0, 0, 180)):
-        gem(2.9, .34, .014, (0, .004, 0), M(DEEP), cut=.02, rim=steel()); text('FIG ELECTRONICS', .22, (.14, -.012, 0), lit(1.0), rot=(90, 0, 0), ex=.01); bolt(.24, (-1.24, -.01, 0), M(ACC), .02)
-    sign('FIG ELECTRONICS', .3, (0, -.066, 2.81))
+        neon_board()
+    sign('FIG TREE ELECTRONICS REPAIR', .2, (0, -.066, 2.81))
+    # Wall over the shopfront with the big sign, seen from the street.
+    box((8.2, .14, 1.88), (0, 0, 3.96), M('wall', 'wall'), bev=0); [gem(1.35, 1.78, .012, (-3.42 + i * 1.368, -.07, 3.97), M(WHITE, 'wall'), cut=.006) for i in range(6)]; box((8.4, .3, .1), (0, -.04, 4.94), M(NAVY), bev=.02); box((8.4, .24, .03), (0, -.04, 4.875), M(ACC), bev=0)
+    with grp((0, -.1, 3.92), (0, 0, 0), 1.62): neon_sign()
     posts = (-3.98, -3.07, -1.97, -.63, .71, 2.05, 3.39, 3.98)
     for x in posts: box((.066, .13, 2.6), (x, 0, 1.3), fr, bev=.012); box((.026, .15, 2.6), (x, 0, 1.3), fr, bev=.005); box((.1, .16, .06), (x, 0, .03), M(NAVY), bev=.01)
     for a, b in ((-3.98, -3.07), (-1.97, 3.98)):
@@ -249,9 +252,7 @@ with part('tv_wall', (X0, .9, 0), (0, 0, 90)):
     with grp((0, -.17, 1.235)): stack([(0, .6, .09, .02, M(NAVY)), (.006, .62, .1, .024, M(NAVY)), (.055, .62, .1, .024, M(NAVY)), (.063, .59, .08, .02, M(NAVY))]); [box((.004, .003, .036), (-.26 + i * .02, -.0515, .03), M('46536f'), bev=0) for i in range(27)]; box((.05, .003, .008), (0, -.052, .053), M('35c7ff', 'emit', 1.1), bev=0)
     box((.03, .012, .2), (.2, -.006, 1.42), M(WHITE), bev=.003)
 with part('sign_wall', (2.72, BY, 0)):
-    panel(1.95, .8, (0, 0, 2.02), t=.075); gem(1.84, .69, .012, (0, -.034, 2.02), M(BLUE), cut=.02, rim=M(LITE)); box((1.84, .02, .022), (0, -.05, 1.675), M(ACC), bev=.004)
-    text('FIG', .4, (.12, -.052, 2.13), lit(1.0), rot=(90, 0, 0), ex=.022); text('ELECTRONICS & REPAIR', .13, (0, -.05, 1.8), lit(1.0), rot=(90, 0, 0), ex=.01); bolt(.36, (-.56, -.045, 2.13), M(ACC, 'emit', .95), .035)
-    for x in (-.6, .6): beam((x, -.01, 2.44), (x, -.17, 2.5), .009, .009, steel()); stack([(0, .13, .05, .012, M(NAVY)), (.05, .11, .034, .01, M(NAVY))], (x, -.18, 2.47), rot=(28, 0, 0)); box((.1, .03, .006), (x, -.18, 2.468), lit(2.0), bev=0, rot=(28, 0, 0))
+    with grp((0, -.02, 1.99), (0, 0, 0), .8): neon_sign()
 with part('low_case', (2.72, 3.0, 0)):
     cabinet_B(1.7, 1.13, [.34, .73], None)
     for k, z in enumerate((.34, .73)): [goods(-.68 + i * .34, .02, z, i * 3 + 1 + k * 5, .95) for i in range(5)]
