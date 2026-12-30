@@ -77,7 +77,7 @@ func _day(kinds: Dictionary, day: int) -> void:
 	check(main.jobs.is_empty(), "no jobs left over")
 	if day == 1:
 		# Close with a paid-up-front job unfinished: the deposit must go back.
-		var g := Guests._build(0, main.rng)
+		var g := Guests._build(main.rng)
 		g.id = "late"
 		main.visitors.append(g)
 		main._arrive(main.visitors.pop_back())

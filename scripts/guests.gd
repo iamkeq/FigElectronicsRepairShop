@@ -1,16 +1,8 @@
 class_name Guests
-## Decides who visits on each day. Day 1 is written by hand; later days are mixed from the lists here.
+## Decides who visits on each day. Day 1 is written by hand; later days are mixed from the lists here,
+## with people made up by CustomerCreator.
 
-## Name, model, and which of the model's colours to change.
-const PEOPLE := [
-	["Bruno", "Customer_angler", {"c9543f": "3f7f8f", "963f2f": "2f6270"}], ["Amara", "Customer_denim", {}],
-	["Kenji", "Customer_office", {"6b4430": "e6b592", "603e25": "cf9c78", "5d3b29": "cf9c78"}], ["Lola", "Customer_sundress", {}],
-	["Dmitri", "Customer_grandpa", {}], ["Nadia", "Customer_runner", {}],
-	["Pete", "Customer_dad", {}], ["Yuki", "Customer_student", {}],
-	["Carlos", "Customer_hoodie", {}], ["Ingrid", "Worker_keeper_f", {}],
-	["Tariq", "Customer_office", {"dfe8f0": "c9503f", "a7aeb4": "963c2f", "2f6f73": "f2c14e"}],
-	["Wren", "Customer_student", {"2f6f73": "8f4a9a", "3d4d72": "3f5a44", "131116": "8a4a2a", "17151a": "9a5732", "18161c": "7a4024", "d9663a": "e0b030"}],
-]
+static var _creator: CustomerCreator  ## makes up everyone who isn't written by hand
 
 ## Each device: name, clue, parts text, fair price, first day it can turn up, and what people say.
 const REPAIRS := {
@@ -65,7 +57,7 @@ static func first_day() -> Array:
 			"line": "My remote has stopped working. My stories start at four, and I refuse to stand up to change the channel.",
 			"device": "remote", "device_name": "TV remote", "clue": "It rattles when you shake it. Two AA batteries, and they have been in there since the last century.",
 			"parts": "2 AA batteries", "fair": [15, 25], "budget": 30, "thanks": "It clicks! You have saved my afternoon."},
-		{"id": "theo", "purpose": "buy", "name": "Theo", "model": "Customer_hoodie", "paint": {"4f8a5b": "c9503f", "3b6744": "963c2f", "3d6b46": "a5402f", "e0a030": "3a3f58"},
+		{"id": "theo", "purpose": "buy", "name": "Theo", "model": "Customer_hoodie", "paint": {"4f8a5b": "c9503f", "3b6744": "963c2f", "3d6b46": "a5402f", "42734c": "a8443a", "e0a030": "3a3f58", "a87824": "2d3247"},
 			"item": "cable", "count": 1, "limit": 14},
 		{"id": "gus", "purpose": "repair", "name": "Gus", "model": "Customer_angler", "paint": {"c9543f": "d08a3a", "963f2f": "9c662a"}, "size": 1.06,
 			"line": "This stereo only plays polka, and only after midnight. My cousin rewired it to help. Now it plays nothing, and I miss the polka.",
@@ -90,26 +82,25 @@ static func first_day() -> Array:
 
 static func for_day(day: int, rng: RandomNumberGenerator) -> Array:
 	var list := []
+	_creator = CustomerCreator.new(rng, Shop.recent_guests)
 	if day == 1:
 		list = first_day()
 	else:
-		var faces := range(PEOPLE.size())
-		_shuffle(faces, rng)
 		var kinds := REPAIRS.keys()
 		_shuffle(kinds, rng)
 		# New things first on day 2, so the player meets them straight away.
 		if day == 2:
 			kinds = ["laptop", "pc", "console", "tv"]
 		for i in mini(3 + day / 2, 6):
-			list.append(_repair(kinds[i % kinds.size()], faces.pop_back(), rng))
+			list.append(_repair(kinds[i % kinds.size()], rng))
 		if Shop.has("pc_builds"):
-			list.insert(1, _build(faces.pop_back(), rng))
+			list.insert(1, _build(rng))
 		for i in 1 + (1 if day >= 4 else 0):
-			list.insert(rng.randi_range(0, 2), _upgrade(UPGRADES[(day - 2 + i * 3 + rng.randi_range(0, 1)) % UPGRADES.size()], faces.pop_back(), rng))
+			list.insert(rng.randi_range(0, 2), _upgrade(UPGRADES[(day - 2 + i * 3 + rng.randi_range(0, 1)) % UPGRADES.size()], rng))
 		if day % 2 == 1:
 			list.insert(rng.randi_range(1, list.size()), _shady(rng))
 		for i in 2 + (1 if Shop.has("monitors") else 0):
-			list.insert(rng.randi_range(0, list.size()), _shopper(faces.pop_back() if faces.size() > 0 else 0, rng))
+			list.insert(rng.randi_range(0, list.size()), _shopper(rng))
 	for u in ["arcade_1", "arcade_2"]:
 		if Shop.has(u):
 			for i in 2:
@@ -122,20 +113,20 @@ static func for_day(day: int, rng: RandomNumberGenerator) -> Array:
 
 ## Somebody who only came for the arcade.
 static func player(rng: RandomNumberGenerator) -> Dictionary:
-	var g := _person(rng.randi_range(0, PEOPLE.size() - 1))
+	var g := _person(rng, {"kid": rng.randf() < 0.5})
 	g.purpose = "play"
 	g.rounds = rng.randi_range(3, 6)
-	g.size = rng.randf_range(0.72, 1.0)
 	return g
 
 
-static func _person(i: int) -> Dictionary:
-	var p: Array = PEOPLE[i]
-	return {"name": p[0], "model": p[1], "paint": p[2]}
+static func _person(rng: RandomNumberGenerator, wish := {}) -> Dictionary:
+	if not _creator:
+		_creator = CustomerCreator.new(rng, Shop.recent_guests)
+	return _creator.person(wish)
 
 
-static func _repair(kind: String, who: int, rng: RandomNumberGenerator) -> Dictionary:
-	var g := _person(who)
+static func _repair(kind: String, rng: RandomNumberGenerator) -> Dictionary:
+	var g := _person(rng)
 	var r: Dictionary = REPAIRS[kind]
 	g.merge({"purpose": "repair", "device": kind, "device_name": r.name, "clue": r.clue, "parts": r.parts, "fair": r.fair,
 		"line": r.lines[rng.randi_range(0, r.lines.size() - 1)], "budget": int(r.fair[1] * rng.randf_range(0.95, 1.35)),
@@ -143,15 +134,15 @@ static func _repair(kind: String, who: int, rng: RandomNumberGenerator) -> Dicti
 	return g
 
 
-static func _upgrade(what: Dictionary, who: int, rng: RandomNumberGenerator) -> Dictionary:
-	var g := _person(who)
+static func _upgrade(what: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+	var g := _person(rng)
 	g.merge(what)
 	g.merge({"purpose": "repair", "budget": int(what.fair[1] * rng.randf_range(1.0, 1.3)), "thanks": THANKS[rng.randi_range(0, THANKS.size() - 1)]})
 	return g
 
 
-static func _build(who: int, rng: RandomNumberGenerator) -> Dictionary:
-	var g := _person(who)
+static func _build(rng: RandomNumberGenerator) -> Dictionary:
+	var g := _person(rng)
 	var games := rng.randf() < 0.5
 	g.merge({"purpose": "repair", "device": "pc_gaming" if games else "pc_basic", "device_name": "Custom gaming PC" if games else "Custom home PC",
 		"line": "Build me a gaming PC. I want to see every single leaf on every single tree." if games else "I need a new PC for spreadsheets. Beautiful, beautiful spreadsheets.",
@@ -162,13 +153,16 @@ static func _build(who: int, rng: RandomNumberGenerator) -> Dictionary:
 
 
 static func _shady(rng: RandomNumberGenerator) -> Dictionary:
-	return {"purpose": "repair", "shady": true, "name": "\"Mr. Jones\"", "model": "Customer_angler", "paint": SHADY_PAINT,
+	var g := _person(rng, {"shady": true, "paint": SHADY_PAINT})
+	g.name = "\"Mr. Jones\""
+	g.merge({"purpose": "repair", "shady": true,
 		"line": SHADY.line, "device": "handheld", "device_name": SHADY.name, "clue": SHADY.clue, "parts": SHADY.parts, "fair": SHADY.fair,
-		"budget": rng.randi_range(110, 140), "thanks": "We never met."}
+		"budget": rng.randi_range(110, 140), "thanks": "We never met."})
+	return g
 
 
-static func _shopper(who: int, rng: RandomNumberGenerator) -> Dictionary:
-	var g := _person(who)
+static func _shopper(rng: RandomNumberGenerator) -> Dictionary:
+	var g := _person(rng)
 	var items := WANTS.keys().filter(func(i: String) -> bool: return Shop.available(Shop.ITEMS[i]))
 	var item: String = items[rng.randi_range(0, items.size() - 1)]
 	g.merge({"purpose": "buy", "item": item, "count": WANTS[item][0], "limit": int(WANTS[item][1] * rng.randf_range(0.85, 1.2))})

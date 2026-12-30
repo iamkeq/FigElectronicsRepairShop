@@ -22,6 +22,8 @@ The finished models are in `assets/`. To change them, edit a script and run it a
 - `tools/blender/store.py`: the store, the goods on the shelves and the shop upgrades
 - `tools/blender/kit.py`: the shapes and electronics it is built from
 - `tools/blender/people.py`: the angular faces and clothes (its input is the earlier, smoother `assets/people` from the git history)
+- `tools/blender/head.py`: the face both people scripts share
+- `tools/blender/people_parts.py`: heads, hair, hats, glasses, beards and extras (run with `-- assets/people assets/people`), which `scripts/world/customer_creator.gd` mixes into a new customer for every visit
 
 ## Where things are
 
@@ -32,7 +34,7 @@ The finished models are in `assets/`. To change them, edit a script and run it a
 - `scripts/repair/detail.gd`: circuit boards, vents, seams and other small dressing for devices
 - `scripts/world/`: the customers, the low-poly shape builder, the store (`modern_room.gd`)
   and the plain one it is based on (`shop_room.gd`)
-- `tests/`: automated play-throughs (`play_day`, `devices` and `week`), using their own save files
+- `tests/`: automated play-throughs (`play_day`, `devices` and `week`) and a check of the generated customers (`looks`), using their own save files
 
 To add a device, extend `RepairDevice`, build its model, fill in `find_problem()`, then list it in
 `Guests.REPAIRS` and `_make_device()` in `main.gd`.

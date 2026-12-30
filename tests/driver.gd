@@ -37,7 +37,8 @@ func open_shop() -> void:
 
 
 func finish() -> void:
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(Shop.save_path))
+	if Shop.save_path.get_file().begins_with("test_"):  # never the player's own save
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(Shop.save_path))
 	print("RESULT failures=%d cash=%d" % [failures, Shop.cash])
 	get_tree().quit(1 if failures else 0)
 

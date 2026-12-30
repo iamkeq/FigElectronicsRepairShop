@@ -55,6 +55,7 @@ var owned: Array = []
 var stats := {}
 var jobs_done := 0
 var notes: Array[String] = []
+var recent_guests: Array = []  ## what the last few days' customers looked like, so new ones look different
 
 
 func _ready() -> void:
@@ -65,6 +66,7 @@ func new_game() -> void:
 	day = 1
 	cash = START_CASH
 	owned.clear()
+	recent_guests = []
 	for id in ITEMS:
 		stock[id] = ITEMS[id].start
 		prices[id] = ITEMS[id].sell
@@ -170,7 +172,7 @@ func has_save() -> bool:
 func save_game() -> void:
 	var f := FileAccess.open(save_path, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"day": day, "cash": cash, "stock": stock, "prices": prices, "owned": owned}))
+		f.store_string(JSON.stringify({"day": day, "cash": cash, "stock": stock, "prices": prices, "owned": owned, "recent_guests": recent_guests}))
 
 
 func load_game() -> bool:
@@ -185,6 +187,7 @@ func load_game() -> bool:
 	for id in ITEMS:
 		stock[id] = int(data.stock.get(id, ITEMS[id].start))
 		prices[id] = int(data.prices.get(id, ITEMS[id].sell))
+	recent_guests = Array(data.get("recent_guests", []))
 	owned = data.owned.filter(func(u: String) -> bool: return UPGRADES.has(u))
 	changed.emit()
 	return true

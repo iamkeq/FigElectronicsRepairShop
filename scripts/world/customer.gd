@@ -1,5 +1,5 @@
 class_name Customer extends Node3D
-## A visitor, using one of the shop's Blender-made people. Main decides where they go; this only builds, walks and talks.
+## A visitor, one of the hand-written people or someone made up by CustomerCreator. Main decides where they go; this only builds, walks and talks.
 
 signal arrived
 
@@ -19,7 +19,6 @@ var _bubble: Node3D
 var _clock := randf() * 10.0
 
 const FOLDER := "res://assets/people/"
-static var _paints := {}
 
 
 func setup(data: Dictionary) -> void:
@@ -27,10 +26,15 @@ func setup(data: Dictionary) -> void:
 	add_to_group("people")
 	purpose = data.purpose
 	_size = data.get("size", 1.0)
-	_model = load(FOLDER + data.get("model", "Customer_dad") + ".glb").instantiate()
+	var look: Dictionary = data.get("look", {})
+	_model = load(FOLDER + look.get("model", data.get("model", "Customer_dad")) + ".glb").instantiate()
 	_model.scale = Vector3.ONE * _size
 	add_child(_model)
-	_repaint(data.get("paint", {}))
+	if look.is_empty():
+		for mi: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
+			CustomerCreator.repaint(mi, data.get("paint", {}))
+	else:
+		CustomerCreator.dress(_model, look)
 	_anim = _model.find_child("AnimationPlayer", true, false)
 	_borrow_clip("CarryIdle")
 	for clip in _anim.get_animation_list():
@@ -39,24 +43,6 @@ func setup(data: Dictionary) -> void:
 	_anim.seek(randf() * 2.0, true)
 	if _size < 0.85:
 		_child_head()
-
-
-## The models name each material after its colour, so a shirt can be found and changed.
-func _repaint(paint: Dictionary) -> void:
-	for mi: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
-		for i in mi.mesh.get_surface_count():
-			var m := mi.mesh.surface_get_material(i) as BaseMaterial3D
-			var id := m.resource_name.trim_prefix("c")
-			var colour: String = paint.get(id, id)
-			if not _paints.has(colour):
-				var copy := m.duplicate() as BaseMaterial3D
-				copy.albedo_color = Color(colour)
-				copy.roughness = 0.8
-				copy.rim_enabled = true
-				copy.rim = 0.25
-				copy.rim_tint = 0.6
-				_paints[colour] = copy
-			mi.set_surface_override_material(i, _paints[colour])
 
 
 ## Hands held out in front, which only the stockroom worker's model comes with.
