@@ -15,6 +15,8 @@ var _lamps: Array[OmniLight3D] = []
 var _sun := DirectionalLight3D.new()
 var _daylight := DirectionalLight3D.new()
 var _air := Environment.new()
+var _flats: Array[BaseMaterial3D] = []  ## windows across the road that light up in the evening
+var _street_lamps: BaseMaterial3D
 ## The browser version uses the simpler renderer, where every light with shadows adds up much brighter.
 var _simple := RenderingServer.get_current_rendering_method() == "gl_compatibility"
 var _sun_share := 0.18 if _simple else 1.0
@@ -50,6 +52,17 @@ func _shell() -> void:
 	var street: MeshInstance3D = _store.get_node("street")
 	street.layers = 2
 	street.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for i in street.mesh.get_surface_count():
+		var m: BaseMaterial3D = street.mesh.surface_get_material(i)
+		if m.resource_name.begins_with("('6f9cc8'") or m.resource_name.begins_with("('5f8bb8'"):
+			m = m.duplicate()
+			m.emission_enabled = true
+			m.emission = Color("ffcf7a") if "6f9cc8" in m.resource_name else Color("ffb866")
+			street.set_surface_override_material(i, m)
+			_flats.append(m)
+		elif m.resource_name.begins_with("('fff1cc'"):
+			_street_lamps = m.duplicate()
+			street.set_surface_override_material(i, _street_lamps)
 
 
 func _front() -> void:
@@ -254,6 +267,10 @@ func set_clock(minutes: int) -> void:
 	_air.ambient_light_energy = lerpf(0.66, 0.5, night)
 	for l in _lamps:
 		l.light_energy = lerpf(0.5, 0.62, night)
+	for m in _flats:
+		m.emission_energy_multiplier = 0.85 * night
+	if _street_lamps:
+		_street_lamps.emission_energy_multiplier = lerpf(0.45, 2.2, night)
 
 
 func _lights() -> void:

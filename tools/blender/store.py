@@ -294,28 +294,7 @@ with part('clock', (-2.75, 3.29, 2.32)):
 with part('racks'):
     for x, y, w, rows, t in ((3.72, -1.2, 2.0, [.68, 1.12, 1.56], 'ACCESSORIES'), (3.72, .95, 1.7, [.65, 1.04, 1.4, 1.76], 'GAMING')):
         with grp((x, y, 0), (0, 0, -90)): cabinet_B(w, 2.28, rows, t)
-with part('street', (0, 0, -.14)):
-    box((40, 3.5, .1), (0, -5.55, -.05), M('d5dae1'), bev=0); box((40, 7, .1), (0, -10.7, -.17), M('5b6472'), bev=0); box((40, 3, .1), (0, -15.4, -.05), M('d5dae1'), bev=0); box((40, .2, .12), (0, -7.25, -.05), M('eef1f5'), bev=0)
-    for i in range(20): box((.012, 3.4, .004), (-14 + i * 1.5, -5.55, .001), M('b4bcc8'), bev=0)
-    for i in range(9): box((1.5, .12, .01), (-14 + i * 3.6, -10.6, -.115), M(WHITE), bev=0)
-    cols = ['e39a78', '8fb4d9', 'f2dca6', 'a9cfa4', 'd99ab0']
-    for i in range(9):
-        x = -20 + i * 5; h = 6 + 2.4 * abs(sin(i * 2.1)); box((4.9, 4, h), (x, -19, h / 2), M(cols[i % 5]), bev=.05); box((5, 4.1, .25), (x, -19, h), M(WHITE), bev=.03)
-        box((4.3, .1, 2.1), (x, -16.96, 1.15), M('5f86ad', 'gloss')); box((4.7, .7, .1), (x, -16.7, 2.5), M([BLUE, 'ff5a4d', ACC, '2f9e8f'][i % 4]), rot=(14, 0, 0))
-        for a in range(3):
-            for b in range(int((h - 3) / 1.9)): box((.95, .1, 1.25), (x + (a - 1) * 1.45, -16.98, 4 + b * 1.9), M(WHITE)); box((.8, .14, 1.1), (x + (a - 1) * 1.45, -16.93, 4 + b * 1.9), M('6f9cc8', 'gloss'), bev=0)
-    for x, y in ((-1.0, -6.6), (6.4, -6.5), (2.6, -14.8), (-7.5, -14.8), (-6.2, -6.6)):
-        cyl(.1, 2.3, (x, y, 1.1), M('7a5a44'), r2=.07, n=7)
-        for dx, dy, dz, r in ((0, 0, 2.7, .85), (.55, .2, 2.35, .6), (-.5, -.1, 2.45, .62)): ball(r, (x + dx, y + dy, dz), M('5fae5c' if dz > 2.5 else '4f9c50'), sub=2, rot=(0, 0, dx * 90))
-    for x, y, c, van, r in ((4.0, -8.6, BLUE, 0, 0), (-4.4, -8.6, ACC, 0, 0), (-.6, -12.6, WHITE, 1, 180)):
-        with grp((x, y, -.12), (0, 0, r)):
-            H = .95 if van else .5; box((4.0, 1.75, .62), (0, 0, .62), M(c), bev=.12); 
-            box((3.0 if van else 2.2, 1.6, H + .15), (-.35 if van else -.1, 0, .9 + H / 2), M(c), bev=.2); box((2.7 if van else 1.9, 1.63, H - .15), (-.3 if van else -.1, 0, .95 + H / 2), M('27364f', 'gloss'), bev=.05)
-            for s in (-1, 1):
-                box((.06, .3, .13), (2.0, s * .6, .7), lit(.8), bev=.01); box((.06, .3, .13), (-2.0, s * .6, .7), M('ff5a4d'), bev=.01)
-                for q in (-1.2, 1.2): cyl(.35, .24, (q, s * .8, .35), M('1b1f29'), rot=(90, 0, 0)); cyl(.19, .26, (q, s * .8, .35), M('c9ced6', 'metal'), rot=(90, 0, 0))
-            box((4.1, 1.8, .12), (0, 0, .38), M('2a3142'))
-    cyl(.05, 4, (1.75, -6.85, 2), M(DARK)); box((.9, .12, .08), (1.4, -6.85, 4), M(DARK)); cyl(.14, .55, (-3.7, -6.75, .28), M('ff5a4d')); ball(.14, (-3.7, -6.75, .56), M('ff5a4d'))
+with part('street', (0, 0, -.14)): exec(open(os.path.join(HERE, 'street.py')).read())
 store_tops = tops[:]; tops.clear()
 
 # ------------------------------------------------------------------ props, each at its own origin
