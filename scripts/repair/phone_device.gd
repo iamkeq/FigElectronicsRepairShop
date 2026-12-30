@@ -80,7 +80,7 @@ func _phone_frame(d: Detail, shell: Color) -> void:
 
 
 func hint() -> String:
-	return "Unclip the orange ribbon, then take a new screen from the tray."
+	return "Unclip the orange ribbon to free the old screen, and have a look underneath before you fit the new one."
 
 
 func parts_needed() -> Dictionary:
@@ -120,7 +120,7 @@ func _on_press(part: RepairPart, point: Vector3) -> void:
 				tell("The old ribbon is still clipped in. Put the screen back in the tray and unclip it.")
 				return
 			new_screen = place_held(SEAT)
-			tell("Screen seated. Clip the ribbon back in, then test it.")
+			tell("Screen seated. Clip the ribbon back in. If everything underneath is plugged in, it is ready to test.")
 		return
 	if part == null:
 		return
@@ -133,7 +133,7 @@ func _on_press(part: RepairPart, point: Vector3) -> void:
 			if not ribbon_in and not old_gone:
 				old_gone = true
 				bin(cover)
-				tell("Old screen is free. Take a new one from the tray.")
+				tell("Old screen is free. Check that nothing has shaken loose in there, then take a new one from the tray.")
 		"clip":
 			clip_in = true
 			_place_clip()

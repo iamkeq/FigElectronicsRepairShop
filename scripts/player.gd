@@ -30,9 +30,26 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		rotation.y -= event.relative.x * mouse_speed
 		camera.rotation.x = clampf(camera.rotation.x - event.relative.y * mouse_speed, -1.4, 1.4)
-	elif event.is_action_pressed("use") and target:
+	elif OS.has_feature("web") and event is InputEventKey and event.pressed and not event.echo:
+		_tap(event)
+	if event.is_action_pressed("use") and target:
 		get_viewport().set_input_as_handled()
 		target.used.emit()
+
+
+## A quick tap can begin and end between two frames, so in a browser every key press moves or turns a little.
+func _tap(event: InputEvent) -> void:
+	var turn := {"look_left": Vector2(0.05, 0), "look_right": Vector2(-0.05, 0), "look_up": Vector2(0, 0.05), "look_down": Vector2(0, -0.05)}
+	var step := {"forward": Vector3.FORWARD, "back": Vector3.BACK, "left": Vector3.LEFT, "right": Vector3.RIGHT}
+	for a in turn:
+		if event.is_action_pressed(a):
+			rotation.y += turn[a].x
+			camera.rotation.x = clampf(camera.rotation.x + turn[a].y, -1.4, 1.4)
+	for a in step:
+		if event.is_action_pressed(a):
+			var push: Vector3 = basis * step[a] * SPEED
+			velocity.x = push.x
+			velocity.z = push.z
 
 
 func _physics_process(delta: float) -> void:
@@ -40,6 +57,9 @@ func _physics_process(delta: float) -> void:
 	if enabled:
 		var v := Input.get_vector("left", "right", "forward", "back")
 		dir = basis * Vector3(v.x, 0, v.y)
+		var look := Input.get_vector("look_left", "look_right", "look_up", "look_down")
+		rotation.y -= look.x * 1.8 * delta
+		camera.rotation.x = clampf(camera.rotation.x - look.y * 1.2 * delta, -1.4, 1.4)
 	velocity.x = move_toward(velocity.x, dir.x * SPEED, delta * 22)
 	velocity.z = move_toward(velocity.z, dir.z * SPEED, delta * 22)
 	velocity.y = 0.0 if is_on_floor() else velocity.y - 9.8 * delta

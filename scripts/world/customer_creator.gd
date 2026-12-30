@@ -53,7 +53,7 @@ const HATS := ["hat_beanie", "hat_pompom", "hat_cap", "hat_cap_back", "hat_bucke
 const BANDS := ["band_head", "band_hair", "phones_head"]
 const GLASSES := ["round", "square", "big", "cat", "slim", "sun", "aviator"]
 const BEARDS := ["stubble", "beard_short", "beard_full", "beard_long", "goatee", "chinstrap", "moustache", "moustache_big"]
-const PRINTS := ["star", "heart", "bolt", "dot", "hills"]
+const PRINTS := ["star", "heart", "dot", "hills"]  ## not "bolt": that is the shop's own logo
 ## Too big, or in the way, to share a head with a hair band or a hood.
 const BIG_HAIR := ["afro", "top_knot", "mohawk", "puffs", "flat_top", "long_curls", "quiff"]
 const LONG_HAIR := ["long_straight", "long_wavy", "long_curls", "locs", "braids", "ponytail"]

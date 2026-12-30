@@ -14,6 +14,9 @@ var _white_bench: Node3D
 var _sun := DirectionalLight3D.new()
 var _daylight := DirectionalLight3D.new()
 var _air := Environment.new()
+## The browser version uses the simpler renderer, where every light with shadows adds up much brighter.
+var _simple := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+var _sun_share := 0.18 if _simple else 1.0
 
 
 ## A copy of one model from props.glb, facing +z.
@@ -211,7 +214,7 @@ func set_clock(minutes: int) -> void:
 	var t := clampf((minutes - 540) / 540.0, 0.0, 1.0)
 	t *= t
 	_sun.light_color = Color("fff3dc").lerp(Color("ffb070"), t)
-	_sun.light_energy = lerpf(0.95, 0.85, t)
+	_sun.light_energy = lerpf(0.95, 0.85, t) * _sun_share
 	_sun.rotation_degrees = Vector3(lerpf(-42, -24, t), lerpf(34, 14, t), 0)
 	_daylight.light_color = Color("fff6e6").lerp(Color("ffa877"), t)
 	_daylight.light_energy = lerpf(1.0, 0.6, t)
@@ -232,7 +235,7 @@ func _lights() -> void:
 	_air.fog_depth_end = 60.0
 	_air.fog_density = 0.6
 	_air.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	_air.ssao_enabled = true
+	_air.ssao_enabled = not _simple
 	_air.ssao_radius = 0.6
 	_air.ssao_intensity = 2.2
 	_air.ssil_enabled = true
@@ -260,7 +263,7 @@ func _lights() -> void:
 		o.light_color = Color("fffaf0")
 		o.omni_range = 6.0
 		o.omni_attenuation = 0.9
-		o.shadow_enabled = l[1]
+		o.shadow_enabled = l[1] and not _simple
 		o.light_cull_mask = 1
 		add_child(o)
 	set_clock(540)

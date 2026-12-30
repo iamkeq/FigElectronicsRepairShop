@@ -23,6 +23,7 @@ var _cover_home: Transform3D
 var _screw_homes: Array[Vector3] = []
 var _screws_left := 0
 var tray_labels := {}  ## item id: its count label
+var _trays := {}  ## item id: the tray
 var _free_test_used := false
 
 
@@ -176,15 +177,38 @@ func add_tray(item: String, pos: Vector3) -> RepairPart:
 	tray_labels[item] = Kit.label(bench_only, "", pos + Vector3(0, 0.034, 0.083), 0.0175, Color("ffffff"), true)
 	tray_labels[item].outline_size = 14
 	tray_labels[item].outline_modulate = Color("16243f")
+	t.set_meta("bare", t.get_child_count())
+	_trays[item] = t
 	if not Shop.changed.is_connected(_show_tray_counts):
 		Shop.changed.connect(_show_tray_counts)
 	_show_tray_counts()
 	return t
 
 
+## Counts on the labels, and nothing lying in a tray that has run out.
 func _show_tray_counts() -> void:
 	for item in tray_labels:
 		tray_labels[item].text = "%s x%d" % [Shop.ITEMS[item].name, Shop.stock[item]]
+		var tray: Node = _trays.get(item)
+		if tray:
+			var bare: int = tray.get_meta("bare")
+			for i in range(bare, tray.get_child_count()):
+				tray.get_child(i).visible = Shop.stock[item] > (i - bare if item == "battery" else 0)
+
+
+## Everything to keep in view at the bench: the device, its trays, the screw dish and the lifted cover.
+func bench_corners() -> Array[Vector3]:
+	_show_tray_counts()
+	var points: Array[Vector3] = []
+	for m: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		var on_cover: bool = is_instance_valid(cover) and cover.is_ancestor_of(m)
+		var at := global_transform.affine_inverse() * m.global_transform
+		for i in 8:
+			var p := at * m.get_aabb().get_endpoint(i)
+			points.append(p)
+			if on_cover and stage == Stage.CLOSED:
+				points.append(cover_away + p - cover.position)
+	return points
 
 
 ## Takes one part out of stock and into the player's hand.

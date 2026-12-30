@@ -16,6 +16,7 @@ func _ready() -> void:
 	if args.size() > 1:
 		shots = args[1]
 	Main.hands_off = true
+	Main.skip_welcome = true
 	Shop.save_path = "user://test_%s.json" % (args[0] if args.size() > 0 else "run")
 	Shop.new_game()
 	Shop.running = true

@@ -8,8 +8,9 @@ signal leave_pressed
 signal restart_pressed
 signal next_day_pressed
 signal continue_pressed
-signal ordered(id: String)
+signal ordered(id: String, count: int)
 
+const CORNER := Vector2(210, 100)  ## room taken by the clock and the money
 const GOLD := Color("ffc22b")
 const CREAM := Color("ffffff")
 const PANEL := Color("14223c")
@@ -31,6 +32,8 @@ var _toast_tween: Tween
 var _bench: Control
 var _bench_text: Label
 var _bench_title: Label
+var _spoken := false  ## the message on screen is something a customer said
+var _toast_at := 0
 var modal: Control
 
 
@@ -41,17 +44,14 @@ func _ready() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_root)
-	var top := _box(Control.PRESET_TOP_RIGHT, true)
+	var top := _box(Control.PRESET_TOP_RIGHT)
 	_cash = _label(top, "", 36, Color("ffffff"), true)
 	_cash.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	var when := _box(Control.PRESET_TOP_LEFT, true)
-	_day = _label(when, "", 14, GOLD, true)
+	var when := _box(Control.PRESET_TOP_LEFT)
+	_day = _label(when, "", 18, GOLD, true)
 	_clock = _label(when, "", 30, CREAM, true)
-	for l: Label in [_cash, _day, _clock]:
-		l.add_theme_constant_override("outline_size", 6)
-		l.add_theme_color_override("font_outline_color", Color(0.09, 0.06, 0.1, 0.75))
 	var left := _box(Control.PRESET_TOP_LEFT)
-	left.get_parent().position.y = 88
+	left.get_parent().position.y = 124
 	_jobs = _label(left, "", 16, CREAM)
 	_cross = ColorRect.new()
 	_cross.color = Color(1, 0.94, 0.8, 0.9)
@@ -113,7 +113,10 @@ func _place_toast() -> void:
 	_toast_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 16)
 
 
-func toast(text: String, seconds := 4.5) -> void:
+## "spoken" is for a customer's words, which go away once somebody else is at the counter.
+func toast(text: String, seconds := 4.5, spoken := false) -> void:
+	_spoken = spoken
+	_toast_at = Time.get_ticks_msec()
 	_toast.text = text
 	_place_toast()
 	if _toast_tween:
@@ -122,6 +125,13 @@ func toast(text: String, seconds := 4.5) -> void:
 	_toast_tween.tween_property(_toast_box, "modulate:a", 1.0, 0.15)
 	_toast_tween.tween_interval(seconds)
 	_toast_tween.tween_property(_toast_box, "modulate:a", 0.0, 0.5)
+
+
+func clear_spoken(at_least := 0.0) -> void:
+	if _spoken and Time.get_ticks_msec() - _toast_at >= at_least * 1000.0:
+		_spoken = false
+		_toast_tween.kill()
+		_toast_box.modulate.a = 0.0
 
 
 func _refresh_cash() -> void:
@@ -247,7 +257,7 @@ func show_message(title: String, text: String, button := "OK") -> void:
 
 
 func show_computer(tab := "shelf") -> void:
-	var v := _open(740)
+	var v := _open(840)
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 10)
 	v.add_child(tabs)
@@ -268,11 +278,11 @@ func show_computer(tab := "shelf") -> void:
 func _stock_rows(v: VBoxContainer, tab: String) -> void:
 	_wrap(v, "Orders arrive by courier in about ten seconds." + (" Shelf batteries are the same ones you use in repairs." if tab == "shelf" else ""), 16)
 	var grid := GridContainer.new()
-	grid.columns = 6 if tab == "shelf" else 3
-	grid.add_theme_constant_override("h_separation", 16)
-	grid.add_theme_constant_override("v_separation", 5)
+	grid.columns = 7 if tab == "shelf" else 4
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 3)
 	v.add_child(grid)
-	for h in ["Item", "In stock", "", "Shelf price", "", ""].slice(0, grid.columns):
+	for h in ["Item", "In stock", "", "", "Shelf price", "", ""].slice(0, grid.columns):
 		_label(grid, h, 15, GOLD)
 	for id in Shop.ITEMS:
 		var item: Dictionary = Shop.ITEMS[id]
@@ -281,7 +291,11 @@ func _stock_rows(v: VBoxContainer, tab: String) -> void:
 		_label(grid, item.name, 18, CREAM).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var count := _label(grid, str(Shop.stock[id]), 18, CREAM)
 		_watch(count, func() -> void: count.text = str(Shop.stock[id]))
-		_button(grid, "Order 1 for $%d" % item.cost, func() -> void: ordered.emit(id))
+		_button(grid, "Order 1 for $%d" % item.cost, func() -> void: ordered.emit(id, 1))
+		if item.cost <= 20:
+			_button(grid, "5 for $%d" % (item.cost * 5), func() -> void: ordered.emit(id, 5))
+		else:
+			_label(grid, "", 18, CREAM)
 		if tab == "shelf":
 			var price := _label(grid, "$%d" % Shop.prices[id], 18, CREAM)
 			_watch(price, func() -> void: price.text = "$%d" % Shop.prices[id])
@@ -316,6 +330,19 @@ func _upgrade_rows(v: VBoxContainer) -> void:
 func _watch(c: Control, update: Callable) -> void:
 	Shop.changed.connect(update)
 	c.tree_exiting.connect(func() -> void: Shop.changed.disconnect(update))
+
+
+## The rules that cost money, before the first customer walks in.
+func show_welcome() -> void:
+	var v := _open(560)
+	_label(v, "Welcome to Fig Electronics", 30, GOLD, true)
+	_wrap(v, "Agree a price at the counter, fix the device at the workbench behind you, then hand it back.", 18)
+	for r in [["Test only when you are ready.", "One failed test halves your tip. Two lose it."],
+			["Don't keep people waiting.", "After three minutes, they tip half as much."],
+			["Mind the rent.", "$%d is due when you close up tonight." % Shop.rent()]]:
+		_label(v, r[0], 19, GOLD, true)
+		_wrap(v, r[1], 17)
+	_button(v, "Open the shop", func() -> void: panel_closed.emit())
 
 
 func show_start() -> void:
@@ -354,15 +381,17 @@ func show_summary() -> void:
 	_wrap(v, "The game is saved. Spend your money on upgrades at the computer tomorrow.", 15)
 	_button(v, "Open up for day %d" % (Shop.day + 1), func() -> void: next_day_pressed.emit())
 	_button(v, "Start over from day 1", func() -> void: restart_pressed.emit())
-	_button(v, "Quit", func() -> void: get_tree().quit())
+	if not OS.has_feature("web"):
+		_button(v, "Quit", func() -> void: get_tree().quit())
 
 
 func show_pause() -> void:
 	var v := _open(420)
 	_label(v, "Paused", 28, GOLD, true)
-	_wrap(v, "WASD to walk, mouse to look, E or left click to use things. At the bench: left click to work, right click or R to turn a part, Esc to step away.", 16)
+	_wrap(v, "WASD to walk, mouse%s to look, E or left click to use things. At the bench: left click to work, right click or R to turn a part, Esc to step away." % (" or arrow keys" if OS.has_feature("web") else ""), 16)
 	_button(v, "Resume", func() -> void: panel_closed.emit())
-	_button(v, "Quit game", func() -> void: get_tree().quit())
+	if not OS.has_feature("web"):
+		_button(v, "Quit game", func() -> void: get_tree().quit())
 
 
 ## --- Helpers ---

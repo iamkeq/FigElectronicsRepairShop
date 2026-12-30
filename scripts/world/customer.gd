@@ -16,6 +16,7 @@ var _model: Node3D
 var _anim: AnimationPlayer
 var _size := 1.0
 var _bubble: Node3D
+var _bubble_half := 0.0
 var _clock := randf() * 10.0
 
 const FOLDER := "res://assets/people/"
@@ -79,6 +80,7 @@ func speak(text: String) -> void:
 	_bubble.position.y = 0.2 + 1.86 * _size + (0.1 if _size < 0.85 else 0.0)
 	add_child(_bubble)
 	var width := 0.14 + text.length() * 0.042
+	_bubble_half = width / 2.0
 	Kit.box(_bubble, Vector3(width + 0.016, 0.176, 0.012), Vector3(0, 0, -0.006), Color("1f63d8"), 0.03)
 	Kit.box(_bubble, Vector3(width, 0.16, 0.016), Vector3.ZERO, Color("ffffff"), 0.03, 0.35)
 	Kit.box(_bubble, Vector3(0.055, 0.055, 0.012), Vector3(0, -0.085, 0), Color("ffffff"), 0.004, 0.35).rotation.z = PI / 4
@@ -86,6 +88,17 @@ func speak(text: String) -> void:
 	for m in _bubble.get_children():
 		if m is MeshInstance3D:
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## False while the bubble would run off the top or sit behind the clock or the money.
+func _bubble_fits(cam: Camera3D) -> bool:
+	if cam.is_position_behind(_bubble.global_position):
+		return false
+	var half: Vector3 = _bubble.global_basis.x * _bubble_half
+	var a := cam.unproject_position(_bubble.global_position - half + Vector3(0, 0.1, 0))
+	var b := cam.unproject_position(_bubble.global_position + half + Vector3(0, 0.1, 0))
+	var wide := get_viewport().get_visible_rect().size.x
+	return a.y > 4.0 and (a.y > Hud.CORNER.y or (minf(a.x, b.x) > Hud.CORNER.x and maxf(a.x, b.x) < wide - Hud.CORNER.x))
 
 
 func walk(points: Array[Vector3]) -> void:
@@ -99,6 +112,7 @@ func _process(delta: float) -> void:
 	if _bubble and cam:
 		var to_cam := cam.global_position - _bubble.global_position
 		_bubble.global_rotation = Vector3(0, atan2(to_cam.x, to_cam.z), 0)
+		_bubble.visible = _bubble_fits(cam)
 	if not walking:
 		_stand(delta)
 		return

@@ -20,6 +20,9 @@ signal reload_wanted
 
 ## Set by the automated play-through so it never grabs the real mouse.
 static var hands_off := false
+static var skip_welcome := false  ## tests start straight away
+## In a browser the mouse is only captured after a click, and Esc frees it without telling the game.
+static var web := OS.has_feature("web")
 
 var room: ShopRoom = ModernRoom.new()
 var player := Player.new()
@@ -39,13 +42,16 @@ var gap := 32.0
 var next_in := 3.0
 var elapsed := 0.0
 var busy := false
+var _had_mouse := false
 var day_over := false
+var opened := false  ## false until the start screens are out of the way
 var rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
 	_actions()
 	rng.randomize()
+	var ask := not Shop.running and Shop.has_save() and Shop.load_game()  # so the title screen shows the saved shop
 	add_child(room)
 	add_child(player)
 	player.position = Vector3(-0.6, 0.02, -1.35)
@@ -75,14 +81,25 @@ func _ready() -> void:
 		_end_day, room.door_sign_node)
 	player.camera.make_current()
 	_list_jobs()
-	if not Shop.running and Shop.has_save():
+	_show_clock()
+	if ask:
 		_pause_for_panel()
 		hud.show_start()
 		hud.continue_pressed.connect(func() -> void:
-			Shop.running = Shop.load_game()
+			Shop.running = true
 			_reload(), CONNECT_ONE_SHOT)
 		await hud.panel_closed
+		Shop.new_game()
+		Shop.running = true
+		_reload()
+		return
 	Shop.running = true
+	if Shop.day == 1 and not skip_welcome:
+		_pause_for_panel()
+		hud.show_welcome()
+		await hud.panel_closed
+		_resume()
+	opened = true
 	for u in ["helper", "screen_press"]:
 		if Shop.has(u):
 			_hire(u)
@@ -90,7 +107,7 @@ func _ready() -> void:
 	gap = 32.0 if Shop.day == 1 else clampf(480.0 / visitors.size(), 24.0, 45.0)
 	_mouse(false)
 	if Shop.day == 1:
-		hud.toast("Good morning! Your first customer is on the way. Look at them and press E.", 6)
+		hud.toast("Good morning! Your first customer is on the way. Look at them and press E." if not web else "Good morning! Click to look with the mouse, or use the arrow keys. Press E to talk to customers.", 6 if not web else 10)
 	elif Shop.day == 2:
 		hud.toast("Day 2. Word is spreading, so expect new kinds of devices. The computer sells shop upgrades.", 7)
 	else:
@@ -106,7 +123,11 @@ func _reload() -> void:
 
 func _actions() -> void:
 	var keys := {"forward": [KEY_W, KEY_UP], "back": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT],
-		"use": [KEY_E], "turn": [KEY_R], "menu": [KEY_ESCAPE]}
+		"use": [KEY_E], "turn": [KEY_R], "menu": [KEY_ESCAPE],
+		"look_left": [], "look_right": [], "look_up": [], "look_down": []}
+	if web:  # arrows look around, for when the browser will not hand over the mouse
+		keys.merge({"forward": [KEY_W], "back": [KEY_S], "left": [KEY_A], "right": [KEY_D],
+			"look_left": [KEY_LEFT], "look_right": [KEY_RIGHT], "look_up": [KEY_UP], "look_down": [KEY_DOWN]}, true)
 	for a in keys:
 		if InputMap.has_action(a):
 			continue
@@ -124,14 +145,21 @@ func _actions() -> void:
 ## --- Day loop ---
 
 func _process(delta: float) -> void:
+	if web and player.enabled:
+		var has_mouse := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+		if _had_mouse and not has_mouse and not day_over:
+			_pause_game()
+		_had_mouse = has_mouse
 	hud.set_prompt("[E]  " + player.target.prompt.call() if is_instance_valid(player.target) and player.enabled else "")
-	if day_over or not Shop.running:
+	if day_over or not opened:
 		return
 	elapsed += delta
 	var was := minutes
 	minutes = mini(9 * 60 + int(elapsed * 0.8), CLOSING)
 	room.set_clock(minutes)
-	hud.set_clock("Day %d   %d:%02d %s" % [Shop.day, (minutes / 60 - 1) % 12 + 1, minutes % 60, "AM" if minutes < 720 else "PM"])
+	if minutes != was:
+		_show_clock()
+		_list_jobs()
 	if minutes >= CLOSING and was < CLOSING and Shop.day > 1:
 		visitors.clear()
 		hud.toast("Five o'clock. Nobody new will come in. Close up at the door whenever you are ready.", 8)
@@ -148,15 +176,19 @@ func _process(delta: float) -> void:
 	if visitors.is_empty():
 		return
 	next_in -= delta
-	if people.is_empty():
+	if people.all(func(c: Customer) -> bool: return c.info.purpose == "play"):  # nobody here needs you
 		next_in = minf(next_in, 2.5)
 	if next_in <= 0.0:
 		for v in visitors:
 			if _may_arrive(v):
 				visitors.erase(v)
 				_arrive(v)
-				next_in = gap
+				next_in = gap if v.purpose != "play" else minf(gap, 6.0)
 				break
+
+
+func _show_clock() -> void:
+	hud.set_clock("Day %d   %d:%02d %s" % [Shop.day, (minutes / 60 - 1) % 12 + 1, minutes % 60, "AM" if minutes < 720 else "PM"])
 
 
 func _may_arrive(v: Dictionary) -> bool:
@@ -216,6 +248,7 @@ func _shuffle_line() -> void:
 
 ## A short speech bubble for whoever has just reached the front of the line.
 func _greet(c: Customer) -> void:
+	hud.clear_spoken(2.0)
 	var lines := {
 		"repair": ["Got a minute?", "Can you fix this?", "Hi! I need help."],
 		"buy": ["Just this, please.", "I'll take it!", "How much for this?"],
@@ -247,12 +280,19 @@ func _send_home(c: Customer) -> void:
 	people.erase(c)
 	flags[c.info.id + "_gone"] = true
 	c.queue_free()
+	_list_jobs()
 	if _all_served():
 		hud.toast("That was the last customer. Flip the sign on the door to close up.", 10)
 
 
+## A customer's parting words, with their name so nobody else gets the blame.
+func _quote(c: Customer, text: String) -> void:
+	hud.toast("%s: %s" % [c.info.name.replace("\"", ""), text], 4.5, true)
+
+
 func _serve(c: Customer) -> void:
 	c.speak("")
+	hud.clear_spoken()
 	match c.purpose:
 		"repair": _take_in(c)
 		"buy": _sell(c)
@@ -276,9 +316,9 @@ func _take_in(c: Customer) -> void:
 		if c.info.id == "smith":
 			flags.refused_smith = true
 			Shop.notes.append("You turned away a stolen phone.")
-			hud.toast("\"Fine. Never liked this place.\" He hurries out, and something clatters on the pavement.")
+			_quote(c, "\"Fine. Never liked this place.\" He hurries out, and something clatters on the pavement.")
 		else:
-			hud.toast("\"No? I'll try somewhere else, then.\"" if result[1] == 0 else "\"I'll find someone cheaper.\"")
+			_quote(c, "\"No? I'll try somewhere else, then.\"" if result[1] == 0 else "\"I'll find someone cheaper.\"")
 			if c.info.get("shady", false):
 				Shop.notes.append("You turned away somebody else's handheld.")
 		_send_home(c)
@@ -370,12 +410,23 @@ func _to_rack(job: RepairJob) -> void:
 	if d.get_parent():
 		d.get_parent().remove_child(d)
 	add_child(d)
-	d.position = Vector3(RACK_X[i], 1.53, -3.06)
-	d.rotation = Vector3.ZERO
-	d.scale = Vector3.ONE * 0.9
-	var spot := Interactable.make(self, Vector3(0.6, 0.3, 0.5), Vector3(RACK_X[i], 1.62, -3.0),
+	_lean(d, Vector3(RACK_X[i], 1.53, -3.06))
+	var spot := Interactable.make(self, Vector3(0.6, 0.42, 0.5), Vector3(RACK_X[i], 1.68, -3.0),
 		func() -> String: return "Repair the " + job.title, Callable(self, "_start_job").bind(job), d)
 	job.set_meta("spot", spot)
+
+
+## Props a device up against the wall with its front showing, so you can tell what it is from across the room.
+func _lean(d: RepairDevice, at: Vector3) -> void:
+	d.scale = Vector3.ONE * 0.9
+	d.rotation = Vector3(deg_to_rad(68), 0, 0)
+	d.position = at
+	var low := INF
+	for m: MeshInstance3D in d.find_children("*", "MeshInstance3D", true, false):
+		if not d.bench_only.is_ancestor_of(m):
+			low = minf(low, (m.global_transform * m.get_aabb()).position.y)
+	if low < INF:
+		d.position.y += at.y - low
 
 
 func _off_rack(job: RepairJob) -> void:
@@ -412,7 +463,7 @@ func _job_done(job: RepairJob) -> void:
 		d.get_parent().remove_child(d)
 	add_child(d)
 	d.position = Vector3(-2.15 - 0.55 * (jobs.find(job) % 3), 0.95, -0.35)
-	d.rotation.y = PI
+	d.rotation = Vector3(0, PI, 0)
 	d.scale = Vector3.ONE * 0.9
 	_leave_cabinet(job.customer)
 	job.customer.purpose = "collect"
@@ -433,7 +484,7 @@ func _collect(c: Customer) -> void:
 	if tip > 0:
 		Shop.earn(tip, "tips")
 	Sfx.play("cash")
-	hud.toast("\"%s\"   +$%d%s" % [c.info.thanks, job.quote - job.deposit, "  and a $%d tip" % tip if tip > 0 else ""])
+	_quote(c, "\"%s\"   +$%d%s" % [c.info.thanks, job.quote - job.deposit, "  and a $%d tip" % tip if tip > 0 else ""])
 	if c.info.id == "smith":
 		flags.fixed_stolen = true
 	if c.info.get("shady", false):
@@ -457,7 +508,10 @@ func _list_jobs() -> void:
 	var t := "Jobs"
 	for j in jobs:
 		t += "\n%s for %s, $%d%s" % [j.title, j.customer.info.name, j.quote, "  (ready)" if j.done else ""]
-	hud.set_jobs(t if jobs.size() > 0 else "No jobs waiting")
+	if jobs.is_empty():
+		var finished := opened and (_all_served() or (minutes >= CLOSING and people.is_empty()))
+		t = "All done for today\nClose up at the door" if finished else "No jobs waiting"
+	hud.set_jobs(t)
 
 
 ## --- Selling and stock ---
@@ -467,9 +521,9 @@ func _sell(c: Customer) -> void:
 	var price: int = Shop.prices[id]
 	var count := mini(c.info.count, Shop.stock[id])
 	if count == 0:
-		hud.toast("\"Sold out of %s? Never mind.\"" % Shop.ITEMS[id].name.to_lower())
+		_quote(c, "\"Sold out of %s? Never mind.\"" % Shop.ITEMS[id].name.to_lower())
 	elif price > c.info.limit:
-		hud.toast("\"$%d each? No thanks.\"" % price)
+		_quote(c, "\"$%d each? No thanks.\"" % price)
 	else:
 		Shop.take(id, count)
 		Shop.earn(price * count, "sales")
@@ -483,18 +537,21 @@ func _use_computer() -> void:
 	hud.show_computer()
 
 
-func _order(id: String) -> void:
-	if not Shop.spend(Shop.ITEMS[id].cost, "orders"):
+func _order(id: String, count := 1) -> void:
+	if not Shop.spend(Shop.ITEMS[id].cost * count, "orders"):
 		hud.toast("You cannot afford that.")
 		return
-	hud.toast("%s ordered." % Shop.ITEMS[id].name, 2)
-	parcels.append(id)
+	var what: String = Shop.ITEMS[id].name if count == 1 else "%d x %s" % [count, Shop.ITEMS[id].name]
+	hud.toast("%s ordered." % what, 2)
+	for i in count:
+		parcels.append(id)
 	await get_tree().create_timer(10.0).timeout
 	if day_over:
 		return
-	parcels.erase(id)
-	Shop.give(id)
-	hud.toast("The courier dropped off: %s." % Shop.ITEMS[id].name.to_lower(), 3)
+	for i in count:
+		parcels.erase(id)
+	Shop.give(id, count)
+	hud.toast("The courier dropped off: %s." % what, 3)
 
 
 func _end_day() -> void:
@@ -629,7 +686,7 @@ func _give_job(w: Worker) -> void:
 		return
 	_off_rack(j)
 	j.device.position = w.bench_spot
-	j.device.rotation.y = PI / 2 if w.kinds.is_empty() else -PI / 2
+	j.device.rotation = Vector3(0, PI / 2 if w.kinds.is_empty() else -PI / 2, 0)
 	w.start(j)
 	Sfx.play("place")
 	_list_jobs()
@@ -647,6 +704,7 @@ func _worker_done(w: Worker, j: RepairJob) -> void:
 
 func _pause_for_panel() -> void:
 	busy = true
+	_had_mouse = false
 	player.enabled = false
 	_mouse(true)
 
@@ -664,12 +722,21 @@ func _mouse(shown: bool) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if shown else Input.MOUSE_MODE_CAPTURED
 
 
+func _input(event: InputEvent) -> void:
+	if web and player.enabled and event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		_mouse(false)
+
+
+func _pause_game() -> void:
+	_pause_for_panel()
+	hud.show_pause()
+	get_tree().paused = true
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("menu") or day_over:
 		return
 	if bench.job:
 		bench.leave()
 	elif not busy:
-		_pause_for_panel()
-		hud.show_pause()
-		get_tree().paused = true
+		_pause_game()

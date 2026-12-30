@@ -7,47 +7,57 @@ static var _creator: CustomerCreator  ## makes up everyone who isn't written by 
 ## Each device: name, clue, parts text, fair price, first day it can turn up, and what people say.
 const REPAIRS := {
 	"remote": {"name": "TV remote", "clue": "Two AA batteries, both long dead.", "parts": "2 AA batteries", "fair": [15, 25], "day": 2,
-		"lines": ["The TV has been stuck on the fishing channel for nine days. I know so much about trout now.", "I sat on it, and now the TV only listens to the dog."]},
+		"lines": ["The TV has been stuck on the fishing channel for nine days. I know so much about trout now.", "I sat on it, and now the TV only listens to the dog.",
+			"It only works if I hold it above my head and stand on one leg. I'm tired.", "I've been getting up to change the channel. Like some kind of pioneer."]},
 	"robot": {"name": "Toy robot", "clue": "Four AA batteries, and something green by one of the contacts.", "parts": "4 AA batteries", "fair": [22, 38], "day": 2,
-		"lines": ["He used to dance. Now he just stares at me from the shelf.", "My daughter says he's sleeping. It has been a month."]},
+		"lines": ["He used to dance. Now he just stares at me from the shelf.", "My daughter says he's sleeping. It has been a month.",
+			"He said 'Danger' very quietly, and then he stopped.", "He was going to be my best man. The wedding is on Saturday."]},
 	"stereo": {"name": "Vintage stereo", "clue": "The wires are in a tangle, and there is a faint burnt smell.", "parts": "maybe 1 glass fuse", "fair": [42, 68], "day": 2,
-		"lines": ["My roommate 'improved' the wiring. My roommate is a poet.", "It hums. Not music. It just hums, like it knows something."]},
+		"lines": ["My roommate 'improved' the wiring. My roommate is a poet.", "It hums. Not music. It just hums, like it knows something.",
+			"It only plays the left half of every song. I miss the drummer.", "The neighbors sent a thank-you card when it broke. Please fix it."]},
 	"phone": {"name": "Phone with a cracked screen", "clue": "Cracked right across, and it rattles a little.", "parts": "1 phone screen", "fair": [55, 85], "day": 2,
-		"lines": ["I dropped it while filming a video on how not to drop your phone.", "It was fine until the goose. Please don't ask about the goose."]},
+		"lines": ["I dropped it while filming a video on how not to drop your phone.", "It was fine until the goose. Please don't ask about the goose.",
+			"It fell out of my pocket on a roller coaster. I heard it land. Twice.", "I was using it to hammer in a nail. In my defence, it nearly worked."]},
 	"handheld": {"name": "Games handheld", "clue": "Something inside is cracked. You will need the soldering iron.", "parts": "none", "fair": [40, 60], "day": 2,
-		"lines": ["I was one level from the end when it died. One level!", "I threw it. I regret it. I was losing."]},
+		"lines": ["I was one level from the end when it died. One level!", "I threw it. I regret it. I was losing.",
+			"My sister says she didn't sit on it. My sister is lying.", "It went through the wash. It's very clean now, and very dead."]},
 	"laptop": {"name": "Laptop", "clue": "Sticky, smells of orange soda, and there is a bag of loose keys.", "parts": "none", "fair": [38, 58], "day": 2,
-		"lines": ["My cat fought the keyboard. The cat won. There was also soda.", "I can only type words without vowels. My boss thinks it's a cry for help."]},
+		"lines": ["My cat fought the keyboard. The cat won. There was also soda.", "I can only type words without vowels. My boss thinks it's a cry for help.",
+			"I sneezed. That's all I'm prepared to say about it.", "My toddler wanted to see what the letters taste like."]},
 	"pc": {"name": "Desktop PC", "clue": "Two different things sound wrong with it. Expect dust.", "parts": "maybe 1 memory", "fair": [60, 95], "day": 2,
-		"lines": ["It makes a noise like a tiny helicopter, and then it goes dark.", "My uncle said to hit it. So I hit it. Now I'm here."]},
+		"lines": ["It makes a noise like a tiny helicopter, and then it goes dark.", "My uncle said to hit it. So I hit it. Now I'm here.",
+			"It turned itself off in the middle of my essay. My essay was about patience.", "I cleaned it with a leaf blower. It may have made things worse."]},
 	"tv": {"name": "Television", "clue": "Something inside is bulging, and the picture leans like it is tired.", "parts": "2 capacitors", "fair": [48, 75], "day": 2,
-		"lines": ["Everyone on it is purple and sideways. I've started to prefer it, but my wife hasn't.", "It went pop during the final. The FINAL."]},
+		"lines": ["Everyone on it is purple and sideways. I've started to prefer it, but my wife hasn't.", "It went pop during the final. The FINAL.",
+			"Everyone on the news is very tall and very thin. I don't think that's right.", "It smells like toast when it's on. We don't own a toaster."]},
 	"console": {"name": "Games console", "clue": "It rattles with loose gears, and it smells of breakfast.", "parts": "1 picture port", "fair": [50, 78], "day": 2,
-		"lines": ["It ate my disc. Then it ate something of my little brother's. He won't say what.", "It grinds. It did not used to grind."]},
+		"lines": ["It ate my disc. Then it ate something of my little brother's. He won't say what.", "It grinds. It did not used to grind.",
+			"The tray opens when I walk past. Only for me. I don't like it.", "It plays the menu music and nothing else. I know every note."]},
 }
 
 ## Customers who want something better, not something fixed.
 const UPGRADES := [
 	{"device": "pc_up_gpu", "device_name": "PC graphics upgrade", "clue": "Works fine. They want gaming graphics in place of the basic card.", "parts": "1 gaming graphics", "fair": [135, 175],
-		"line": "It runs my game at one frame a second. I've counted. Put something fast in it."},
+		"lines": ["It runs my game at one frame a second. I've counted. Put something fast in it.", "My game looks like a slideshow of somebody else's holiday."]},
 	{"device": "pc_up_ram", "device_name": "PC memory upgrade", "clue": "Works fine. The memory is ancient.", "parts": "1 memory", "fair": [40, 60],
-		"line": "I have forty browser tabs open and I will not be closing any of them."},
+		"lines": ["I have forty browser tabs open and I will not be closing any of them.", "It forgets what it's doing halfway through. So do I, but I expect better from a computer."]},
 	{"device": "pc_up_ssd", "device_name": "PC drive upgrade", "clue": "Works fine. The drive is slower than a snail with luggage.", "parts": "1 solid-state drive", "fair": [50, 75],
-		"line": "I turn it on, make lunch, eat lunch, and then it's ready. I'd like less lunch."},
+		"lines": ["I turn it on, make lunch, eat lunch, and then it's ready. I'd like less lunch.", "I've read two novels waiting for this thing to start. Good ones, but still."]},
 	{"device": "phone_battery", "device_name": "Phone battery upgrade", "clue": "Works fine until about noon. It needs a bigger battery.", "parts": "1 big phone battery", "fair": [42, 62],
-		"line": "It dies whenever my mother calls. I'd like to fix that. Mostly."},
+		"lines": ["It dies whenever my mother calls. I'd like to fix that. Mostly.", "I've planned my whole life around where the plugs are. I'd like my life back."]},
 	{"device": "phone_swap", "device_name": "New phone upgrade", "clue": "They want a brand new phone, with everything moved over from the old one. Half the price is paid up front.", "parts": "1 new phone", "fair": [185, 235], "deposit": true,
-		"line": "I want a new phone with everything from the old one. Especially the photos of my dog."},
+		"lines": ["I want a new phone with everything from the old one. Especially the photos of my dog.", "This phone is older than my marriage, and it gets worse reception. New one, please."]},
 ]
 
 const SHADY := {"name": "Games handheld", "clue": "Scratched on the back: \"Property of Fig Street School\".", "parts": "none", "fair": [40, 60],
-	"line": "Found this in my own house, where I live. Fix it fast and I'll make it worth your while."}
+	"lines": ["Found this in my own house, where I live. Fix it fast and I'll make it worth your while.", "It's my nephew's. He's forty. Don't read the back.", "No questions, no receipt, and you never saw this hat."]}
 
 ## Dark hat, dark coat, nothing to see here.
 const SHADY_PAINT := {"c9543f": "4a4652", "963f2f": "35323c", "5b5a3e": "2c2a35", "c9b36a": "8a8578", "a8925e": "2f2c38", "7d6a40": "26232e",
 	"97814f": "24212b", "6b3f22": "3a3036", "8a8a58": "2a2733", "676742": "1e1c26", "808051": "25222d", "4a3526": "1f1c22", "5a4030": "1f1c22", "433024": "1a181d"}
 
-const THANKS := ["You're a wizard!", "Good as new. Better, even.", "I'm telling everyone about this place.", "I could hug you. I won't, but I could.", "It works! I had already said goodbye to it."]
+const THANKS := ["You're a wizard!", "Good as new. Better, even.", "I'm telling everyone about this place.", "I could hug you. I won't, but I could.", "It works! I had already said goodbye to it.",
+	"You have no idea how happy this makes me.", "It was dead! You all saw it! It was dead!", "I promise to never do that to it again.", "I'd shake your hand, but I'm holding it. It works!"]
 const WANTS := {"battery": [4, 6], "cable": [1, 14], "headphones": [1, 38], "mouse": [1, 24], "keyboard": [1, 42], "gamepad": [1, 48], "speakers": [1, 54], "monitor": [1, 160]}
 
 
@@ -125,19 +135,35 @@ static func _person(rng: RandomNumberGenerator, wish := {}) -> Dictionary:
 	return _creator.person(wish)
 
 
+## A line nobody has said lately, or the one said longest ago.
+static func _fresh(lines: Array, rng: RandomNumberGenerator) -> String:
+	var unused := lines.filter(func(l: String) -> bool: return not l in Shop.recent_lines)
+	var line: String
+	if unused.is_empty():
+		line = lines[0]
+		for l: String in lines:
+			if Shop.recent_lines.find(l) < Shop.recent_lines.find(line):
+				line = l
+		Shop.recent_lines.erase(line)
+	else:
+		line = unused[rng.randi_range(0, unused.size() - 1)]
+	Shop.recent_lines.append(line)
+	return line
+
+
 static func _repair(kind: String, rng: RandomNumberGenerator) -> Dictionary:
 	var g := _person(rng)
 	var r: Dictionary = REPAIRS[kind]
 	g.merge({"purpose": "repair", "device": kind, "device_name": r.name, "clue": r.clue, "parts": r.parts, "fair": r.fair,
-		"line": r.lines[rng.randi_range(0, r.lines.size() - 1)], "budget": int(r.fair[1] * rng.randf_range(0.95, 1.35)),
-		"thanks": THANKS[rng.randi_range(0, THANKS.size() - 1)]})
+		"line": _fresh(r.lines, rng), "budget": int(r.fair[1] * rng.randf_range(0.95, 1.35)),
+		"thanks": _fresh(THANKS, rng)})
 	return g
 
 
 static func _upgrade(what: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	var g := _person(rng)
 	g.merge(what)
-	g.merge({"purpose": "repair", "budget": int(what.fair[1] * rng.randf_range(1.0, 1.3)), "thanks": THANKS[rng.randi_range(0, THANKS.size() - 1)]})
+	g.merge({"purpose": "repair", "line": _fresh(what.lines, rng), "budget": int(what.fair[1] * rng.randf_range(1.0, 1.3)), "thanks": _fresh(THANKS, rng)})
 	return g
 
 
@@ -145,7 +171,7 @@ static func _build(rng: RandomNumberGenerator) -> Dictionary:
 	var g := _person(rng)
 	var games := rng.randf() < 0.5
 	g.merge({"purpose": "repair", "device": "pc_gaming" if games else "pc_basic", "device_name": "Custom gaming PC" if games else "Custom home PC",
-		"line": "Build me a gaming PC. I want to see every single leaf on every single tree." if games else "I need a new PC for spreadsheets. Beautiful, beautiful spreadsheets.",
+		"line": _fresh(["Build me a gaming PC. I want to see every single leaf on every single tree.", "I want a PC so fast that losing is definitely my own fault."] if games else ["I need a new PC for spreadsheets. Beautiful, beautiful spreadsheets.", "Something simple, please. Email, recipes and pictures of owls."], rng),
 		"clue": "An empty case. It needs a processor, memory, a drive, a power supply and %s graphics. Half the price is paid up front." % ("GAMING" if games else "basic"),
 		"parts": "about $%d" % (210 if games else 155), "fair": [320, 400] if games else [235, 300], "budget": int((400 if games else 300) * rng.randf_range(1.0, 1.2)),
 		"deposit": true, "thanks": "It lights up! I love it more than most of my relatives."})
@@ -156,7 +182,7 @@ static func _shady(rng: RandomNumberGenerator) -> Dictionary:
 	var g := _person(rng, {"shady": true, "paint": SHADY_PAINT})
 	g.name = "\"Mr. Jones\""
 	g.merge({"purpose": "repair", "shady": true,
-		"line": SHADY.line, "device": "handheld", "device_name": SHADY.name, "clue": SHADY.clue, "parts": SHADY.parts, "fair": SHADY.fair,
+		"line": _fresh(SHADY.lines, rng), "device": "handheld", "device_name": SHADY.name, "clue": SHADY.clue, "parts": SHADY.parts, "fair": SHADY.fair,
 		"budget": rng.randi_range(110, 140), "thanks": "We never met."})
 	return g
 
