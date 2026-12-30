@@ -17,6 +17,7 @@ func run_test() -> void:
 	await _closing()
 	await _evening()
 	await _day_after()
+	await _due()
 	await _rack_limit()
 	finish()
 
@@ -69,6 +70,10 @@ func _deals() -> void:
 		check(main.line[0]._timer == null or main.line[0]._timer.is_queued_for_deletion(), who + ": the timer stops once you serve them")
 		main.hud.intake_done.emit("today" if who == "Bob" else "tomorrow", 50)
 		await wait(0.2)
+		if who == "Bob":
+			var due: int = _job("Bob").due_at
+			check(due % 15 == 0 and due >= main.minutes + 235 and due <= main.minutes + 255, "Bob is due about four hours later")
+			_job("Bob").due_at = Main.CLOSING  # the rest of this day is about closing time
 	check(Shop.stats.repairs == 0 and Shop.cash == cash + Shop.stats.vending, "nobody pays when they drop something off")
 	check(_job("Bob").quote == 57 and _job("Cat").quote == 50, "same day costs more ($57 and $50)")
 	check(not main._waiting(_job("Cat").customer) and main._waiting(_job("Bob").customer), "Cat goes home and Bob waits")
@@ -182,6 +187,65 @@ func _day_after() -> void:
 	Engine.time_scale = 6.0
 	await until("everyone home", func() -> bool: return main.people.is_empty())
 	Engine.time_scale = 1.0
+
+
+## A promise kept too late, what it pays the next day, and closing early.
+func _due() -> void:
+	Shop.day = 5
+	open_shop()
+	main.jobs.clear()
+	main.pickups.clear()
+	main.visitors.clear()
+	main._open_shop()
+	main._arrive(_guest("Ida", "remote"))
+	if not await front("Ida"):
+		return
+	main._serve(main.line[0])
+	await wait(0.1)
+	await shot("due_offer")
+	main.hud.intake_done.emit("today", 40)
+	await wait(0.2)
+	var j := _job("Ida")
+	check("Next due" in main.hud._jobs.text, "the job list shows what is due next")
+	j.due_at = main.minutes + 40
+	await wait(1.2)
+	check("is due at" in main.hud._toast.text, "a reminder before it is due")
+	main._start_job(j)
+	j.due_at = main.minutes
+	await wait(1.5)
+	check(not j.missed and main._waiting(j.customer), "Ida stays while her remote is on the bench")
+	main.bench.leave()
+	await wait(1.5)
+	check(j.missed and j.customer.leaving and j.quote == 36, "then she goes home, and will pay $36")
+	main.list_open = true
+	main._list_jobs()
+	check("MISSED, for tomorrow" in main.hud._jobs.text, "the job list marks it as missed")
+	await shot("missed")
+	check(j.do_for_player("you", 1.0), "it can still be repaired")
+	Engine.time_scale = 6.0
+	await until("an empty shop", func() -> bool: return main.people.is_empty())
+	Engine.time_scale = 1.0
+	await stand(Vector3(-2.5, 0.02, 2.3), Vector3(-2.52, 1.6, 3.6))
+	check(main.player.target != null and main.player.target.prompt.call() == "Close early" and main.minutes < 12 * 60, "the shop can close early")
+	await key(KEY_E)
+	await wait(0.4)
+	check(main.closed and not main.open and main.minutes == Main.CLOSING and main.room.door_sign.text == "CLOSED", "closing early goes straight to 8 PM")
+	await stand(Vector3(2.8, 0.02, -1.9), Vector3(2.86, 1.3, -3.0))
+	await key(KEY_E)
+	await wait(0.4)
+	check(main.day_over and Shop.overnight.size() == 1, "and the day book ends the day")
+	open_shop()
+	main.visitors.clear()
+	main._open_shop()
+	for p in main.pickups:
+		p.at = 0
+	if not await front("Ida"):
+		return
+	var cash := Shop.cash
+	main._serve(main.line[0])
+	await until("Ida's payment", func() -> bool: return _job("Ida") == null)
+	var paid := Shop.cash - cash
+	check(paid == 36, "Ida pays $36 and no tip the next day ($%d)" % paid)
 
 
 func _rack_limit() -> void:

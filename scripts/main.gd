@@ -23,8 +23,10 @@ const CLOSING := 20 * 60
 const LAST_HOUR := 19 * 60  ## when the player is told that closing time is near
 const CLOCK := 1.2  ## game minutes in a second, so a full day is ten minutes long
 const PATIENCE := 75.0  ## seconds a new customer waits to be served; twice that on day 1
+const DUE_IN := 4 * 60  ## game minutes to finish a same-day repair, though never past closing time
+const DUE_SOON := 45  ## how long before that the player is reminded
 const RUSH := 1.15  ## same-day repairs cost this much more
-const MISSED := 0.9  ## a same-day repair that is not done by closing pays this share of the ordinary price, and no tip
+const MISSED := 0.9  ## a same-day repair that is not done in time pays this share of the ordinary price, and no tip
 const WALK_IN_GAP := 35.0  ## seconds between drop-ins once everyone expected has been
 
 signal reload_wanted
@@ -192,6 +194,8 @@ func _process(delta: float) -> void:
 		_show_clock()
 		if was < LAST_HOUR and minutes >= LAST_HOUR and minutes < CLOSING:
 			_warn_closing()
+		if minutes < CLOSING:
+			_check_due()
 	if minutes >= CLOSING:
 		_close_shop()
 		return
@@ -321,8 +325,33 @@ func _close_shop() -> void:
 	_list_jobs()
 
 
+## When a same-day repair would have to be ready if it were taken in now, on the next quarter of an hour.
+func _due_time() -> int:
+	return mini(ceili((minutes + DUE_IN) / 15.0) * 15, CLOSING)
+
+
+func _time(at: int) -> String:
+	return "%d:%02d %s" % [(at / 60 - 1) % 12 + 1, at % 60, "AM" if at < 720 else "PM"]
+
+
+## Same-day repairs whose time is nearly up, or has run out. Nobody walks out while theirs is being worked on.
+func _check_due() -> void:
+	for j: RepairJob in jobs.duplicate():
+		if j.done or j.missed or not j.today or not _waiting(j.customer):
+			continue
+		if minutes >= j.due_at:
+			if not _in_hand(j):
+				Sfx.play("bad")
+				_send_off(j.customer)
+		elif minutes >= j.due_at - DUE_SOON and not j.warned:
+			j.warned = true
+			if j.due_at < CLOSING and not _in_hand(j):
+				Sfx.play("bell")
+				hud.toast("%s for %s is due at %s." % [j.title, j.info.name, _time(j.due_at)], 5)
+
+
 func _warn_closing() -> void:
-	var due := jobs.filter(func(j: RepairJob) -> bool: return not j.done and (j.today or j.due)).size()
+	var due := jobs.filter(func(j: RepairJob) -> bool: return not j.done and not j.missed and _waiting(j.customer)).size()
 	Sfx.play("bell")
 	hud.toast("Seven o'clock. The door locks at eight." + ("" if due == 0 else " %d %s still due today." % [due, "repair is" if due == 1 else "repairs are"]), 7)
 
@@ -332,7 +361,7 @@ func _in_hand(job: RepairJob) -> bool:
 	return job == bench.job or workers.any(func(w: Worker) -> bool: return w.job == job)
 
 
-## Closing time for somebody whose device is not done. The first time they leave it until tomorrow, for less than
+## Time is up for somebody whose device is not done. The first time they leave it until tomorrow, for less than
 ## the ordinary price and no tip. Anyone who already came back for it takes it home.
 func _send_off(c: Customer, quiet := false) -> void:
 	var job := c.job
@@ -344,9 +373,9 @@ func _send_off(c: Customer, quiet := false) -> void:
 	else:
 		job.missed = true
 		job.quote = roundi(job.base * MISSED)
-		Shop.notes.append("%s was promised to %s for today. It now pays $%d and no tip." % [job.title, job.info.name, job.quote])
+		Shop.notes.append("%s was promised to %s by %s. It now pays $%d and no tip." % [job.title, job.info.name, _time(job.due_at), job.quote])
 		if not quiet:
-			_quote(c, "\"You said today. I'll pay $%d tomorrow, and no tip.\"" % job.quote)
+			_quote(c, "\"You said %s. I'll pay $%d tomorrow, and no tip.\"" % [_time(job.due_at), job.quote])
 	_send_home(c)
 
 
@@ -393,7 +422,7 @@ func _come_back(job: RepairJob) -> void:
 
 
 func _show_clock() -> void:
-	hud.set_clock("Day %d   %d:%02d %s" % [Shop.day, (minutes / 60 - 1) % 12 + 1, minutes % 60, "AM" if minutes < 720 else "PM"])
+	hud.set_clock("Day %d   %s" % [Shop.day, _time(minutes)])
 
 
 func _may_arrive(v: Dictionary) -> bool:
@@ -534,7 +563,8 @@ func _take_in(c: Customer) -> void:
 	add_child(device)
 	_pause_for_panel()
 	serving = c
-	hud.show_intake(c.info, RUSH, MISSED, "" if _room_on_rack() else "Your rack is full, so finish something first.", closed)
+	var due_at := _due_time()
+	hud.show_intake(c.info, RUSH, MISSED, "" if _room_on_rack() else "Your rack is full, so finish something first.", closed, _time(due_at))
 	var result: Array = await hud.intake_done
 	serving = null
 	_resume()
@@ -558,13 +588,14 @@ func _take_in(c: Customer) -> void:
 	job.base = result[1]
 	job.quote = result[1] if result[0] == "tomorrow" else roundi(result[1] * RUSH)
 	job.today = result[0] == "today"
+	job.due_at = due_at
 	job.device = device
 	c.job = job
 	jobs.append(job)
 	job.completed.connect(_job_done.bind(job))
 	_to_rack(job)
 	Sfx.play("place")
-	hud.toast(("Deal! It is on the rack above your workbench." if result[0] == "today" else "Deal! It is on the rack, and %s will be back tomorrow." % c.info.name))
+	hud.toast(("Deal! It is on the rack above your workbench, and due by %s." % _time(due_at) if result[0] == "today" else "Deal! It is on the rack, and %s will be back tomorrow." % c.info.name))
 	c.purpose = ""
 	line.erase(c)
 	_shuffle_line()
@@ -935,6 +966,10 @@ func _list_jobs() -> void:
 	if not jobs.is_empty():
 		var left := jobs.filter(func(j: RepairJob) -> bool: return not j.done).size()
 		t += "\nRack %d of %d%s" % [left, rack.size(), ",  %d ready" % (jobs.size() - left) if left < jobs.size() else ""]
+		var next := jobs.filter(func(j: RepairJob) -> bool: return j.today and not j.done and not j.missed)
+		next.sort_custom(func(a: RepairJob, b: RepairJob) -> bool: return a.due_at < b.due_at)
+		if not next.is_empty() and open:
+			t += "\nNext due: %s, %s" % [next[0].title, _time(next[0].due_at)]
 		if not list_open:
 			t += "\n[Tab] Show jobs"
 		else:
@@ -947,8 +982,10 @@ func _list_jobs() -> void:
 func _when(j: RepairJob) -> String:
 	if j.done:
 		return "in a locker" if j in lockers else "ready"
+	if j.missed:
+		return "MISSED, %s" % ("due today" if j.due else "for tomorrow")
 	if is_instance_valid(j.customer) and not j.customer.leaving:
-		return "waiting here"
+		return "waiting, due by %s" % _time(j.due_at if j.today else CLOSING)
 	return "due today" if j.due else "for tomorrow"
 
 
@@ -982,9 +1019,7 @@ func _order(id: String, count := 1, quiet := false) -> void:
 		return
 	var what: String = Shop.ITEMS[id].name if count == 1 else "%d x %s" % [count, Shop.ITEMS[id].name]
 	if not quiet:
-		hud.toast("%s ordered." % what, 2)
-	elif not hud.toast_showing():
-		hud.toast("The parts wall ordered: %s." % what, 2)
+		hud.toast("%s ordered for $%d." % [what, Shop.ITEMS[id].cost * count], 3)
 	for i in count:
 		parcels.append(id)
 	await get_tree().create_timer(10.0).timeout
@@ -1004,11 +1039,17 @@ func _order(id: String, count := 1, quiet := false) -> void:
 func _restock() -> void:
 	if not Shop.has("parts_wall"):
 		return
+	var what: Array[String] = []
+	var spent := 0
 	for id: String in Shop.keep:
 		var short: int = Shop.keep[id] - Shop.stock[id] - parcels.count(id)
 		var count := mini(short, maxi(0, Shop.cash) / int(Shop.ITEMS[id].cost))
 		if count > 0:
 			_order(id, count, true)
+			what.append(Shop.ITEMS[id].name if count == 1 else "%d x %s" % [count, Shop.ITEMS[id].name])
+			spent += int(Shop.ITEMS[id].cost) * count
+	if spent > 0:
+		hud.add_toast("The parts wall ordered %s for $%d." % [", ".join(what), spent])
 
 
 func _end_day() -> void:

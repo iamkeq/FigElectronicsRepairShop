@@ -131,10 +131,12 @@ func _workbench() -> void:
 func _shelf() -> void:
 	_rack(Vector3(3.72, 0, 1.2), 2.0, {"headphones": 1.56, "battery": 1.12, "cable": 0.68})
 	_rack(Vector3(3.72, 0, -0.95), 1.7, {"speakers": 1.76, "gamepad": 1.4, "keyboard": 1.04, "mouse": 0.65})
+	# One block for both, a step out from the shelves. Any closer and the view seems to be inside them.
+	Kit.solid(self, Vector3(0.9, 2.2, 4.15), Vector3(3.63, 1.1, 0.2))
+	Kit.solid(self, Vector3(1.8, 2.2, 0.4), Vector3(-2.95, 1.1, -3.15))
 
 
 func _rack(at: Vector3, width: float, rows: Dictionary) -> void:
-	Kit.solid(self, Vector3(0.6, 2.2, width + 0.1), at + Vector3(0.03, 1.1, 0))
 	for id in rows:
 		_price_tag(id, at + Vector3(-0.27, rows[id] - 0.035, 0), at + Vector3(-0.04, rows[id], -width / 2 + 0.24), (width - 0.48) / 4.0)
 

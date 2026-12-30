@@ -122,7 +122,15 @@ func _arrow(at: Vector3) -> void:
 
 
 func hint() -> String:
-	return "Hold the left button on the reel with the arrow and circle round it to wind the tape in. Then swap the snapped belt."
+	return "The tape has spilled out all over the place. It has to go back in before anything else."
+
+
+func next_step() -> String:
+	if loose > 0.0:
+		return hint()
+	if belt == null:
+		return "Nothing joins the two wheels now."
+	return "The tape is safe. See if anything else in there has given up." if belt.data.snapped else "Test it when you think it is right."
 
 
 func parts_needed() -> Dictionary:
@@ -232,6 +240,7 @@ func _on_press(part: RepairPart, point: Vector3) -> void:
 			if part.data.snapped:
 				belt = null
 				bin(part)
+				tell("Perished right through. " + next_step())
 			else:
 				tell("The new belt is on and running true.")
 		"wheel":

@@ -38,6 +38,7 @@ func _parts() -> void:
 	check(Shop.buy_upgrade("parts_wall"), "bought the parts wall")
 	await wait(1.2)
 	check(main.parcels.count("fuse") == 1 and main.parcels.count("battery") == 3, "it orders what is short, once")
+	check("The parts wall ordered" in main.hud._toast.text and "for $" in main.hud._toast.text, "it says what it ordered and what that cost")
 	var cash := Shop.cash
 	await wait(1.2)
 	check(Shop.cash == cash, "it does not order the same thing twice")
@@ -61,6 +62,23 @@ func _parts() -> void:
 	await shot("parts_wall_screen")
 	await press("Done")
 	check(main.player.enabled, "the Done button is on screen")
+	await _messages()
+
+
+## Buying things says so inside the computer, where nothing covers it.
+func _messages() -> void:
+	Shop.stock.belt = 0
+	main._use_computer()
+	main.hud.show_computer("upgrades")
+	await wait(0.2)
+	main._order("mouse")
+	check("ordered for $" in main.hud._news.text, "the computer shows what you ordered")
+	Shop.stock.ink = 0
+	await wait(0.7)
+	check("Wireless mouse" in main.hud._news.text or "mouse" in main.hud._news.text.to_lower() and "parts wall" in main.hud._news.text, "and what the parts wall added")
+	await shot("computer_message")
+	await press("Done")
+	check(main.hud._toast_box.visible, "messages go back to the top of the screen")
 
 
 func _magnifier() -> void:
@@ -122,9 +140,12 @@ func _lockers() -> void:
 	await stand(Vector3(1.9, 0.02, 1.6), Vector3(1.2, 0.7, -0.2))
 	await shot("lockers_full")
 	var cash := Shop.cash
+	main.list_open = true
 	for j in main.jobs.duplicate():
 		main.pickups.append({"job": j, "at": 0})
 	Engine.time_scale = 5.0
+	await until("an owner at a locker", func() -> bool: return main.room.locker_doors.any(func(d: Node3D) -> bool: return d.rotation.y < -1.8), 90.0)
+	await shot("locker_pickup")
 	await until("the owners with lockers", func() -> bool: return main.jobs.size() == 1, 120.0)
 	check(main.lockers.count(null) == 4, "the lockers are empty again")
 	check(Shop.cash - cash == 4 * 48, "all four paid, with tips ($%d)" % (Shop.cash - cash))

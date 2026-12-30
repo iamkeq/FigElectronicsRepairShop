@@ -4,6 +4,7 @@ class_name PrinterDevice extends RepairDevice
 
 const INKS := ["2b2f3b", "1fb6e8", "ec4f9d", "ffd02e"]
 const LETTERS := ["K", "C", "M", "Y"]
+const COLORS := ["black", "blue", "pink", "yellow"]
 const FULL_PULL := 0.15  ## how far the page has to come out
 const TUG := 13.0  ## how much each bit of pull strains the paper
 const EASE := 1.15  ## how fast that strain goes away
@@ -91,7 +92,20 @@ func _process(delta: float) -> void:
 
 
 func hint() -> String:
-	return "Hold the crumpled page and drag it towards you, slowly, or it will tear. Then look for ink that has run out."
+	return "A page is jammed in the rollers. Paper tears if you rush it."
+
+
+func next_step() -> String:
+	if paper:
+		return hint()
+	if not scraps.is_empty():
+		return "Torn bits are still stuck in the rollers."
+	for i in 4:
+		if inks[i] == null:
+			return "The %s slot is empty." % COLORS[i]
+	if inks.any(func(c: RepairPart) -> bool: return c.data.empty):
+		return "The paper can get through again. Has it got everything it needs to print?"
+	return "Test it when you think it is right."
 
 
 func parts_needed() -> Dictionary:
@@ -209,6 +223,7 @@ func _on_press(part: RepairPart, point: Vector3) -> void:
 			var c := place_held(_home(i))
 			c.index = i
 			inks[i] = c
+			tell("The %s cartridge clicks into place." % COLORS[c.data.colour], "good")
 		elif part and part.kind in ["tray", "fresh"]:
 			drop_held()
 			Sfx.play("click")
@@ -232,10 +247,12 @@ func _on_press(part: RepairPart, point: Vector3) -> void:
 			inks[part.index] = null
 			if c.data.empty:
 				bin(c)
+				tell("Bone dry. That one is finished. " + next_step())
 			else:
+				tell("There is plenty of %s left in that one." % COLORS[c.data.colour])
 				hold(c, point)
 		"slot":
-			tell("That slot takes %s ink." % ["black", "blue", "pink", "yellow"][part.index])
+			tell("That slot takes %s ink." % COLORS[part.index])
 		"tray":
 			tell("Click the color you want.")
 		"fresh":
@@ -262,15 +279,20 @@ func _make(colour: int, empty: bool) -> RepairPart:
 	return c
 
 
-## A clear window on top shows how much is left.
+## A big clear window on top shows how much is left. The case is pale, so that even black ink stands out,
+## and an empty one is see-through with a red light on.
 func _ink_model(n: Node, colour: int, empty: bool) -> void:
-	Kit.box(n, Vector3(0.062, 0.036, 0.074), Vector3.ZERO, Color("3a4152"), 0.004)
-	Kit.box(n, Vector3(0.05, 0.003, 0.05), Vector3(0, 0.0185, 0.004), Color("cfd8e4"), 0.001)
+	Kit.box(n, Vector3(0.062, 0.036, 0.074), Vector3.ZERO, Color("dfe5ed"), 0.004)
+	Kit.box(n, Vector3(0.052, 0.003, 0.05), Vector3(0, 0.0175, 0.006), Color("6b7690"), 0.001)
 	if empty:
-		Kit.box(n, Vector3(0.044, 0.0035, 0.004), Vector3(0, 0.0188, 0.026), Color(INKS[colour]), 0.0005)
+		Kit.box(n, Vector3(0.046, 0.0035, 0.044), Vector3(0, 0.0183, 0.006), Color("f7fafd"), 0.0005, 0.1)
+		Kit.box(n, Vector3(0.046, 0.0037, 0.005), Vector3(0, 0.0185, 0.0255), Color(INKS[colour]), 0.0005)
+		Kit.label(n, "EMPTY", Vector3(0, 0.0206, 0.003), 0.0135, Color("d8342a"), true)
 	else:
-		Kit.box(n, Vector3(0.044, 0.0035, 0.044), Vector3(0, 0.0188, 0.004), Color(INKS[colour]).lightened(0.12 if colour == 0 else 0.0), 0.0005, 0.15)
+		Kit.box(n, Vector3(0.046, 0.0035, 0.044), Vector3(0, 0.0183, 0.006), Color(INKS[colour]), 0.0005, 0.0 if colour == 0 else 0.15)
+		Kit.box(n, Vector3(0.006, 0.0037, 0.03), Vector3(-0.015, 0.0185, 0.004), Color(INKS[colour]).lightened(0.45), 0.0005)
 	Kit.box(n, Vector3(0.03, 0.006, 0.01), Vector3(0, 0.02, -0.03), Color("8d97a6"), 0.002)
+	Kit.cyl(n, 0.0032, 0.0032, 0.004, Vector3(0.024, 0.0185, -0.03), Color("ff4a3d") if empty else Color("5ad08a"), 10, 1.2)
 
 
 ## A page folded up like an accordion, with a few lines of print on it.

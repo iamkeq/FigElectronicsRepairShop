@@ -2,8 +2,8 @@ class_name Guests
 ## Decides who visits on each day. Day 1 is written by hand; later days are mixed from the lists here,
 ## with people made up by CustomerCreator.
 
-const ONLY_TODAY := 0.15  ## share of customers who will not leave their device overnight
-const ONLY_TOMORROW := 0.2  ## share who cannot wait in the shop
+const ONLY_TODAY := 0.25  ## share of customers who will not leave their device overnight
+const ONLY_TOMORROW := 0.25  ## share who cannot wait in the shop
 
 static var _creator: CustomerCreator  ## makes up everyone who isn't written by hand
 

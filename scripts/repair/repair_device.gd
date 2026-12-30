@@ -40,6 +40,11 @@ func hint() -> String:
 	return ""
 
 
+## A nudge towards whatever comes next, brought back after a finished step. Empty when hint() is enough.
+func next_step() -> String:
+	return ""
+
+
 func find_problem() -> String:
 	return ""
 

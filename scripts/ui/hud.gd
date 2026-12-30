@@ -38,6 +38,7 @@ var _lens: Button  ## only there once the shop owns the magnifier lamp
 var _scrolled := 0  ## how far down the stock list was before it was rebuilt
 var _spoken := false  ## the message on screen is something a customer said
 var _toast_at := 0
+var _news: Label  ## the same messages inside the computer, which would cover them otherwise
 var modal: Control
 
 
@@ -130,12 +131,19 @@ func toast(text: String, seconds := 4.5, spoken := false) -> void:
 	_toast_at = Time.get_ticks_msec()
 	_toast.text = text
 	_place_toast()
+	if is_instance_valid(_news):
+		_news.text = text
 	if _toast_tween:
 		_toast_tween.kill()
 	_toast_tween = create_tween()
 	_toast_tween.tween_property(_toast_box, "modulate:a", 1.0, 0.15)
 	_toast_tween.tween_interval(seconds)
 	_toast_tween.tween_property(_toast_box, "modulate:a", 0.0, 0.5)
+
+
+## For something that happens by itself: goes under the message on screen instead of replacing it.
+func add_toast(text: String, seconds := 4.5) -> void:
+	toast(_toast.text + "\n" + text if toast_showing() else text, seconds)
 
 
 func clear_spoken(at_least := 0.0) -> void:
@@ -218,12 +226,14 @@ func close_modal() -> void:
 	if modal:
 		modal.queue_free()
 		modal = null
+	_news = null
+	_toast_box.visible = true
 	_cross.visible = true
 	_jobs_box.visible = not _bench.visible
 
 
 ## The customer explains the problem; the player looks closer, names a price or refuses.
-func show_intake(info: Dictionary, rush := 1.0, missed := 1.0, full := "", late := false) -> void:
+func show_intake(info: Dictionary, rush := 1.0, missed := 1.0, full := "", late := false, due := "8:00 PM") -> void:
 	var v := _open(480)
 	# Off to the right, so the customer stays in view.
 	modal.anchor_left = 0.58
@@ -261,9 +271,9 @@ func show_intake(info: Dictionary, rush := 1.0, missed := 1.0, full := "", late 
 	risk.modulate.a = 0.8
 	var show_price := func(x: float) -> void:
 		price.text = "Your price: $%d" % int(x)
-		today.text = "I can do that today, for $%d" % roundi(int(x) * rush)
+		today.text = "I can do that today by %s, for $%d" % [due, roundi(int(x) * rush)]
 		tomorrow.text = "That will be done tomorrow, for $%d" % int(x)
-		risk.text = "Promised today but not done by 8 PM: $%d and no tip." % roundi(int(x) * missed)
+		risk.text = "Promised today but not done by %s: $%d and no tip." % [due, roundi(int(x) * missed)]
 	slider.value_changed.connect(show_price)
 	slider.value = (fair[0] + fair[1]) / 2
 	show_price.call(slider.value)
@@ -312,7 +322,7 @@ func show_computer(tab := "shelf") -> void:
 	else:
 		_stock_rows(rows, tab)
 	# As tall as the list, up to what the window has room for.
-	var fit := func() -> void: scroll.custom_minimum_size.y = minf(rows.get_combined_minimum_size().y, _root.size.y - 190.0)
+	var fit := func() -> void: scroll.custom_minimum_size.y = minf(rows.get_combined_minimum_size().y, _root.size.y - 262.0)
 	rows.minimum_size_changed.connect(fit)
 	_root.resized.connect(fit)
 	scroll.tree_exiting.connect(func() -> void: _root.resized.disconnect(fit))
@@ -322,6 +332,11 @@ func show_computer(tab := "shelf") -> void:
 	if back_to > 0:
 		scroll.set_deferred.call_deferred("scroll_vertical", back_to)
 	scroll.get_v_scroll_bar().value_changed.connect(func(x: float) -> void: _scrolled = int(x))
+	_news = _wrap(v, _toast.text if toast_showing() and not _spoken else "", 17)
+	_news.custom_minimum_size.y = 52
+	_news.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_news.add_theme_color_override("font_color", Color("8ff0a8"))
+	_toast_box.visible = false
 	_button(v, "Done", func() -> void: panel_closed.emit())
 
 
@@ -395,7 +410,7 @@ func show_welcome() -> void:
 	_wrap(v, "Agree a price at the counter, fix the device at the workbench behind you, then hand it back.", 18)
 	for r in [["Flip the sign to open.", "The clock runs from 8 AM, and the door locks itself at 8 PM."],
 			["Watch the bar over their head.", "New customers leave if nobody serves them in time."],
-			["Today or tomorrow?", "Today pays more, but miss 8 PM and you lose the tip and some of the price."],
+			["Today or tomorrow?", "Today pays more, but it is due within four hours. Miss that and you lose the tip and some of the price."],
 			["Test only when you are ready.", "One failed test halves your tip. Two lose it."],
 			["Mind the rent.", "$%d is due when you finish the day in the day book." % Shop.rent()]]:
 		_label(v, r[0], 19, GOLD, true)

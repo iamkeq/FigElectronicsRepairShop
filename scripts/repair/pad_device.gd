@@ -109,7 +109,13 @@ func dot(i: int) -> Vector2:
 
 
 func hint() -> String:
-	return "Watch the tester. One stick creeps away on its own: click it to pull it out, fit a new one, then press SET as its dot crosses the middle."
+	return "It is plugged into the tester, and nobody is touching the sticks. Watch the two dots for a moment."
+
+
+func next_step() -> String:
+	if parts_needed():
+		return hint()
+	return "Test it when you think it is right." if centred[0] and centred[1] else "The new stick still has to learn where the middle is."
 
 
 func parts_needed() -> Dictionary:

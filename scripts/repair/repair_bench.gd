@@ -12,6 +12,8 @@ var _hover: RepairPart
 var _leaving := false
 var _lens := Node3D.new()  ## the magnifier, once the shop owns one
 var _looking: Tween
+var _message := 0  ## counts the messages, so a nudge never covers a newer one
+var _last := ""
 
 
 func _ready() -> void:
@@ -20,6 +22,10 @@ func _ready() -> void:
 	add_child(camera)
 	add_child(_lens)
 	_lens.visible = false
+	_lens.scale = Vector3(1.55, 1.0, 1.55)
+	said.connect(func(text: String, _tone: String) -> void:
+		_message += 1
+		_last = text)
 	var ring := TorusMesh.new()
 	ring.inner_radius = 0.052
 	ring.outer_radius = 0.06
@@ -77,7 +83,7 @@ func _frame() -> void:
 	camera.set_frustum(size, Vector2(off.x, -off.y) * size / view.y, camera.near, camera.far)
 
 
-## Holds the magnifier over the part of the device that needs a look. It never says what is wrong, or how to fix it.
+## Holds the magnifier near the part of the device that needs a look, with that part somewhere under the glass. It never says what is wrong, or how to fix it.
 func magnify() -> void:
 	if job == null or not Shop.has("lamp") or _leaving or (_looking and _looking.is_running()):
 		return
@@ -91,9 +97,12 @@ func magnify() -> void:
 	if at == Vector3.INF:
 		said.emit("Nothing stands out under the magnifier. Try a test.", "info")
 		return
-	at += Vector3(randf_range(-0.015, 0.015), 0.0, randf_range(-0.015, 0.015))
+	var off := Vector2.from_angle(randf() * TAU) * randf_range(0.032, 0.055)
+	at += Vector3(off.x, 0.0, off.y)
 	at.y = maxf(at.y + 0.03, 0.09)
-	said.emit("The magnifier settles over something. Have a good look around there.", "info")
+	var before := _last
+	said.emit("Something in this area is worth a closer look.", "info")
+	var mine := _message
 	Sfx.play("click")
 	_lens.visible = true
 	_lens.position = at + Vector3(0.25, 0.1, -0.2)
@@ -102,6 +111,9 @@ func magnify() -> void:
 	_looking.tween_interval(2.4)
 	_looking.tween_property(_lens, "position", at + Vector3(0.25, 0.12, -0.25), 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	_looking.tween_callback(_lens.hide)
+	_looking.tween_callback(func() -> void:
+		if job and _message == mine:  # nothing has happened since, so what it said before still holds
+			said.emit(d.next_step() if d.next_step() != "" else before, "info"))
 
 
 func leave(finished := false) -> void:
@@ -122,6 +134,12 @@ func leave(finished := false) -> void:
 
 func _relay(text: String, tone: String) -> void:
 	said.emit(text, tone)
+	if tone != "good" or job == null or job.device.stage != RepairDevice.Stage.OPEN or job.device.next_step() == "":
+		return
+	var mine := _message
+	await get_tree().create_timer(3.0).timeout
+	if job and _message == mine and job.device.stage == RepairDevice.Stage.OPEN:
+		said.emit(job.device.next_step(), "info")
 
 
 func _finished() -> void:
