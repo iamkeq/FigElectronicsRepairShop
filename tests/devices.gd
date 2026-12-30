@@ -1,6 +1,6 @@
 extends TestDriver
 ## Repairs every newer device at the bench with the real mouse.
-## godot --path . res://tests/devices.tscn -- [a|b|c] [screenshot folder]
+## godot --path . res://tests/devices.tscn -- [a|b|c|d] [screenshot folder]
 
 
 func run_test() -> void:
@@ -16,6 +16,10 @@ func run_test() -> void:
 	if args.size() == 0 or args[0] == "c":
 		await fix("console", _console)
 		await fix("tv", _tv)
+	if args.size() == 0 or args[0] == "d":
+		await fix("cassette", _cassette)
+		await fix("pad", _pad)
+		await fix("printer", _printer)
 	if args.size() == 0 or args[0] == "b":
 		await fix("pc_gaming", _build)
 		await fix("pc_up_gpu", _pc_upgrade)
@@ -117,6 +121,72 @@ func _handheld(d: HandheldDevice) -> void:
 	await fail_test(d, "hidden track")
 	await tap(d.shield)
 	await _trace(d, 2)
+
+
+func _cassette(d: CassetteDevice) -> void:
+	await fail_test(d, "tape hanging out")
+	var c := CassetteDevice.REELS[1]
+	await move_mouse(_screen(d, Vector2(c.x + 0.025, c.z)))
+	await button(_screen(d, Vector2(c.x + 0.025, c.z)), true)
+	for i in 16 * 5:
+		if d.loose <= 0.0:
+			break
+		var a := (i + 1) * TAU / 16 * d.way
+		await move_mouse(_screen(d, Vector2(c.x + cos(a) * 0.025, c.z + sin(a) * 0.025)))
+		if i == 24:
+			await shot("cassette_winding")
+	await button(_screen(d, Vector2(c.x + 0.025, c.z)), false)
+	check(d.loose <= 0.0, "the tape is wound in")
+	await fail_test(d, "snapped belt")
+	await tap(d.belt)
+	await fail_test(d, "no belt")
+	await tap(part(d, "tray"))
+	await click(at(part(d, "wheel", 0)))
+	await move_mouse(_screen(d, Vector2(0.14, 0.02)))
+	await shot("cassette_belt")
+	await click(at(part(d, "wheel", 1)))
+	await wait(0.2)
+	check(d.belt != null and not d.belt.data.snapped, "new belt fitted")
+
+
+func _pad(d: PadDevice) -> void:
+	await wait(1.0)
+	await fail_test(d, "drifting stick")
+	await tap(d.sticks[d.worn])
+	await fail_test(d, "missing stick")
+	await tap(part(d, "tray"))
+	await click(at(part(d, "slot", d.worn)))
+	await wait(0.2)
+	await shot("pad_tester")
+	await fail_test(d, "stick not set")
+	await move_mouse(at(part(d, "set")))
+	await until("the dot to cross the middle", func() -> bool: return d.dot(d.worn).length() < PadDevice.MIDDLE * 0.4, 20.0)
+	await tap(part(d, "set"))
+	check(d.centred[d.worn], "the new stick is set")
+
+
+func _printer(d: PrinterDevice) -> void:
+	await fail_test(d, "paper jam")
+	var from := at(d.paper)
+	await move_mouse(from)
+	await button(from, true)
+	var z: float = d.paper.position.z
+	for i in 170:
+		if d.paper == null or not d.pulling:
+			break
+		z += 0.001
+		await move_mouse(_screen(d, Vector2(0, z)))
+		if i == 80:
+			await shot("printer_pulling")
+	await button(_screen(d, Vector2(0, z)), false)
+	check(d.paper == null and d.scraps.is_empty(), "the page comes out whole when pulled slowly")
+	await fail_test(d, "empty ink")
+	for i in 4:
+		if d.inks[i].data.empty:
+			await tap(d.inks[i])
+			await tap(part(d, "fresh", i))
+			await click(at(part(d, "slot", i)))
+			await wait(0.2)
 
 
 func _console(d: ConsoleDevice) -> void:

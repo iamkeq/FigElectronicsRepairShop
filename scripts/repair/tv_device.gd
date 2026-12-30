@@ -122,6 +122,13 @@ func find_problem() -> String:
 	return ""
 
 
+func look_spot() -> Vector3:
+	for i in caps.size():
+		if caps[i] == null or caps[i].data.bad:
+			return CAPS[i]
+	return knobs[0].position if error[0] != 0 else knobs[1].position
+
+
 func set_repaired() -> void:
 	super()
 	for i in caps.size():

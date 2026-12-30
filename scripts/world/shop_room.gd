@@ -12,6 +12,7 @@ const COFFEE := Vector3(-0.95, 0, 3.34)
 const READER := Vector3(-0.13, 0.94, -0.06)
 const VENDING := Vector3(-3.6, 0, 2.47)
 const PRESS := Vector3(3.65, 0, -2.25)
+const LOCKERS := Vector3(1.2, 0, -0.35)
 const SAM_DESK := Vector3(-3.65, 0, -2.2)
 
 var stock_spots := {}
@@ -23,10 +24,23 @@ var reader_text: Label3D
 var reader_light: MeshInstance3D
 var screens: Array[Node3D] = []
 var clock_hands := {}
+var locker_doors: Array[Node3D] = []
 var _time := 0.0
 
 
 ## The card reader shows the price, then goes green.
+func locker_shelf(i: int) -> Vector3:
+	return LOCKERS + Vector3(-0.26 if i % 2 == 0 else 0.26, 0.655 if i < 2 else 0.125, 0.0)
+
+
+func open_locker(i: int, wide: bool) -> void:
+	if i >= locker_doors.size():
+		return
+	var t := create_tween()
+	t.tween_property(locker_doors[i], "rotation:y", -1.9 if wide else 0.0, 0.4).set_trans(Tween.TRANS_SINE)
+	Sfx.play("place" if wide else "click")
+
+
 func reader_shows(text: String, paid := false) -> void:
 	if reader_text:
 		reader_text.text = text

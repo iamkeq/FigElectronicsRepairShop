@@ -17,7 +17,7 @@ const REPAIRS := {
 			"It only plays the left half of every song. I miss the drummer.", "The neighbors sent a thank-you card when it broke. Please fix it."]},
 	"phone": {"name": "Phone with a cracked screen", "clue": "Cracked right across, and it rattles a little.", "parts": "1 phone screen", "fair": [55, 85], "day": 2,
 		"lines": ["I dropped it while filming a video on how not to drop your phone.", "It was fine until the goose. Please don't ask about the goose.",
-			"It fell out of my pocket on a roller coaster. I heard it land. Twice.", "I was using it to hammer in a nail. In my defence, it nearly worked."]},
+			"It fell out of my pocket on a roller coaster. I heard it land. Twice.", "I was using it to hammer in a nail. In my defense, it nearly worked."]},
 	"handheld": {"name": "Games handheld", "clue": "Something inside is cracked. You will need the soldering iron.", "parts": "none", "fair": [40, 60], "day": 2,
 		"lines": ["I was one level from the end when it died. One level!", "I threw it. I regret it. I was losing.",
 			"My sister says she didn't sit on it. My sister is lying.", "It went through the wash. It's very clean now, and very dead."]},
@@ -33,6 +33,15 @@ const REPAIRS := {
 	"console": {"name": "Games console", "clue": "It rattles with loose gears, and it smells of breakfast.", "parts": "1 picture port", "fair": [50, 78], "day": 2,
 		"lines": ["It ate my disc. Then it ate something of my little brother's. He won't say what.", "It grinds. It did not used to grind.",
 			"The tray opens when I walk past. Only for me. I don't like it.", "It plays the menu music and nothing else. I know every note."]},
+	"cassette": {"name": "Cassette player", "clue": "Tape is hanging out of it like spaghetti, and something inside has snapped.", "parts": "1 drive belt", "fair": [35, 55], "day": 3,
+		"lines": ["It ate my mixtape. My wife made me that mixtape. She must never know.", "It chewed the tape, and now my jazz sounds like a duck.",
+			"I recorded my grandpa's fishing stories on that. All nine hours. Please.", "I tried to wind it back with a pencil. Then it took the pencil."]},
+	"pad": {"name": "Games controller", "clue": "Nobody is touching it, and it is walking left.", "parts": "1 controller stick", "fair": [30, 48], "day": 3,
+		"lines": ["My character walks into the sea. Every time. I'm not even holding it.", "It drifts left. So does my whole team, right off the cliff.",
+			"My brother says I'm bad at the game. I say it's the stick. Please let it be the stick.", "I spent an hour thinking the game was haunted."]},
+	"printer": {"name": "Printer", "clue": "There is a crumpled page in its teeth, and it is low on ink.", "parts": "1 or 2 ink cartridges", "fair": [48, 72], "day": 3,
+		"lines": ["It says PAPER JAM. I took the paper out. It says PAPER JAM.", "It prints one page, screams, and stops. We have both had enough.",
+			"I only ever print in black. It says it cannot do that without pink.", "It ate my homework. I need that in writing, but, well, you see the problem."]},
 }
 
 ## Customers who want something better, not something fixed.
@@ -96,11 +105,14 @@ static func for_day(day: int, rng: RandomNumberGenerator) -> Array:
 	if day == 1:
 		list = first_day()
 	else:
-		var kinds := REPAIRS.keys()
+		var kinds := _kinds(day)
 		_shuffle(kinds, rng)
 		# New things first on day 2, so the player meets them straight away.
 		if day == 2:
 			kinds = ["laptop", "pc", "console", "tv"]
+		elif day == 3:
+			var fresh := ["cassette", "pad", "printer"]
+			kinds = fresh + kinds.filter(func(k: String) -> bool: return not k in fresh)
 		for i in mini(3 + day / 2, 6):
 			list.append(_repair(kinds[i % kinds.size()], rng))
 		if Shop.has("pc_builds"):
@@ -121,11 +133,16 @@ static func for_day(day: int, rng: RandomNumberGenerator) -> Array:
 	return list
 
 
+## What people may bring in by this day.
+static func _kinds(day: int) -> Array:
+	return REPAIRS.keys().filter(func(k: String) -> bool: return REPAIRS[k].day <= day)
+
+
 ## Somebody who drops in once everyone expected that day has been.
 static func walk_in(day: int, rng: RandomNumberGenerator) -> Dictionary:
 	if rng.randf() < 0.5:
 		return _shopper(rng)
-	var kinds := REPAIRS.keys() if day > 1 else ["remote", "robot"]
+	var kinds := _kinds(day) if day > 1 else ["remote", "robot"]
 	return _repair(kinds[rng.randi_range(0, kinds.size() - 1)], rng)
 
 

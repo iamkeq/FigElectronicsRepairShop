@@ -4,6 +4,7 @@ class_name Hud extends CanvasLayer
 signal intake_done(answer: String, quote: int)  ## "today", "tomorrow" or "no", and the price without the same-day extra
 signal panel_closed
 signal test_pressed
+signal lens_pressed
 signal leave_pressed
 signal restart_pressed
 signal next_day_pressed
@@ -32,6 +33,8 @@ var _toast_tween: Tween
 var _bench: Control
 var _bench_text: Label
 var _bench_title: Label
+var _lens: Button  ## only there once the shop owns the magnifier lamp
+var _scrolled := 0  ## how far down the stock list was before it was rebuilt
 var _spoken := false  ## the message on screen is something a customer said
 var _toast_at := 0
 var modal: Control
@@ -86,6 +89,10 @@ func _ready() -> void:
 	_build_bench()
 	Shop.changed.connect(_refresh_cash)
 	_refresh_cash()
+
+
+func toast_showing() -> bool:
+	return _toast_box.modulate.a > 0.01
 
 
 func set_prompt(text: String) -> void:
@@ -159,6 +166,7 @@ func _build_bench() -> void:
 	_bench_title = _label(texts, "", 20, GOLD, true)
 	_bench_text = _label(texts, "", 18, CREAM)
 	_bench_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lens = _button(row, "Magnifier (F)", func() -> void: lens_pressed.emit())
 	_button(row, "Test it", func() -> void: test_pressed.emit())
 	_button(row, "Step away", func() -> void: leave_pressed.emit())
 
@@ -166,6 +174,7 @@ func _build_bench() -> void:
 func show_bench(title: String) -> void:
 	_bench.visible = true
 	_bench_title.text = title
+	_lens.visible = Shop.has("lamp")
 	_cross.visible = false
 	set_prompt("")
 
@@ -275,25 +284,44 @@ func show_computer(tab := "shelf") -> void:
 	till.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	till.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_watch(till, func() -> void: till.text = "Till: $%d" % Shop.cash)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(scroll)
+	var rows := VBoxContainer.new()
+	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rows.add_theme_constant_override("separation", 8)
+	scroll.add_child(rows)
 	if tab == "upgrades":
-		_upgrade_rows(v)
+		_upgrade_rows(rows)
 	else:
-		_stock_rows(v, tab)
+		_stock_rows(rows, tab)
+	# As tall as the list, up to what the window has room for.
+	var fit := func() -> void: scroll.custom_minimum_size.y = minf(rows.get_combined_minimum_size().y, _root.size.y - 190.0)
+	rows.minimum_size_changed.connect(fit)
+	_root.resized.connect(fit)
+	scroll.tree_exiting.connect(func() -> void: _root.resized.disconnect(fit))
+	fit.call()
+	var back_to := _scrolled if tab == "upgrades" else 0
+	_scrolled = 0
+	if back_to > 0:
+		scroll.set_deferred.call_deferred("scroll_vertical", back_to)
+	scroll.get_v_scroll_bar().value_changed.connect(func(x: float) -> void: _scrolled = int(x))
 	_button(v, "Done", func() -> void: panel_closed.emit())
 
 
 func _stock_rows(v: VBoxContainer, tab: String) -> void:
-	_wrap(v, "Orders arrive by courier in about ten seconds." + (" Shelf batteries are the same ones you use in repairs." if tab == "shelf" else ""), 16)
+	var walled := tab == "parts" and Shop.has("parts_wall")
+	_wrap(v, "Orders arrive by courier in about ten seconds." + (" Shelf batteries are the same ones you use in repairs." if tab == "shelf" else "") + (" The parts wall orders more by itself when you have fewer than the number you set. Zero turns it off." if walled else ""), 16)
 	var grid := GridContainer.new()
-	grid.columns = 7 if tab == "shelf" else 4
+	grid.columns = 7 if tab == "shelf" or walled else 4
 	grid.add_theme_constant_override("h_separation", 14)
 	grid.add_theme_constant_override("v_separation", 3)
 	v.add_child(grid)
-	for h in ["Item", "In stock", "", "", "Shelf price", "", ""].slice(0, grid.columns):
+	for h in ["Item", "In stock", "", "", "Keep at least" if walled else "Shelf price", "", ""].slice(0, grid.columns):
 		_label(grid, h, 15, GOLD)
 	for id in Shop.ITEMS:
 		var item: Dictionary = Shop.ITEMS[id]
-		if item.tab != tab or not Shop.available(item):
+		if (item.tab != tab and not (walled and id == "battery")) or not Shop.available(item):
 			continue
 		_label(grid, item.name, 18, CREAM).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var count := _label(grid, str(Shop.stock[id]), 18, CREAM)
@@ -308,6 +336,11 @@ func _stock_rows(v: VBoxContainer, tab: String) -> void:
 			_watch(price, func() -> void: price.text = "$%d" % Shop.prices[id])
 			_button(grid, " - ", func() -> void: Shop.set_price(id, Shop.prices[id] - 1))
 			_button(grid, " + ", func() -> void: Shop.set_price(id, Shop.prices[id] + 1))
+		elif walled:
+			var least := _label(grid, str(Shop.keep.get(id, 0)), 18, CREAM)
+			_watch(least, func() -> void: least.text = str(Shop.keep.get(id, 0)))
+			_button(grid, " - ", func() -> void: Shop.set_keep(id, Shop.keep.get(id, 0) - 1))
+			_button(grid, " + ", func() -> void: Shop.set_keep(id, Shop.keep.get(id, 0) + 1))
 
 
 func _upgrade_rows(v: VBoxContainer) -> void:
@@ -417,7 +450,7 @@ func _sum(parent: Node, title: String, rows: Array, direction: int) -> void:
 func show_pause() -> void:
 	var v := _open(420)
 	_label(v, "Paused", 28, GOLD, true)
-	_wrap(v, "WASD to walk, mouse%s to look, E or left click to use things. At the bench: left click to work, right click or R to turn a part, Esc to step away." % (" or arrow keys" if OS.has_feature("web") else ""), 16)
+	_wrap(v, "WASD to walk, mouse%s to look, E or left click to use things. At the bench: left click to work, right click or R to turn a part, F for the magnifier if you own it, Esc to step away." % (" or arrow keys" if OS.has_feature("web") else ""), 16)
 	_button(v, "Resume", func() -> void: panel_closed.emit())
 	if not OS.has_feature("web"):
 		_button(v, "Quit game", func() -> void: get_tree().quit())

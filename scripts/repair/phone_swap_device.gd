@@ -78,6 +78,12 @@ func find_problem() -> String:
 	return ""
 
 
+func look_spot() -> Vector3:
+	if new_phone == null:
+		return NEW
+	return sim.position if not sim_moved else Vector3(-0.025, 0.02, 0.185)
+
+
 func set_repaired() -> void:
 	super()
 	_unbox()

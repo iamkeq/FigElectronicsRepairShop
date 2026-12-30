@@ -117,6 +117,13 @@ func find_problem() -> String:
 	return ""
 
 
+func look_spot() -> Vector3:
+	for i in 3:
+		if pegs[i] == null or pegs[i].index != order[i]:
+			return Vector3(_peg_x[i], Y, Z)
+	return jam.position if is_instance_valid(jam) and jam.collision_layer != 0 else port.position
+
+
 func set_repaired() -> void:
 	super()
 	for g in find_children("*", "", true, false):

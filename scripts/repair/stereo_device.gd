@@ -133,6 +133,13 @@ func find_problem() -> String:
 	return ""
 
 
+func look_spot() -> Vector3:
+	for i in joined.size():
+		if joined[i] < 0 or order[joined[i]] != i:
+			return plugs[i].position
+	return fuse.position
+
+
 func set_repaired() -> void:
 	super()
 	for i in joined.size():

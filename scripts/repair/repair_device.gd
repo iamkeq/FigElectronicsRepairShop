@@ -51,6 +51,11 @@ func parts_needed() -> Dictionary:
 	return {}
 
 
+## Roughly where the next thing to fix is, for the magnifier lamp. INF when nothing is wrong.
+func look_spot() -> Vector3:
+	return Vector3.INF
+
+
 func set_repaired() -> void:
 	stage = Stage.DONE
 

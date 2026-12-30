@@ -13,6 +13,7 @@ const WAIT_SPOTS: Array[Vector3] = [Vector3(0.6, 0, 2.75), Vector3(1.3, 0, 2.75)
 const QUEUE: Array[Vector3] = [AT_COUNTER, Vector3(-0.85, 0, 1.24), Vector3(-1.45, 0, 1.72), Vector3(-2.15, 0, 1.95), Vector3(-2.55, 0, 2.6)]
 const RACK_X: Array[float] = [-1.62, -1.06, -0.5, 0.06, 0.62, 1.18]  ## one device each, so this is how many jobs you can hold
 const READY_X: Array[float] = [-2.72, -3.18, -3.64]
+const AT_LOCKER := Vector3(1.2, 0, 0.55)
 const FINE := 80
 const SHADY_FINE := 90
 const PLAY_PRICE := 3
@@ -43,6 +44,7 @@ var people: Array[Customer] = []
 var jobs: Array[RepairJob] = []
 var rack: Array = [null, null, null, null, null, null]
 var ready_spots: Array = [null, null, null]  ## finished devices on the counter
+var lockers: Array = [null, null, null, null]  ## finished jobs waiting behind the locker doors
 var pickups: Array = []  ## people coming back for yesterday's devices: {job, at}
 var treats := {"coffee": null, "vending": null}  ## who is using each machine
 var flags := {}
@@ -80,6 +82,7 @@ func _ready() -> void:
 	hud.test_pressed.connect(func() -> void:
 		if bench.job:
 			bench.job.device.test())
+	hud.lens_pressed.connect(bench.magnify)
 	hud.leave_pressed.connect(func() -> void: bench.leave())
 	hud.ordered.connect(_order)
 	hud.panel_closed.connect(_resume)
@@ -144,7 +147,7 @@ func _reload() -> void:
 
 func _actions() -> void:
 	var keys := {"forward": [KEY_W, KEY_UP], "back": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT],
-		"use": [KEY_E], "turn": [KEY_R], "menu": [KEY_ESCAPE],
+		"use": [KEY_E], "turn": [KEY_R], "lens": [KEY_F], "menu": [KEY_ESCAPE],
 		"look_left": [], "look_right": [], "look_up": [], "look_down": []}
 	if web:  # arrows look around, for when the browser will not hand over the mouse
 		keys.merge({"forward": [KEY_W], "back": [KEY_S], "left": [KEY_A], "right": [KEY_D],
@@ -186,7 +189,7 @@ func _process(delta: float) -> void:
 	if minutes >= CLOSING:
 		_close_shop()
 		return
-	var quiet := people.all(func(c: Customer) -> bool: return c.info.purpose == "play")  # nobody here needs you
+	var quiet := people.all(func(c: Customer) -> bool: return c.info.purpose == "play" or c.purpose == "locker")  # nobody here needs you
 	_back_in -= delta
 	if _back_in <= 0.0:
 		for p in pickups:
@@ -243,6 +246,7 @@ func _look_after(delta: float) -> void:
 	_second -= delta
 	if _second <= 0.0:
 		_second = 0.5
+		_restock()
 		_list_jobs()
 
 
@@ -345,7 +349,9 @@ func _come_back(job: RepairJob) -> void:
 	var c := _enter(job.info)
 	c.job = job
 	job.customer = c
-	if job.done:
+	if job in lockers:
+		_open_up(c)
+	elif job.done:
 		c.purpose = "collect"
 		_join_line(c)
 	else:
@@ -416,6 +422,8 @@ func _shuffle_line() -> void:
 		var path: Array[Vector3] = [spot]
 		if line[i].position.z > 3.3:
 			path.push_front(DOOR)
+		elif line[i].position.x > 1.5 and Shop.has("lockers"):  # round the lockers
+			path.push_front(Vector3(1.9, 0, 1.35))
 		if line[i].position.distance_to(spot) > 0.06:
 			line[i].walk(path)
 
@@ -630,6 +638,18 @@ func _make_device(info: Dictionary) -> RepairDevice:
 			var c := ConsoleDevice.new()
 			c.setup(rng)
 			return c
+		"cassette":
+			var ca := CassetteDevice.new()
+			ca.setup(rng)
+			return ca
+		"pad":
+			var pa := PadDevice.new()
+			pa.setup(rng, [Color("35a7ff"), Color("5ad08a"), Color("ff7fa3")][rng.randi_range(0, 2)])
+			return pa
+		"printer":
+			var pr := PrinterDevice.new()
+			pr.setup(rng)
+			return pr
 		"laptop":
 			var l := LaptopDevice.new()
 			l.setup(rng)
@@ -732,6 +752,9 @@ func _job_done(job: RepairJob) -> void:
 
 ## Finished devices line up on the counter. Any that don't fit stay under it until their owner is here.
 func _show_ready(job: RepairJob) -> void:
+	if Shop.has("lockers") and lockers.has(null) and not (is_instance_valid(job.customer) and not job.customer.leaving):
+		_to_locker(job)
+		return
 	var i := ready_spots.find(null)
 	if i == 2 and Shop.has("pc_builds"):  # the display PC stands there
 		i = -1
@@ -743,7 +766,56 @@ func _show_ready(job: RepairJob) -> void:
 		ready_spots[i] = job
 
 
+## Shuts a finished device in a free locker, made small enough to fit.
+func _to_locker(job: RepairJob) -> void:
+	var i := lockers.find(null)
+	lockers[i] = job
+	var d := job.device
+	d.visible = true
+	d.scale = Vector3.ONE
+	d.rotation = Vector3(deg_to_rad(76), 0, 0)
+	d.position = Vector3.ZERO
+	var size := _bounds(d).size
+	d.scale = Vector3.ONE * minf(0.72, minf(0.31 / size.x, minf(0.42 / size.y, 0.34 / size.z)))
+	var b := _bounds(d)
+	d.position = room.locker_shelf(i) - Vector3(b.get_center().x, b.position.y, b.get_center().z)
+
+
+## The space a device fills in the room, without the parts that only show at the bench.
+func _bounds(d: RepairDevice) -> AABB:
+	var all := AABB()
+	for m: MeshInstance3D in d.find_children("*", "MeshInstance3D", true, false):
+		if not d.bench_only.is_ancestor_of(m):
+			var b := m.global_transform * m.get_aabb()
+			all = b if all.size == Vector3.ZERO else all.merge(b)
+	return all
+
+
+## An owner pays at the locker, takes their device and leaves. Nobody has to serve them.
+func _open_up(c: Customer) -> void:
+	var job := c.job
+	var i := lockers.find(job)
+	c.purpose = "locker"
+	c.walk([DOOR, Vector3(0.9, 0, 1.6), AT_LOCKER + Vector3(-0.2 if i % 2 == 0 else 0.2, 0, 0)] as Array[Vector3])
+	await c.arrived
+	if not is_instance_valid(c) or c.leaving:
+		return
+	c.face(ShopRoom.LOCKERS)
+	await get_tree().create_timer(0.4).timeout
+	await c.tap_card(ShopRoom.LOCKERS + Vector3(0, 0.9, 0.24))
+	Sfx.play("cash")
+	room.open_locker(i, true)
+	await get_tree().create_timer(0.7).timeout
+	lockers[i] = null
+	_settle(c, _tip(c))
+	await c.put_card_away()
+	room.open_locker(i, false)
+	_send_home(c)
+
+
 func _clear_ready(job: RepairJob) -> void:
+	if job in lockers:
+		lockers[lockers.find(job)] = null
 	var i := ready_spots.find(job)
 	if i >= 0:
 		ready_spots[i] = null
@@ -759,13 +831,25 @@ func _pay(c: Customer, amount: int) -> void:
 	get_tree().create_timer(1.2).timeout.connect(room.reader_shows.bind("FIG TREE"))
 
 
-func _collect(c: Customer) -> void:
+func _tip(c: Customer) -> int:
 	var job := c.job
 	var rate := 0.2 if job.quality > 0.95 else (0.1 if job.quality > 0.7 else 0.0)
 	if c.waited > 180.0 and not Shop.has("seats"):
 		rate *= 0.5
-	var tip := int(round(job.quote * rate)) + int(c.info.get("bonus", 0))
-	await _pay(c, job.quote + tip)
+	return int(round(job.quote * rate)) + int(c.info.get("bonus", 0))
+
+
+func _collect(c: Customer) -> void:
+	var tip := _tip(c)
+	await _pay(c, c.job.quote + tip)
+	_settle(c, tip)
+	await c.put_card_away()
+	_send_home(c)
+
+
+## The money for a finished repair goes in the till, and the device goes home.
+func _settle(c: Customer, tip: int) -> void:
+	var job := c.job
 	Shop.earn(job.quote, "repairs")
 	Shop.jobs_done += 1
 	if tip > 0:
@@ -777,9 +861,7 @@ func _collect(c: Customer) -> void:
 		flags.fixed_shady = true
 	job.device.queue_free()
 	jobs.erase(job)
-	await c.put_card_away()
 	_list_jobs()
-	_send_home(c)
 
 
 ## Priya's phone, if "Mr. Smith" left it here overnight.
@@ -814,7 +896,7 @@ func _list_jobs() -> void:
 		t += "\nRack %d of %d" % [jobs.filter(func(j: RepairJob) -> bool: return not j.done).size(), rack.size()]
 	for j in jobs:
 		var here := is_instance_valid(j.customer) and not j.customer.leaving
-		t += "\n%s for %s, $%d  (%s)" % [j.title, j.info.name, j.quote, "ready" if j.done else ("waiting here" if here else ("due today" if j.due else "for tomorrow"))]
+		t += "\n%s for %s, $%d  (%s)" % [j.title, j.info.name, j.quote, ("in a locker" if j in lockers else "ready") if j.done else ("waiting here" if here else ("due today" if j.due else "for tomorrow"))]
 	hud.set_jobs(t.strip_edges() if t != "" else "No jobs waiting")
 
 
@@ -842,12 +924,15 @@ func _use_computer() -> void:
 	hud.show_computer()
 
 
-func _order(id: String, count := 1) -> void:
+func _order(id: String, count := 1, quiet := false) -> void:
 	if not Shop.spend(Shop.ITEMS[id].cost * count, "orders"):
 		hud.toast("You cannot afford that.")
 		return
 	var what: String = Shop.ITEMS[id].name if count == 1 else "%d x %s" % [count, Shop.ITEMS[id].name]
-	hud.toast("%s ordered." % what, 2)
+	if not quiet:
+		hud.toast("%s ordered." % what, 2)
+	elif not hud.toast_showing():
+		hud.toast("The parts wall ordered: %s." % what, 2)
 	for i in count:
 		parcels.append(id)
 	await get_tree().create_timer(10.0).timeout
@@ -859,7 +944,19 @@ func _order(id: String, count := 1) -> void:
 	Shop.counting = null
 	Shop.give(id, count)
 	Shop.counting = counting
-	hud.toast("The courier dropped off: %s." % what, 3)
+	if not quiet or not hud.toast_showing():
+		hud.toast("The courier dropped off: %s." % what, 3)
+
+
+## The parts wall orders whatever has dropped below the number set at the computer, as far as the till allows.
+func _restock() -> void:
+	if not Shop.has("parts_wall"):
+		return
+	for id: String in Shop.keep:
+		var short: int = Shop.keep[id] - Shop.stock[id] - parcels.count(id)
+		var count := mini(short, maxi(0, Shop.cash) / int(Shop.ITEMS[id].cost))
+		if count > 0:
+			_order(id, count, true)
 
 
 func _end_day() -> void:
@@ -942,6 +1039,11 @@ func _upgraded(id: String) -> void:
 	hud.toast("%s is yours." % Shop.UPGRADES[id].name)
 	if id in ["helper", "screen_press"]:
 		_hire(id)
+	elif id == "lockers":  # whatever is waiting for an owner who isn't here moves straight in
+		for j in jobs:
+			if j.done and j in ready_spots and not (is_instance_valid(j.customer) and not j.customer.leaving) and lockers.has(null):
+				_clear_ready(j)
+				_to_locker(j)
 	elif id.begins_with("arcade"):
 		for i in 2:
 			var g := Guests.player(rng)

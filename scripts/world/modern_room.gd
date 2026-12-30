@@ -169,7 +169,19 @@ func show_upgrade(id: String) -> void:
 		"helper":
 			put(self, "desk", SAM_DESK, 90)
 			Kit.solid(self, Vector3(0.7, 1.2, 1.2), SAM_DESK + Vector3(0, 0.6, 0))
-			put(self, "desk_chair", SAM_DESK + Vector3(0.62, 0, -0.75), 200)
+			put(self, "desk_chair", SAM_DESK + Vector3(0.62, 0, 0.78), 200)
+		"lamp":
+			put(self, "mag_lamp", Vector3(1.4, 0.9, -2.98))
+		"parts_wall":
+			put(self, "parts_wall", Vector3(-2.56, 0, -3.27))
+			Kit.solid(self, Vector3(1.12, 1.2, 0.3), Vector3(-2.56, 0.6, -3.13))
+		"lockers":
+			var bin: Node3D = _store.get_node("bin")
+			bin.position.x = 1.86
+			put(self, "lockers", LOCKERS)
+			Kit.solid(self, Vector3(0.94, 1.4, 0.5), LOCKERS + Vector3(0, 0.7, 0))
+			for i in 4:
+				locker_doors.append(put(self, "locker_door", locker_shelf(i) + Vector3(-0.18, 0.253, 0.225)))
 		"screen_press":
 			put(self, "press", PRESS, -90)
 			Kit.solid(self, Vector3(0.62, 1.7, 0.74), PRESS + Vector3(0, 0.85, 0))

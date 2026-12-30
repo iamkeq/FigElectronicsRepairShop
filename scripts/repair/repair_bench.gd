@@ -10,12 +10,24 @@ var job: RepairJob
 var camera := Camera3D.new()
 var _hover: RepairPart
 var _leaving := false
+var _lens := Node3D.new()  ## the magnifier, once the shop owns one
+var _looking: Tween
 
 
 func _ready() -> void:
 	camera.fov = 50
 	camera.near = 0.02
 	add_child(camera)
+	add_child(_lens)
+	_lens.visible = false
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.052
+	ring.outer_radius = 0.06
+	ring.rings = 28
+	ring.ring_segments = 8
+	Kit.add(_lens, ring, Vector3.ZERO, Kit.mat(Color("eef6ff"), 1.3))
+	Kit.cyl(_lens, 0.052, 0.052, 0.001, Vector3.ZERO, Color(0.8, 0.93, 1.0, 0.16), 24, 0.5)
+	Kit.box(_lens, Vector3(0.012, 0.01, 0.09), Vector3(0.045, 0, -0.1), Color("1f63d8"), 0.004).rotation.y = -0.45
 	get_viewport().size_changed.connect(_frame)
 
 
@@ -65,12 +77,42 @@ func _frame() -> void:
 	camera.set_frustum(size, Vector2(off.x, -off.y) * size / view.y, camera.near, camera.far)
 
 
+## Holds the magnifier over the part of the device that needs a look. It never says what is wrong, or how to fix it.
+func magnify() -> void:
+	if job == null or not Shop.has("lamp") or _leaving or (_looking and _looking.is_running()):
+		return
+	var d := job.device
+	if d.stage == RepairDevice.Stage.CLOSED:
+		said.emit("Open it up first, so there is something to look at.", "info")
+		return
+	if d.stage == RepairDevice.Stage.DONE:
+		return
+	var at := d.look_spot() if d.find_problem() != "" else Vector3.INF
+	if at == Vector3.INF:
+		said.emit("Nothing stands out under the magnifier. Try a test.", "info")
+		return
+	at += Vector3(randf_range(-0.015, 0.015), 0.0, randf_range(-0.015, 0.015))
+	at.y = maxf(at.y + 0.03, 0.09)
+	said.emit("The magnifier settles over something. Have a good look around there.", "info")
+	Sfx.play("click")
+	_lens.visible = true
+	_lens.position = at + Vector3(0.25, 0.1, -0.2)
+	_looking = create_tween()
+	_looking.tween_property(_lens, "position", at, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_looking.tween_interval(2.4)
+	_looking.tween_property(_lens, "position", at + Vector3(0.25, 0.12, -0.25), 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_looking.tween_callback(_lens.hide)
+
+
 func leave(finished := false) -> void:
 	if job == null or (_leaving and not finished):
 		return
 	if job.device.stage == RepairDevice.Stage.DONE and not finished:
 		return
 	_set_hover(null)
+	if _looking:
+		_looking.kill()
+	_lens.visible = false
 	job.device.drop_held()
 	job.device.bench_only.visible = false
 	var j := job
@@ -108,6 +150,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			d.turn_held()
 	elif event.is_action_pressed("turn"):
 		d.turn_held()
+	elif event.is_action_pressed("lens"):
+		magnify()
 
 
 func _set_hover(part: RepairPart) -> void:

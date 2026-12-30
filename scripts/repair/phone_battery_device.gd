@@ -75,6 +75,12 @@ func find_problem() -> String:
 	return ""
 
 
+func look_spot() -> Vector3:
+	if battery == null or battery.data.old:
+		return lead.position if battery and lead_in else SPOT
+	return lead.position
+
+
 func set_repaired() -> void:
 	super()
 	if battery and battery.data.old:

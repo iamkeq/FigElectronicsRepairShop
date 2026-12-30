@@ -21,6 +21,9 @@ const ITEMS := {
 	"new_phone": {"name": "New phone", "cost": 130, "sell": 0, "start": 0, "tab": "parts"},
 	"capacitor": {"name": "Capacitor", "cost": 3, "sell": 0, "start": 2, "tab": "parts"},
 	"hdmi": {"name": "Picture port", "cost": 8, "sell": 0, "start": 1, "tab": "parts"},
+	"belt": {"name": "Drive belt", "cost": 4, "sell": 0, "start": 1, "tab": "parts"},
+	"stick": {"name": "Controller stick", "cost": 7, "sell": 0, "start": 1, "tab": "parts"},
+	"ink": {"name": "Ink cartridge", "cost": 9, "sell": 0, "start": 1, "tab": "parts"},
 	"cpu": {"name": "Processor", "cost": 45, "sell": 0, "start": 0, "tab": "parts"},
 	"ram": {"name": "Memory", "cost": 15, "sell": 0, "start": 1, "tab": "parts"},
 	"ssd": {"name": "Solid-state drive", "cost": 25, "sell": 0, "start": 0, "tab": "parts"},
@@ -32,7 +35,10 @@ const ITEMS := {
 const UPGRADES := {
 	"driver": {"name": "Magnetic screwdriver", "cost": 90, "text": "One click undoes every screw."},
 	"meter": {"name": "Test meter", "cost": 120, "text": "The first failed test on each job is free."},
+	"lamp": {"name": "Magnifier lamp", "cost": 110, "text": "Press F at the bench to see where to look."},
 	"seats": {"name": "Comfy seats", "cost": 100, "text": "A long wait no longer shrinks tips."},
+	"parts_wall": {"name": "Parts wall", "cost": 160, "text": "Reorders repair parts when they run low."},
+	"lockers": {"name": "Pickup lockers", "cost": 220, "text": "Owners collect overnight repairs and pay by themselves."},
 	"arcade_1": {"name": "Arcade: Fig Fighters", "cost": 180, "text": "Customers pay to play, even while they wait."},
 	"arcade_2": {"name": "Arcade: Moon Muncher", "cost": 260, "text": "A second cabinet, and more visitors.", "needs": "arcade_1"},
 	"monitors": {"name": "Monitor display", "cost": 140, "text": "Sell monitors, your priciest shelf item."},
@@ -40,6 +46,9 @@ const UPGRADES := {
 	"helper": {"name": "Hire Sam", "cost": 150, "text": "Hand Sam a repair. Wages are $35 a day."},
 	"screen_press": {"name": "Screen press machine", "cost": 380, "text": "Swaps phone screens by itself."},
 }
+
+## What the parts wall keeps in the drawers until the player says otherwise. Only cheap parts, so it never empties the till.
+const KEEP := {"battery": 4, "fuse": 1, "capacitor": 2, "hdmi": 1, "belt": 1, "stick": 1, "ink": 2}
 
 const START_CASH := 120
 const WAGE := 35
@@ -52,6 +61,7 @@ var cash := 0
 var stock := {}
 var prices := {}
 var owned: Array = []
+var keep := {}  ## the fewest of each part the parts wall lets you have
 var stats := {}
 var jobs_done := 0
 var lost := 0  ## customers who gave up waiting today
@@ -73,6 +83,7 @@ func new_game() -> void:
 	recent_guests = []
 	recent_lines = []
 	overnight = []
+	keep = KEEP.duplicate()
 	for id in ITEMS:
 		stock[id] = ITEMS[id].start
 		prices[id] = ITEMS[id].sell
@@ -148,6 +159,11 @@ func set_price(id: String, price: int) -> void:
 	changed.emit()
 
 
+func set_keep(id: String, count: int) -> void:
+	keep[id] = clampi(count, 0, 9)
+	changed.emit()
+
+
 func buy_upgrade(id: String) -> bool:
 	if has(id) or not available(UPGRADES[id]) or not spend(UPGRADES[id].cost, "upgrades"):
 		return false
@@ -183,7 +199,7 @@ func has_save() -> bool:
 func save_game() -> void:
 	var f := FileAccess.open(save_path, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"day": day, "cash": cash, "stock": stock, "prices": prices, "owned": owned, "recent_guests": recent_guests, "recent_lines": recent_lines, "overnight": var_to_str(overnight)}))
+		f.store_string(JSON.stringify({"day": day, "cash": cash, "stock": stock, "prices": prices, "owned": owned, "keep": keep, "recent_guests": recent_guests, "recent_lines": recent_lines, "overnight": var_to_str(overnight)}))
 
 
 func load_game() -> bool:
@@ -200,6 +216,10 @@ func load_game() -> bool:
 		prices[id] = int(data.prices.get(id, ITEMS[id].sell))
 	recent_guests = Array(data.get("recent_guests", []))
 	recent_lines = Array(data.get("recent_lines", []))
+	var wanted: Dictionary = data.get("keep", {})
+	for id in wanted:
+		if ITEMS.has(id):
+			keep[id] = int(wanted[id])
 	var kept = str_to_var(data.get("overnight", "[]"))
 	overnight = kept if kept is Array else []
 	owned = data.owned.filter(func(u: String) -> bool: return UPGRADES.has(u))

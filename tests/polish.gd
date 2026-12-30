@@ -2,7 +2,7 @@ extends TestDriver
 ## Checks the small things players noticed: what fits on screen, whose words are showing, trays, lines and closing time.
 ## godot --path . res://tests/polish.tscn -- polish [screenshot folder]
 
-const KINDS := ["remote", "robot", "stereo", "phone", "laptop", "handheld", "console", "tv", "pc", "pc_gaming", "pc_up_gpu", "phone_battery", "phone_swap"]
+const KINDS := ["remote", "robot", "stereo", "phone", "laptop", "handheld", "console", "tv", "cassette", "pad", "printer", "pc", "pc_gaming", "pc_up_gpu", "phone_battery", "phone_swap"]
 
 
 func run_test() -> void:

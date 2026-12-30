@@ -99,6 +99,14 @@ func find_problem() -> String:
 	return ""
 
 
+func look_spot() -> Vector3:
+	if old_gone and not clip_in:
+		return clip.position
+	if new_screen == null:
+		return ribbon.position if ribbon_in else SEAT
+	return ribbon.position if not ribbon_in else SEAT
+
+
 func set_repaired() -> void:
 	super()
 	if not new_screen:

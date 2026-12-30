@@ -106,6 +106,15 @@ func find_problem() -> String:
 	return ""
 
 
+func look_spot() -> Vector3:
+	if wipes_left > 0:
+		return spill.position
+	for letter in slots:
+		if slots[letter] == null or slots[letter].data.letter != letter:
+			return homes[letter]
+	return Vector3.INF
+
+
 func set_repaired() -> void:
 	super()
 	wipes_left = 0

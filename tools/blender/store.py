@@ -433,7 +433,7 @@ with part('pc_window'):
         for a in range(6): box((.018, .007, .0015), (x + cos(a * 1.047) * .012, y + sin(a * 1.047) * .012, .0015), M(c, 'emit', .6), bev=0, rot=(0, 0, a * 60 + 25))
         cyl(.005, .003, (x, y, .002), M('2a3142'), bev=0)
     box((.19, .04, .002), (0, -.03, 0), M('dfe5ec')); box((.19, .005, .0026), (0, -.054, 0), M(ACC, 'emit', 1.2), bev=0); text('FIG GPU', .02, (0, -.03, .0012), M(BLUE), ex=.0004)
-exec(open(os.path.join(HERE, 'treats.py'), encoding='utf8').read())
+for f in ('treats.py', 'upgrades.py'): exec(open(os.path.join(HERE, f), encoding='utf8').read())
 prop_tops = tops[:]
 
 

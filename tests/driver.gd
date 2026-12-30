@@ -125,6 +125,10 @@ func click(p: Vector2) -> void:
 func press(text: String) -> void:
 	for b in main.hud.find_children("*", "Button", true, false):
 		if b.text.begins_with(text) and b.is_visible_in_tree() and not b.is_queued_for_deletion():
+			var list: Node = b.find_parent("*ScrollContainer*")
+			if list:
+				list.ensure_control_visible(b)
+				await get_tree().process_frame
 			await click(b.get_global_rect().get_center())
 			await get_tree().process_frame
 			return

@@ -163,6 +163,21 @@ func find_problem() -> String:
 	return ""
 
 
+func look_spot() -> Vector3:
+	for s in SLOTS:
+		if fitted[s] == null:
+			return SLOTS[s].pos
+	if not cable_in:
+		return cable.position
+	if fitted.ram.data.burnt:
+		return SLOTS.ram.pos
+	if upgrade != "" and fitted[upgrade].data.old:
+		return SLOTS[upgrade].pos
+	if dust.size() > 0:
+		return dust[0].position
+	return SLOTS.gpu.pos
+
+
 func set_repaired() -> void:
 	super()
 	var need := parts_needed()

@@ -156,6 +156,13 @@ func find_problem() -> String:
 	return ""
 
 
+func look_spot() -> Vector3:
+	for i in fitted.size():
+		if fitted[i] == null or fitted[i].data.dead or (1 if cos(fitted[i].rotation.y) > 0 else -1) != facing[i]:
+			return Vector3(0, 0.08, _slot_z(i))
+	return crust.position if scrubs_left > 0 else Vector3.INF
+
+
 func set_repaired() -> void:
 	super()
 	for i in fitted.size():

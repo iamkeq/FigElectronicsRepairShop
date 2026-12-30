@@ -103,6 +103,14 @@ func quality() -> float:
 	return maxf(0.4, super() - 0.04 * slips)
 
 
+func look_spot() -> Vector3:
+	for i in 3:
+		if not soldered[i]:
+			var middle: Vector2 = TRACKS[i][TRACKS[i].size() / 2]
+			return Vector3(middle.x, 0.07, middle.y)
+	return Vector3.INF
+
+
 func set_repaired() -> void:
 	super()
 	for i in 3:
