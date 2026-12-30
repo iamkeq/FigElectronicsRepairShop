@@ -31,10 +31,7 @@ func _init() -> void:
 	add_child(bench_only)
 	bench_only.visible = false
 	# Little magnetic dish the screws drop into.
-	var dish := Detail.new()
-	dish.box(Vector3(0.17, 0.006, 0.052), Vector3(-0.24, 0.003, 0.2), Color("8d94a6"), 0.0, 0.003, 0.0, 0.4)
-	dish.box(Vector3(0.158, 0.002, 0.04), Vector3(-0.24, 0.0062, 0.2), Color("333a4e"), 0.0, 0.0008)
-	dish.build(bench_only)
+	DeviceModels.put(bench_only, "dish")
 
 
 ## --- For each device to override ---
@@ -147,12 +144,7 @@ func tell(text: String, tone := "info") -> void:
 
 func add_screw(pos: Vector3) -> void:
 	var s := RepairPart.make(self, "screw", Vector3(0.036, 0.03, 0.036), pos, screws.size())
-	var d := Detail.new()
-	d.cyl(0.0155, 0.0025, Vector3(0, -0.003, 0), Color("9aa0ae"), Basis(), 14, 0.0, 0.4)
-	d.cyl(0.0125, 0.007, Vector3(0, 0.0005, 0), Color("d9dbe6"), Basis(), 14, 0.0, 0.4, 0.0105)
-	d.box(Vector3(0.0165, 0.0016, 0.0038), Vector3(0, 0.0038, 0), Color("35323f"), 0.0, 0.0003)
-	d.box(Vector3(0.0038, 0.0016, 0.0165), Vector3(0, 0.0038, 0), Color("35323f"), 0.0, 0.0003)
-	d.build(s)
+	DeviceModels.put(s, "screw")
 	screws.append(s)
 	_screw_homes.append(pos)
 	_screws_left += 1
@@ -167,19 +159,10 @@ func set_cover(part: RepairPart) -> void:
 func add_tray(item: String, pos: Vector3) -> RepairPart:
 	var t := RepairPart.make(bench_only, "tray", Vector3(0.17, 0.05, 0.17), pos + Vector3(0, 0.025, 0))
 	t.data.item = item
-	var d := Detail.new()
-	var rim := Color("1f63d8")
-	d.box(Vector3(0.17, 0.012, 0.17), Vector3(0, -0.018, 0), Color("24324f"), 0.0, 0.004)
-	for i in 5:
-		d.box(Vector3(0.146, 0.001, 0.0025), Vector3(0, -0.012, -0.056 + i * 0.028), Color("3b4d78"), 0.0, 0.0003)
-	for z in [-0.08, 0.08]:
-		d.box(Vector3(0.17, 0.03, 0.01), Vector3(0, -0.008, z), rim, 0.0, 0.003)
-	for x in [-0.08, 0.08]:
-		d.box(Vector3(0.01, 0.03, 0.17), Vector3(x, -0.008, 0), rim, 0.0, 0.003)
-	d.box(Vector3(0.18, 0.012, 0.024), Vector3(0, 0.002, 0.084), Color("16243f"), 0.0, 0.003)
-	d.box(Vector3(0.18, 0.003, 0.003), Vector3(0, -0.005, 0.0965), Color("f2b33a"), 0.0, 0.001)
-	d.build(t)
+	DeviceModels.put(t, "tray")
 	tray_labels[item] = Kit.label(bench_only, "", pos + Vector3(0, 0.034, 0.083), 0.0175, Color("ffffff"), true)
+	if Shop.ITEMS[item].name.length() > 13:
+		tray_labels[item].pixel_size *= 0.86
 	tray_labels[item].outline_size = 14
 	tray_labels[item].outline_modulate = Color("16243f")
 	t.set_meta("bare", t.get_child_count())
