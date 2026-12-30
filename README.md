@@ -23,6 +23,9 @@ The finished models are in `assets/`. To change them, edit a script and run it a
 - `tools/blender/kit.py`, `forms.py`, `goods.py`: basic shapes, the steel-and-blue store furniture, and the electronics on display
 - `tools/blender/furniture.py`: three cabinet and chair styles side by side; the angular style C is kept for a later shop upgrade
 - `tools/blender/people.py`: the angular faces and clothes (its input is the earlier, smoother `assets/people` from the git history)
+- `tools/blender/street.py`, `neon.py`, `treats.py`, `upgrades.py`: the street outside, the neon sign, the coffee and snacks, and the shop upgrades
+- `tools/blender/signs.py`: the five sign designs the neon one was picked from
+- `tools/style_examples.py`: the three art styles compared at the start
 - `tools/blender/head.py`: the face both people scripts share
 - `tools/blender/people_parts.py`: heads, hair, hats, glasses, beards and extras (run with `-- assets/people assets/people`), which `scripts/world/customer_creator.gd` mixes into a new customer for every visit
 
