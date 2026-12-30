@@ -8,6 +8,9 @@ const WOOD := Color("c57a3f")
 const DARK_WOOD := Color("7a4329")
 const PURPLE := Color("4b3566")
 const CABINETS: Array[Vector3] = [Vector3(-3.62, 0, 0.75), Vector3(-3.62, 0, 1.6)]
+const COFFEE := Vector3(-0.95, 0, 3.34)
+const READER := Vector3(-0.13, 0.94, -0.06)
+const VENDING := Vector3(-3.6, 0, 2.47)
 const PRESS := Vector3(3.65, 0, -2.25)
 const SAM_DESK := Vector3(-3.65, 0, -2.2)
 
@@ -15,9 +18,33 @@ var stock_spots := {}
 var door_sign: Label3D
 var door_sign_node := Node3D.new()
 var computer := Node3D.new()
+var day_book := Node3D.new()
+var reader_text: Label3D
+var reader_light: MeshInstance3D
 var screens: Array[Node3D] = []
 var clock_hands := {}
 var _time := 0.0
+
+
+## The card reader shows the price, then goes green.
+func reader_shows(text: String, paid := false) -> void:
+	if reader_text:
+		reader_text.text = text
+		reader_light.material_override = Kit.mat(Color("5ad08a") if paid else Color("35a7ff"), 1.6 if paid else 0.6)
+
+
+## Turns the sign on the door round.
+func flip_sign(to_open: bool, slowly := true) -> void:
+	var show_text := func() -> void:
+		door_sign.text = "OPEN" if to_open else "CLOSED"
+		door_sign.modulate = Color("1f63d8") if to_open else Color("d9443a")
+	if not slowly:
+		show_text.call()
+		return
+	var t := create_tween()
+	t.tween_property(door_sign_node, "scale:x", 0.02, 0.14)
+	t.tween_callback(show_text)
+	t.tween_property(door_sign_node, "scale:x", 1.0, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _ready() -> void:

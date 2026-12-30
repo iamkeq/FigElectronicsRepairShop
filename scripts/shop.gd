@@ -43,7 +43,7 @@ const UPGRADES := {
 
 const START_CASH := 120
 const WAGE := 35
-const STATS := ["repairs", "tips", "sales", "arcade", "orders", "upgrades", "fines", "refunds"]
+const STATS := ["repairs", "tips", "sales", "arcade", "vending", "orders", "upgrades", "fines"]
 
 var save_path := "user://save.json"
 var running := false  ## false until the player picks Continue or New game
@@ -54,6 +54,9 @@ var prices := {}
 var owned: Array = []
 var stats := {}
 var jobs_done := 0
+var lost := 0  ## customers who gave up waiting today
+var overnight: Array = []  ## devices left in the shop, as RepairJob.pack() makes them
+var counting = null  ## a Dictionary that notes parts used while the player works at the bench
 var notes: Array[String] = []
 var recent_guests: Array = []  ## what the last few days' customers looked like, so new ones look different
 var recent_lines: Array = []  ## what customers have said, oldest first, so nobody repeats it soon
@@ -69,6 +72,7 @@ func new_game() -> void:
 	owned.clear()
 	recent_guests = []
 	recent_lines = []
+	overnight = []
 	for id in ITEMS:
 		stock[id] = ITEMS[id].start
 		prices[id] = ITEMS[id].sell
@@ -78,6 +82,7 @@ func new_game() -> void:
 func start_day() -> void:
 	notes.clear()
 	jobs_done = 0
+	lost = 0
 	for s in STATS:
 		stats[s] = 0
 	changed.emit()
@@ -125,12 +130,16 @@ func take(id: String, count := 1) -> bool:
 	if stock[id] < count:
 		return false
 	stock[id] -= count
+	if counting != null:
+		counting[id] = counting.get(id, 0) + count
 	changed.emit()
 	return true
 
 
 func give(id: String, count := 1) -> void:
 	stock[id] += count
+	if counting != null:
+		counting[id] = counting.get(id, 0) - count
 	changed.emit()
 
 
@@ -149,8 +158,8 @@ func buy_upgrade(id: String) -> bool:
 
 
 func net() -> int:
-	return stats.repairs + stats.tips + stats.sales + stats.arcade - stats.orders - stats.upgrades \
-		- stats.fines - stats.refunds - rent() - wages()
+	return stats.repairs + stats.tips + stats.sales + stats.arcade + stats.vending - stats.orders - stats.upgrades \
+		- stats.fines - rent() - wages()
 
 
 ## Pays the bills, moves on to the next morning and saves. Called when the day is closed.
@@ -174,7 +183,7 @@ func has_save() -> bool:
 func save_game() -> void:
 	var f := FileAccess.open(save_path, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"day": day, "cash": cash, "stock": stock, "prices": prices, "owned": owned, "recent_guests": recent_guests, "recent_lines": recent_lines}))
+		f.store_string(JSON.stringify({"day": day, "cash": cash, "stock": stock, "prices": prices, "owned": owned, "recent_guests": recent_guests, "recent_lines": recent_lines, "overnight": var_to_str(overnight)}))
 
 
 func load_game() -> bool:
@@ -191,6 +200,8 @@ func load_game() -> bool:
 		prices[id] = int(data.prices.get(id, ITEMS[id].sell))
 	recent_guests = Array(data.get("recent_guests", []))
 	recent_lines = Array(data.get("recent_lines", []))
+	var kept = str_to_var(data.get("overnight", "[]"))
+	overnight = kept if kept is Array else []
 	owned = data.owned.filter(func(u: String) -> bool: return UPGRADES.has(u))
 	changed.emit()
 	return true

@@ -4,11 +4,14 @@ class_name RepairJob extends RefCounted
 
 signal completed
 
-var customer: Customer
+var customer: Customer  ## gone while the device stays overnight
+var info := {}  ## who it belongs to, kept for when they come back
 var title := ""
 var kind := ""
 var quote := 0
-var deposit := 0  ## already paid up front, for PC builds
+var base := 0  ## the price without the extra for doing it the same day
+var due := false  ## left on an earlier day, so its owner is back for it today
+var used := {}  ## parts fitted so far, handed back if it has to be started again
 var device: RepairDevice
 var done := false
 var quality := 0.0  ## 0 to 1, lowered by failed tests
@@ -32,8 +35,24 @@ func do_for_player(who: String, result: float) -> bool:
 	for id in parts:
 		if Shop.stock[id] < parts[id]:
 			return false
+	var counting = Shop.counting
+	Shop.counting = null
 	for id in parts:
 		Shop.take(id, parts[id])
+	Shop.counting = counting
 	device.set_repaired()
 	complete(result, who)
 	return true
+
+
+## Everything needed to carry on with this job another day.
+func pack() -> Dictionary:
+	return {"info": info, "kind": kind, "title": title, "quote": quote, "base": base, "done": done, "quality": quality, "done_by": done_by}
+
+
+static func unpack(d: Dictionary) -> RepairJob:
+	var j := RepairJob.new()
+	for k in d:
+		j.set(k, d[k])
+	j.due = true
+	return j

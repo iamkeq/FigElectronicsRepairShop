@@ -102,7 +102,7 @@ func deal(id: String) -> void:
 	await use_customer()
 	await press("Look closer")
 	await shot(id + "_intake")
-	await press("Offer to fix it")
+	await press("I can do that today")
 	await wait(0.4)
 	check(main.jobs.size() > 0 and main.jobs[-1].customer.info.id == id, id + " accepted the price")
 
@@ -168,7 +168,7 @@ func run_test() -> void:
 	if refuse:
 		await press("Turn it away")
 	else:
-		await press("Offer to fix it")
+		await press("I can do that today")
 		await fix_phone("smith")
 		await collect("smith")
 	await wait(0.5)
@@ -199,11 +199,15 @@ func run_test() -> void:
 	await stand(Vector3(-2.5, 0.02, 2.3), Vector3(-2.52, 1.6, 3.6))
 	await key(KEY_E)
 	await wait(0.3)
+	check(main.closed and main.minutes == Main.CLOSING and not main.day_over, "closing early goes to 8 PM")
+	await stand(Vector3(2.8, 0.02, -1.9), Vector3(2.86, 1.3, -3.0))
+	await key(KEY_E)
+	await wait(0.3)
 	await shot("99_summary")
 	check(main.day_over, "day closed")
 	check(Shop.cash == 120 + Shop.net(), "till matches the summary ($%d)" % Shop.cash)
 	var saved := Shop.cash
-	await press("Open up for day 2")
+	await press("Start day 2")
 	await wait(0.5)
 	check(Shop.day == 2 and not main.day_over and main.visitors.size() + main.people.size() >= 6, "day 2 opens")
 	Shop.new_game()

@@ -30,6 +30,7 @@ func _job(kind: String) -> RepairJob:
 	j.kind = kind
 	j.title = kind
 	j.customer = c
+	j.info = c.info
 	j.device = main._make_device({"device": kind})
 	main.jobs.append(j)
 	main._to_rack(j)
@@ -74,13 +75,13 @@ func _bench() -> void:
 
 
 func _rack() -> void:
-	for set_ in [["remote", "phone", "laptop", "console"], ["robot", "handheld", "pc", "stereo"]]:
+	for set_ in [["remote", "phone", "laptop", "console", "tv", "phone_battery"], ["robot", "handheld", "pc", "stereo", "tv", "stereo"]]:
 		var all := []
 		for k: String in set_:
 			all.append(_job(k))
 		await stand(Vector3(-0.15, 0.02, -1.3), Vector3(-0.15, 1.6, -3.06))
 		await shot("rack_" + set_[0])
-		for i in 4:
+		for i in set_.size():
 			await stand(Vector3(Main.RACK_X[i], 0.02, -1.95), Vector3(Main.RACK_X[i], 1.68, -3.06))
 			check(main.player.target != null and main.player.target.prompt.call() == "Repair the " + set_[i], set_[i] + " can be picked from the rack")
 		for j in all:
@@ -147,7 +148,9 @@ func _counter() -> void:
 	await until("shop empty", main._all_served)
 	Engine.time_scale = 1.0
 	await wait(0.2)
-	check("Close up at the door" in main.hud._jobs.text, "closing goal stays on screen")
+	main._use_sign()
+	await wait(0.6)
+	check("day book" in main.hud._jobs.text, "closing goal stays on screen")
 	await stand(Vector3(-0.6, 0.02, -1.35), Vector3(-0.6, 1.5, 3))
 	await wait(6.0)
 	await shot("all_done")
@@ -177,6 +180,9 @@ func _arcade() -> void:
 	Shop.owned.append("arcade_1")
 	Shop.upgraded.emit("arcade_1")
 	main.visitors.clear()
+	main.closed = false
+	main.elapsed = 0.0
+	main._open_shop()
 	main._arrive(_visitor("Gamer", "play"))
 	await wait(0.5)
 	main.next_in = 40.0

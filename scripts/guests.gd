@@ -45,7 +45,7 @@ const UPGRADES := [
 		"lines": ["I turn it on, make lunch, eat lunch, and then it's ready. I'd like less lunch.", "I've read two novels waiting for this thing to start. Good ones, but still."]},
 	{"device": "phone_battery", "device_name": "Phone battery upgrade", "clue": "Works fine until about noon. It needs a bigger battery.", "parts": "1 big phone battery", "fair": [42, 62],
 		"lines": ["It dies whenever my mother calls. I'd like to fix that. Mostly.", "I've planned my whole life around where the plugs are. I'd like my life back."]},
-	{"device": "phone_swap", "device_name": "New phone upgrade", "clue": "They want a brand new phone, with everything moved over from the old one. Half the price is paid up front.", "parts": "1 new phone", "fair": [185, 235], "deposit": true,
+	{"device": "phone_swap", "device_name": "New phone upgrade", "clue": "They want a brand new phone, with everything moved over from the old one.", "parts": "1 new phone", "fair": [185, 235],
 		"lines": ["I want a new phone with everything from the old one. Especially the photos of my dog.", "This phone is older than my marriage, and it gets worse reception. New one, please."]},
 ]
 
@@ -121,6 +121,14 @@ static func for_day(day: int, rng: RandomNumberGenerator) -> Array:
 	return list
 
 
+## Somebody who drops in once everyone expected that day has been.
+static func walk_in(day: int, rng: RandomNumberGenerator) -> Dictionary:
+	if rng.randf() < 0.5:
+		return _shopper(rng)
+	var kinds := REPAIRS.keys() if day > 1 else ["remote", "robot"]
+	return _repair(kinds[rng.randi_range(0, kinds.size() - 1)], rng)
+
+
 ## Somebody who only came for the arcade.
 static func player(rng: RandomNumberGenerator) -> Dictionary:
 	var g := _person(rng, {"kid": rng.randf() < 0.5})
@@ -172,9 +180,9 @@ static func _build(rng: RandomNumberGenerator) -> Dictionary:
 	var games := rng.randf() < 0.5
 	g.merge({"purpose": "repair", "device": "pc_gaming" if games else "pc_basic", "device_name": "Custom gaming PC" if games else "Custom home PC",
 		"line": _fresh(["Build me a gaming PC. I want to see every single leaf on every single tree.", "I want a PC so fast that losing is definitely my own fault."] if games else ["I need a new PC for spreadsheets. Beautiful, beautiful spreadsheets.", "Something simple, please. Email, recipes and pictures of owls."], rng),
-		"clue": "An empty case. It needs a processor, memory, a drive, a power supply and %s graphics. Half the price is paid up front." % ("GAMING" if games else "basic"),
+		"clue": "An empty case. It needs a processor, memory, a drive, a power supply and %s graphics." % ("GAMING" if games else "basic"),
 		"parts": "about $%d" % (210 if games else 155), "fair": [320, 400] if games else [235, 300], "budget": int((400 if games else 300) * rng.randf_range(1.0, 1.2)),
-		"deposit": true, "thanks": "It lights up! I love it more than most of my relatives."})
+		"thanks": "It lights up! I love it more than most of my relatives."})
 	return g
 
 

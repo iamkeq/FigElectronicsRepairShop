@@ -67,36 +67,28 @@ func _day(kinds: Dictionary, day: int) -> void:
 			await get_tree().process_frame
 			if c.purpose == "repair":
 				if c.info.get("shady", false):
-					main.hud.intake_done.emit(false, 0)
+					main.hud.intake_done.emit("no", 0)
 				else:
-					main.hud.intake_done.emit(true, c.info.fair[0])
+					main.hud.intake_done.emit("tomorrow" if gave % 4 == 3 else "today", c.info.fair[0])
 	Engine.time_scale = 1.0
 	check(gave >= 4, "workers did %d jobs" % gave)
 	check(played_waiting, "somebody played the arcade while waiting")
 	check(Shop.stats.arcade > 0, "arcade took $%d" % Shop.stats.arcade)
-	check(main.jobs.is_empty(), "no jobs left over")
-	if day == 1:
-		# Close with a paid-up-front job unfinished: the deposit must go back.
-		var g := Guests._build(main.rng)
-		g.id = "late"
-		main.visitors.append(g)
-		main._arrive(main.visitors.pop_back())
-		await front("late")
-		var cash := Shop.cash
-		main._serve(main.line[0])
-		await get_tree().process_frame
-		main.hud.intake_done.emit(true, 300)
-		await get_tree().process_frame
-		check(Shop.cash == cash + 150, "deposit paid up front")
-		main._order("mouse")
-		main._end_day()
-		check(Shop.stats.refunds == 150, "deposit refunded")
-		check(Shop.stock.mouse == 13 or Shop.stock.mouse > 0 and main.parcels.is_empty(), "late parcel still arrives")
-	else:
-		main._end_day()
+	check(main.jobs.all(func(j: RepairJob) -> bool: return not is_instance_valid(j.customer) or j.customer.leaving), "nobody is left waiting for a repair")
+	if main.open:
+		main._use_sign()
+	await until("shop empty", func() -> bool:
+		if not main.line.is_empty() and not main.line[0].walking and not main.busy and main.line[0].purpose == "collect":
+			main._serve(main.line[0])
+		return main.people.is_empty())
+	main._order("mouse")
+	var mice: int = Shop.stock.mouse
+	main._end_day()
+	check(main.day_over and Shop.stock.mouse == mice + 1 and main.parcels.is_empty(), "late parcel still arrives")
+	print("INFO  day %d: %s, overnight %d, lost %d, clock %d" % [Shop.day, Shop.stats, Shop.overnight.size(), Shop.lost, main.minutes])
 	check(Shop.cash == before + Shop.net(), "till matches the summary ($%d)" % Shop.cash)
 	await wait(0.3)
 	await shot("week_summary_%d" % day)
-	await press("Open up for day")
+	await press("Start day")
 	await wait(0.5)
 	check(Shop.stats.sales == 0, "new day starts with clean figures")

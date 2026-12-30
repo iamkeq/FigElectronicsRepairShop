@@ -1,7 +1,7 @@
 class_name Hud extends CanvasLayer
 ## All on-screen panels, built in code with one shared theme.
 
-signal intake_done(accepted: bool, quote: int)
+signal intake_done(answer: String, quote: int)  ## "today", "tomorrow" or "no", and the price without the same-day extra
 signal panel_closed
 signal test_pressed
 signal leave_pressed
@@ -206,7 +206,7 @@ func close_modal() -> void:
 
 
 ## The customer explains the problem; the player looks closer, names a price or refuses.
-func show_intake(info: Dictionary) -> void:
+func show_intake(info: Dictionary, rush := 1.0, full := "", late := false) -> void:
 	var v := _open(480)
 	# Off to the right, so the customer stays in view.
 	modal.anchor_left = 0.58
@@ -226,26 +226,33 @@ func show_intake(info: Dictionary) -> void:
 	slider.min_value = 5
 	slider.max_value = fair[1] * 2
 	slider.custom_minimum_size.y = 26
-	slider.value_changed.connect(func(x: float) -> void: price.text = "Your price: $%d" % int(x))
 	v.add_child(slider)
-	slider.value = (fair[0] + fair[1]) / 2
-	price.text = "Your price: $%d" % int(slider.value)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 12)
-	v.add_child(row)
 	var tried := [false]
-	_button(row, "Offer to fix it", func() -> void:
+	var offer := func(answer: String) -> void:
 		var q := int(slider.value)
 		if q <= info.budget:
-			intake_done.emit(true, q)
+			intake_done.emit(answer, q)
 		elif not tried[0]:
 			tried[0] = true
 			Sfx.play("bad")
 			line.text = "\"$%d? That's too steep. I could stretch to about $%d.\"" % [q, info.budget]
 		else:
-			intake_done.emit(false, -1))
-	_button(row, "Turn it away", func() -> void: intake_done.emit(false, 0))
+			intake_done.emit("no", -1)
+	var today := _button(v, "", offer.bind("today"))
+	var tomorrow := _button(v, "", offer.bind("tomorrow"))
+	var show_price := func(x: float) -> void:
+		price.text = "Your price: $%d" % int(x)
+		today.text = "I can do that today, for $%d" % roundi(int(x) * rush)
+		tomorrow.text = "That will be done tomorrow, for $%d" % int(x)
+	slider.value_changed.connect(show_price)
+	slider.value = (fair[0] + fair[1]) / 2
+	show_price.call(slider.value)
+	today.visible = not late  # the shop has already closed
+	if full != "":
+		today.disabled = true
+		tomorrow.disabled = true
+		_wrap(v, full, 16).add_theme_color_override("font_color", Color("ff9d86"))
+	_button(v, "Turn it away", func() -> void: intake_done.emit("no", 0))
 
 
 func show_message(title: String, text: String, button := "OK") -> void:
@@ -337,12 +344,14 @@ func show_welcome() -> void:
 	var v := _open(560)
 	_label(v, "Welcome to Fig Electronics", 30, GOLD, true)
 	_wrap(v, "Agree a price at the counter, fix the device at the workbench behind you, then hand it back.", 18)
-	for r in [["Test only when you are ready.", "One failed test halves your tip. Two lose it."],
-			["Don't keep people waiting.", "After three minutes, they tip half as much."],
-			["Mind the rent.", "$%d is due when you close up tonight." % Shop.rent()]]:
+	for r in [["Flip the sign to open.", "The clock runs from 8 AM, and the door locks itself at 8 PM."],
+			["Watch the bar over their head.", "New customers leave if nobody serves them in time."],
+			["Today or tomorrow?", "Same-day repairs pay more, but they wait here. Leave the rest for after closing."],
+			["Test only when you are ready.", "One failed test halves your tip. Two lose it."],
+			["Mind the rent.", "$%d is due when you finish the day in the day book." % Shop.rent()]]:
 		_label(v, r[0], 19, GOLD, true)
 		_wrap(v, r[1], 17)
-	_button(v, "Open the shop", func() -> void: panel_closed.emit())
+	_button(v, "Let's go", func() -> void: panel_closed.emit())
 
 
 func show_start() -> void:
@@ -353,36 +362,56 @@ func show_start() -> void:
 	_button(v, "New game (replaces your save at the end of day 1)", func() -> void: panel_closed.emit())
 
 
+## The day book: what came in, what went out and what is left.
 func show_summary() -> void:
 	var s := Shop.stats
-	var v := _open(520)
+	var v := _open(680)
 	_label(v, "End of day %d" % Shop.day, 30, GOLD, true)
+	var sides := HBoxContainer.new()
+	sides.add_theme_constant_override("separation", 44)
+	v.add_child(sides)
+	_sum(sides, "Money in", [["Repairs (%d)" % Shop.jobs_done, s.repairs], ["Tips", s.tips], ["Shelf sales", s.sales], ["Arcade", s.arcade], ["Vending machine", s.vending]], 1)
+	_sum(sides, "Money out", [["Stock ordered", s.orders], ["Rent", Shop.rent()], ["Shop upgrades", s.upgrades], ["Sam's wages", Shop.wages()], ["Fines", s.fines]], -1)
+	var net := Shop.net()
+	var profit := _label(v, ("Profit today: $%d" if net >= 0 else "Loss today: $%d") % absi(net), 26, Color("8ff0a8") if net >= 0 else Color("ff9d86"), true)
+	profit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label(v, "Money in the till: $%d" % Shop.cash, 20, GOLD, true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var left := Shop.overnight.size()
+	var extra: Array[String] = []
+	if left > 0:
+		extra.append("%d %s to be collected tomorrow, %d still to repair." % [left, "device" if left == 1 else "devices", Shop.overnight.filter(func(d: Dictionary) -> bool: return not d.done).size()])
+	if Shop.lost > 0:
+		extra.append("%d %s gave up waiting." % [Shop.lost, "customer" if Shop.lost == 1 else "customers"])
+	for n in extra + Shop.notes:
+		_wrap(v, n, 16)
+	_button(v, "Start day %d" % (Shop.day + 1), func() -> void: next_day_pressed.emit())
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	v.add_child(row)
+	_label(row, "The game is saved.", 15, CREAM).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_button(row, "Start over from day 1", func() -> void: restart_pressed.emit())
+	if not OS.has_feature("web"):
+		_button(row, "Quit", func() -> void: get_tree().quit())
+
+
+## One side of the day book. Leaves out empty lines, except the first two.
+func _sum(parent: Node, title: String, rows: Array, direction: int) -> void:
 	var grid := GridContainer.new()
 	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 40)
-	v.add_child(grid)
-	var rows := [["Jobs (%d)" % Shop.jobs_done, s.repairs], ["Tips", s.tips], ["Shelf sales", s.sales]]
-	if s.arcade > 0:
-		rows.append(["Arcade", s.arcade])
-	rows.append(["Stock ordered", -s.orders])
-	for r in [["Shop upgrades", -s.upgrades], ["Refunds", -s.refunds], ["Fines", -s.fines], ["Sam's wages", -Shop.wages()]]:
-		if r[1] < 0:
-			rows.append(r)
-	rows.append(["Rent", -Shop.rent()])
-	rows.append(["Today's total", Shop.net()])
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 20)
+	parent.add_child(grid)
+	_label(grid, title, 21, GOLD, true).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var total := 0
 	for r in rows:
-		var last: bool = r[0] == "Today's total"
-		_label(grid, r[0], 22 if last else 18, GOLD if last else CREAM, last).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var n := _label(grid, ("-$%d" if r[1] < 0 else "$%d") % absi(r[1]), 22 if last else 18, Color("ff9d86") if r[1] < 0 else Color("8ff0a8"))
-		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	for n in Shop.notes:
-		_wrap(v, n, 16)
-	_label(v, "Money in the till: $%d" % Shop.cash, 20, GOLD, true)
-	_wrap(v, "The game is saved. Spend your money on upgrades at the computer tomorrow.", 15)
-	_button(v, "Open up for day %d" % (Shop.day + 1), func() -> void: next_day_pressed.emit())
-	_button(v, "Start over from day 1", func() -> void: restart_pressed.emit())
-	if not OS.has_feature("web"):
-		_button(v, "Quit", func() -> void: get_tree().quit())
+		total += r[1]
+	var colour := Color("8ff0a8") if direction > 0 else Color("ff9d86")
+	_label(grid, "$%d" % total, 21, colour, true).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	for i in rows.size():
+		if rows[i][1] != 0 or i < 2:
+			_label(grid, rows[i][0], 17, CREAM)
+			_label(grid, "$%d" % rows[i][1], 17, CREAM).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 
 func show_pause() -> void:

@@ -141,13 +141,7 @@ with part('counter', (-1.65, .35, 0)):
             else: camera((0, 0, 0), c, (0, 0, 14), 1.05)
         gem(.075, .034, .005, (x, -.27, .345), M(WHITE), rot=(-18, 0, 0), cut=.005, rim=fr); text('$%d' % (39 + (i * 37) % 160), .022, (x, -.2765, .3455), M('174a9f'), rot=(72, 0, 0))
     with grp((1.05, 0, 0)): cutting_mat(.78, .5, .938)
-    with grp((.55, -.18, .94), (0, 0, 200)):   # card reader on its cradle
-        stack([(0, .1, .15, .02, M(NAVY)), (.012, .1, .15, .02, M(NAVY)), (.022, .07, .1, .015, M(NAVY))])
-        with grp((0, 0, .03), (14, 0, 0)):
-            stack([(0, .07, .135, .014, M(INK)), (.006, .078, .143, .016, M(INK)), (.022, .078, .143, .016, M(INK)), (.028, .068, .133, .013, M(INK))]); rbox(.056, .042, .002, .004, (0, .038, .027), M('35a7ff', 'emit', .7), bev=0)
-            for a in range(3):
-                for b in range(4): block(.015, .011, .005, WHITE, (-.019 + a * .019, .004 - b * .0155, .027), m=M('dfe5ec' if b < 3 else ['ff5a4d', ACC, '5ad08a'][a]))
-    cyl(.052, .012, (1.53, -.2, .945), M(NAVY), n=14); cyl(.046, .006, (1.53, -.2, .954), steel(), n=14); cyl(.043, .018, (1.53, -.2, .965), M(ACC, 'metal'), n=14, r2=.038, bev=0); cyl(.038, .012, (1.53, -.2, .98), M(ACC, 'metal'), n=14, r2=.02, bev=0); cyl(.007, .014, (1.53, -.2, .99), steel(), n=8); cyl(.012, .005, (1.53, -.2, .998), steel(), n=8)
+    cyl(.052, .012, (.6, -.2, .945), M(NAVY), n=14); cyl(.046, .006, (.6, -.2, .954), steel(), n=14); cyl(.043, .018, (.6, -.2, .965), M(ACC, 'metal'), n=14, r2=.038, bev=0); cyl(.038, .012, (.6, -.2, .98), M(ACC, 'metal'), n=14, r2=.02, bev=0); cyl(.007, .014, (.6, -.2, .99), steel(), n=8); cyl(.012, .005, (.6, -.2, .998), steel(), n=8)
     stack([(0, .064, .064, .018, M(WHITE)), (.03, .07, .07, .02, M(BLUE)), (.07, .078, .078, .022, M(WHITE)), (.098, .084, .084, .024, M(WHITE)), (.1, .092, .092, .027, M(INK)), (.112, .092, .092, .027, M(INK)), (.12, .07, .07, .02, M(INK))], (1.58, .22, .94))
     with grp((-.7, -.1, .94), (0, 0, 14)):   # promise sign in a clear holder
         stack([(0, .28, .1, .015, M(BLUE)), (.018, .28, .1, .015, M(BLUE)), (.028, .24, .05, .01, M(BLUE))]); box((.28, .006, .17), (0, 0, .11), M(WHITE), bev=.001); [box((.012, .016, .17), (x, 0, .11), steel(), bev=.003) for x in (-.142, .142)]
@@ -261,14 +255,15 @@ with part('sign_wall', (2.72, BY, 0)):
 with part('low_case', (2.72, 3.0, 0)):
     cabinet_B(1.7, 1.13, [.34, .73], None)
     for k, z in enumerate((.34, .73)): [goods(-.68 + i * .34, .02, z, i * 3 + 1 + k * 5, .95) for i in range(5)]
-    laptop((-.45, 0, 1.13), (0, 0, 8), 0); laptop((.1, .0, 1.13), (0, 0, -4), 1); stand_headphones((.6, 0, 1.13), ACC)
+    laptop((-.45, 0, 1.13), (0, 0, 8), 0); stand_headphones((.66, 0, 1.13), ACC)
 with part('old_shelf', (-2.95, 3.29, 0)):
     for z in (1.295, 1.735):
         board(1.5, .3, z, 0, 0, True, 3)
         for i in range(5): goods(-.58 + i * .29, -.15, z, i * 3 + int(z * 10), .9)
 with part('bin', (1.0, .35, 0)):
     stack([(0, .25, .25, .07, M(INK)), (.02, .26, .26, .075, M(INK)), (.022, .25, .25, .07, steel()), (.32, .29, .29, .085, steel()), (.322, .305, .305, .09, M(BLUE)), (.36, .305, .305, .09, M(BLUE)), (.405, .24, .24, .07, M(BLUE)), (.415, .2, .2, .06, M(NAVY))]); [box((.004, .004, .28), (cos(a) * .137, sin(a) * .137, .17), M('8f9bab', 'metal'), bev=0) for a in (0, 1.57, 3.14, 4.71)]; stack([(.018, .07, .05, .01, M(NAVY)), (.03, .07, .05, .01, M(NAVY))], (0, -.15, 0)); box((.05, .005, .05), (0, -.139, .2), M(WHITE), bev=0, rot=(-4, 0, 0))
-with part('plant', (-3.6, -3.2, 0)):
+with part('plant', (-3.68, -3.38, 0)):
+    G[-1].scale = (.75,) * 3
     stack([(0, .26, .26, .07, steel()), (.03, .26, .26, .07, steel()), (.032, .28, .28, .08, M(WHITE)), (.18, .37, .37, .105, M(WHITE)), (.3, .39, .39, .11, M(WHITE)), (.302, .4, .4, .115, M(BLUE)), (.335, .4, .4, .115, M(BLUE)), (.34, .36, .36, .1, M('4a3428'))])
     [ball(.02 + .008 * (k % 3), (cos(k * 2.4) * .12, sin(k * 2.4) * .12, .343), M(['5a4032', '6b4e3d', '8a7560'][k % 3]), sub=1) for k in range(12)]
     for i in range(15):   # folded leaves on arching stems
@@ -277,7 +272,7 @@ with part('plant', (-3.6, -3.2, 0)):
         for t_, w_, z_ in ((0, .15, 0), (.25, .85, .03), (.55, 1, .015), (.8, .6, -.04), (1, .0, -.1)):
             c = tip + d * L * t_ + Vector((0, 0, z_)); vs += [c + side * wd * w_ + Vector((0, 0, .022 * w_)), c, c - side * wd * w_ + Vector((0, 0, .022 * w_))]
         fs = [f for k in range(4) for f in ((k * 3, k * 3 + 3, k * 3 + 4, k * 3 + 1), (k * 3 + 1, k * 3 + 4, k * 3 + 5, k * 3 + 2))]; me = bpy.data.meshes.new('leaf'); me.from_pydata([tuple(v) for v in vs] + [tuple(v - Vector((0, 0, .004))) for v in vs], [], fs + [tuple(q + 15 for q in f[::-1]) for f in fs]); fin(me, (0, 0, 0), (0, 0, 0), M(['4fae5b', '3f9a50', '6cc26a'][i % 3]))
-with part('notices', (X0, -2.65, 1.55), (0, 0, 90)):
+with part('notices', (X0, 2.2, 1.55), (0, 0, 90)):
     panel(1.1, .7, (0, 0, 0), t=.035, c='f7f9fc', rim=.026); [stack([(0, .05, .05, .012, M(NAVY)), (.04, .05, .05, .012, M(NAVY))], (x * .535, 0, z * .335), rot=(90, 0, 0)) for x in (-1, 1) for z in (-1, 1)]
     for i in range(9):   # curled notes with pins
         w, h = .15, [.19, .14, .17][i % 3]
@@ -437,6 +432,7 @@ with part('pc_window'):
         for a in range(6): box((.018, .007, .0015), (x + cos(a * 1.047) * .012, y + sin(a * 1.047) * .012, .0015), M(c, 'emit', .6), bev=0, rot=(0, 0, a * 60 + 25))
         cyl(.005, .003, (x, y, .002), M('2a3142'), bev=0)
     box((.19, .04, .002), (0, -.03, 0), M('dfe5ec')); box((.19, .005, .0026), (0, -.054, 0), M(ACC, 'emit', 1.2), bev=0); text('FIG GPU', .02, (0, -.03, .0012), M(BLUE), ex=.0004)
+exec(open(os.path.join(HERE, 'treats.py'), encoding='utf8').read())
 prop_tops = tops[:]
 
 

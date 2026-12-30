@@ -8,6 +8,7 @@ var main: Node
 var shots := ""
 var args: PackedStringArray
 var failures := 0
+var open_up := true  ## flip the sign straight away
 
 
 func _ready() -> void:
@@ -17,6 +18,7 @@ func _ready() -> void:
 		shots = args[1]
 	Main.hands_off = true
 	Main.skip_welcome = true
+	Main.walk_ins = false
 	Shop.save_path = "user://test_%s.json" % (args[0] if args.size() > 0 else "run")
 	Shop.new_game()
 	Shop.running = true
@@ -35,6 +37,8 @@ func open_shop() -> void:
 	main = load("res://scenes/main.tscn").instantiate()
 	main.reload_wanted.connect(open_shop)
 	add_child(main)
+	if open_up:
+		main._open_shop()
 
 
 func finish() -> void:
@@ -158,10 +162,16 @@ func use_customer() -> void:
 	check(main.player.target != null, "can target " + c.info.name)
 	await key(KEY_E)
 	await wait(0.3)
+	await paid(c)
+
+
+## Waits for somebody at the card reader to finish.
+func paid(c) -> void:
+	await until("the card payment", func() -> bool: return not is_instance_valid(c) or c.purpose != "paying")
 
 
 func open_job(id: String) -> RepairDevice:
-	var job: RepairJob = main.jobs.filter(func(j: RepairJob) -> bool: return j.customer.info.id == id)[0]
+	var job: RepairJob = main.jobs.filter(func(j: RepairJob) -> bool: return j.info.id == id)[0]
 	var i: int = main.rack.find(job)
 	await stand(Vector3(Main.RACK_X[i], 0.02, -1.95), Vector3(Main.RACK_X[i], 1.62, -3.06))
 	await shot(id + "_rack")

@@ -33,6 +33,7 @@ func fix(kind: String, how: Callable) -> void:
 	j.kind = kind
 	j.title = kind
 	j.customer = c
+	j.info = j.customer.info
 	j.device = main._make_device({"device": kind})
 	c.job = j
 	main.jobs.append(j)

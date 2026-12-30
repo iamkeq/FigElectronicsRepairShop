@@ -11,6 +11,7 @@ static var _props := {}
 var _store: Node3D = preload("res://assets/store/store.glb").instantiate()
 var _door: Node3D
 var _white_bench: Node3D
+var _lamps: Array[OmniLight3D] = []
 var _sun := DirectionalLight3D.new()
 var _daylight := DirectionalLight3D.new()
 var _air := Environment.new()
@@ -62,6 +63,10 @@ func _front() -> void:
 	Kit.box(door_sign_node, Vector3(0.41, 0.17, 0.016), Vector3.ZERO, Color.WHITE, 0.003)
 	door_sign = Kit.label(door_sign_node, "OPEN", Vector3(0, 0, 0.0095), 0.11, BLUE)
 	_white_bench = put(self, "white_bench", Vector3(1.4, 0, 3.3), 180)
+	put(self, "coffee_cart", COFFEE, 180)
+	Kit.solid(self, Vector3(1.15, 1.3, 0.55), COFFEE + Vector3(0, 0.65, 0))
+	put(self, "vending", VENDING, 90)
+	Kit.solid(self, Vector3(0.75, 1.95, 0.9), VENDING + Vector3(0, 0.97, 0))
 
 
 func _counter() -> void:
@@ -79,6 +84,15 @@ func _counter() -> void:
 	Shop.changed.connect(show_total)
 	tree_exiting.connect(func() -> void: Shop.changed.disconnect(show_total))
 	show_total.call()
+	# Card reader, facing the customer, with a light on top that the player can see too.
+	var reader := put(self, "card_reader", READER)
+	var tilt := Node3D.new()
+	tilt.position = Vector3(0, 0.105, 0.0)
+	tilt.rotation.x = -deg_to_rad(35)
+	reader.add_child(tilt)
+	reader_text = Kit.label(tilt, "FIG", Vector3(0, 0.05, 0.0195), 0.026, Color("14223c"))
+	reader_light = Kit.box(reader, Vector3(0.07, 0.012, 0.016), Vector3(0, 0.181, -0.052), Color.WHITE, 0.003)
+	reader_shows("FIG")
 	# Stock computer, facing the player.
 	computer.position = Vector3(0.33, 0.94, -0.3)
 	computer.rotation.y = PI
@@ -143,7 +157,7 @@ func show_upgrade(id: String) -> void:
 			show_stock()
 		"seats":
 			_white_bench.visible = false
-			for x in [0.5, 2.3]:
+			for x in [0.62, 2.4]:
 				put(self, "sofa", Vector3(x, 0, 3.24))
 		"pc_builds":
 			put(self, "pc_sign", Vector3(-3.95, 2.28, -2.2), 90)
@@ -184,6 +198,9 @@ func _cabinet(at: Vector3, _colour: Color, _trim: Color, _title: String) -> void
 
 func _decor() -> void:
 	Kit.solid(self, Vector3(1.75, 1.2, 0.6), Vector3(2.72, 0.6, -3.0))
+	day_book.position = Vector3(2.86, 1.13, -3.0)
+	add_child(day_book)
+	put(day_book, "day_book", Vector3.ZERO)
 
 
 func _clutter() -> void:
@@ -208,19 +225,23 @@ func _process(delta: float) -> void:
 	_door.rotation.y = lerp_angle(_door.rotation.y, -1.75 if open else 0.0, minf(1.0, delta * (9.0 if open else 4.0)))
 
 
-## Light follows the day: clear mornings, warm late afternoons.
+## Light follows the day: clear mornings, a warm late afternoon, and dark outside by closing time.
 func set_clock(minutes: int) -> void:
 	super(minutes)
-	var t := clampf((minutes - 540) / 540.0, 0.0, 1.0)
+	var t := clampf((minutes - 540) / 560.0, 0.0, 1.0)
 	t *= t
+	var night := smoothstep(1090.0, 1200.0, minutes)
 	_sun.light_color = Color("fff3dc").lerp(Color("ffb070"), t)
-	_sun.light_energy = lerpf(0.95, 0.85, t) * _sun_share
+	_sun.light_energy = lerpf(0.95, 0.85, t) * _sun_share * (1.0 - night)
 	_sun.rotation_degrees = Vector3(lerpf(-42, -24, t), lerpf(34, 14, t), 0)
-	_daylight.light_color = Color("fff6e6").lerp(Color("ffa877"), t)
-	_daylight.light_energy = lerpf(1.0, 0.6, t)
-	var sky := Color("a9d6f7").lerp(Color("e9a78c"), t)
+	_daylight.light_color = Color("fff6e6").lerp(Color("ffa877"), t).lerp(Color("6f86d6"), night)
+	_daylight.light_energy = lerpf(lerpf(1.0, 0.6, t), 0.16, night)
+	var sky := Color("a9d6f7").lerp(Color("e9a78c"), t).lerp(Color("1c2750"), night)
 	_air.background_color = sky
 	_air.fog_light_color = sky
+	_air.ambient_light_energy = lerpf(0.66, 0.5, night)
+	for l in _lamps:
+		l.light_energy = lerpf(0.5, 0.62, night)
 
 
 func _lights() -> void:
@@ -266,4 +287,5 @@ func _lights() -> void:
 		o.shadow_enabled = l[1] and not _simple
 		o.light_cull_mask = 1
 		add_child(o)
-	set_clock(540)
+		_lamps.append(o)
+	set_clock(480)

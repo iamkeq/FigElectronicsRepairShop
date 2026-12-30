@@ -9,6 +9,9 @@ var job: RepairJob
 var waited := 0.0
 var greeted := ""  ## the last purpose they announced
 var walking := false
+var leaving := false
+var patience := -1.0  ## seconds before they give up; below zero when they are in no hurry
+var patience_full := 1.0
 var playing := false  ## busy at an arcade cabinet
 var worker: Worker  ## set for Sam, who only moves when there is work
 var _path: Array[Vector3] = []
@@ -17,6 +20,13 @@ var _anim: AnimationPlayer
 var _size := 1.0
 var _bubble: Node3D
 var _bubble_half := 0.0
+var _timer: Node3D
+var _fill: MeshInstance3D
+var _held: Node3D
+var _bag: Node3D
+var _card: Node3D
+var _reach: Reach
+var _skeleton: Skeleton3D
 var _clock := randf() * 10.0
 
 const FOLDER := "res://assets/people/"
@@ -37,6 +47,7 @@ func setup(data: Dictionary) -> void:
 	else:
 		CustomerCreator.dress(_model, look)
 	_anim = _model.find_child("AnimationPlayer", true, false)
+	_skeleton = _model.find_children("*", "Skeleton3D", true, false)[0]
 	_borrow_clip("CarryIdle")
 	for clip in _anim.get_animation_list():
 		_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
@@ -69,6 +80,81 @@ func _clip(clip: String, speed := 1.0) -> void:
 	_anim.speed_scale = speed
 
 
+func _over_head() -> float:
+	return 0.2 + 1.86 * _size + (0.1 if _size < 0.85 else 0.0)
+
+
+## Starts the bar over their head. It empties until somebody serves them.
+func hurry(seconds: float) -> void:
+	patience = seconds
+	patience_full = seconds
+	_timer = Node3D.new()
+	_timer.position.y = _over_head() - 0.13
+	add_child(_timer)
+	Kit.box(_timer, Vector3(0.44, 0.085, 0.012), Vector3(0.045, 0, -0.004), Color("14223c"), 0.03)
+	_fill = Kit.box(_timer, Vector3(0.36, 0.044, 0.012), Vector3(0.065, 0, 0.004), Color.WHITE, 0.012)
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_fill.material_override = glow
+	Kit.cyl(_timer, 0.068, 0.068, 0.014, Vector3(-0.19, 0, 0.002), Color("ffffff"), 16).rotation.x = PI / 2
+	# An hourglass: two triangles, tip to tip.
+	for s in [1.0, -1.0]:
+		Kit.cyl(_timer, 0.03 if s > 0 else 0.004, 0.004 if s > 0 else 0.03, 0.036, Vector3(-0.19, 0.018 * s, 0.012), Color("1f63d8"), 6).scale.z = 0.3
+		Kit.box(_timer, Vector3(0.066, 0.009, 0.01), Vector3(-0.19, 0.039 * s, 0.013), Color("14223c"), 0.001)
+	for m in _timer.get_children():
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Somebody is looking after them, so the bar goes.
+func calm() -> void:
+	patience = -1.0
+	if _timer:
+		_timer.queue_free()
+		_timer = null
+
+
+## Something in their hands, a prop from the store, or "" for nothing.
+func hold(id: String) -> void:
+	if _held:
+		_held.queue_free()
+		_held = null
+	if id != "":
+		_held = ModernRoom.put(self, id, Vector3(0.0, 0.99 * _size, 0.33 * _size), 180)
+
+
+## Holds a bank card to the reader. Returns once the reader has beeped.
+func tap_card(reader: Vector3) -> void:
+	_reach = Reach.new()
+	_reach.target = reader + Vector3(0, 0.05, 0.05)
+	_skeleton.add_child(_reach)
+	_card = ModernRoom.prop("card")
+	add_child(_card)
+	var t := create_tween()
+	t.tween_property(_reach, "amount", 1.0, 0.5).set_trans(Tween.TRANS_SINE)
+	t.parallel().tween_property(_model, "rotation:x", 0.14, 0.5).set_trans(Tween.TRANS_SINE)
+	t.tween_interval(0.35)
+	await t.finished
+
+
+## Puts the card away and takes the bag.
+func put_card_away() -> void:
+	var t := create_tween()
+	t.tween_interval(0.25)
+	t.tween_property(_reach, "amount", 0.0, 0.4).set_trans(Tween.TRANS_SINE)
+	t.parallel().tween_property(_model, "rotation:x", 0.0, 0.4).set_trans(Tween.TRANS_SINE)
+	await t.finished
+	_reach.queue_free()
+	_reach = null
+	_card.queue_free()
+	_card = null
+	_bag = ModernRoom.prop("carrier_bag")
+	add_child(_bag)
+
+
+func _hand(side: String) -> Vector3:
+	return _skeleton.global_transform * _skeleton.get_bone_global_pose(Reach.bone(_skeleton, "hand", side)).origin
+
+
 ## Shows a short line over the customer's head.
 func speak(text: String) -> void:
 	if _bubble:
@@ -77,7 +163,7 @@ func speak(text: String) -> void:
 	if text == "":
 		return
 	_bubble = Node3D.new()
-	_bubble.position.y = 0.2 + 1.86 * _size + (0.1 if _size < 0.85 else 0.0)
+	_bubble.position.y = _over_head() + (0.05 if _timer else 0.0)
 	add_child(_bubble)
 	var width := 0.14 + text.length() * 0.042
 	_bubble_half = width / 2.0
@@ -113,6 +199,22 @@ func _process(delta: float) -> void:
 		var to_cam := cam.global_position - _bubble.global_position
 		_bubble.global_rotation = Vector3(0, atan2(to_cam.x, to_cam.z), 0)
 		_bubble.visible = _bubble_fits(cam)
+	if _timer and cam:
+		var over := cam.global_position - _timer.global_position
+		_timer.global_rotation = Vector3(0, atan2(over.x, over.z), 0)
+		var share := clampf(patience / patience_full, 0.0, 1.0)
+		_fill.scale.x = maxf(share, 0.01)
+		_fill.position.x = 0.065 - 0.18 * (1.0 - share)
+		_fill.material_override.albedo_color = Color("ff4d3d").lerp(Color("ffc22b"), clampf(share * 2.5, 0, 1)).lerp(Color("4fd07c"), clampf(share * 2.5 - 1.0, 0, 1))
+		_timer.scale = Vector3.ONE * (1.0 + (0.08 * sin(_clock * 12.0) if share < 0.25 else 0.0))
+	if _held:
+		_held.visible = not walking
+	if _bag:
+		_bag.global_position = _hand("L") - Vector3(0, 0.07, 0)
+	if _card:
+		var hand := _reach.hand_at
+		_card.visible = _reach.amount > 0.15
+		_card.global_position = hand + (_reach.target - hand).normalized() * (Reach.FINGERS - 0.02)
 	if not walking:
 		_stand(delta)
 		return
@@ -131,7 +233,7 @@ func _process(delta: float) -> void:
 
 func _stand(_delta: float) -> void:
 	var busy_hands := playing or (worker != null and worker.job != null)
-	_clip("CarryIdle" if busy_hands else "Idle", 2.2 if busy_hands else 1.0)
+	_clip("CarryIdle" if busy_hands or _held else "Idle", 2.2 if busy_hands else 1.0)
 	_model.rotation.z = sin(_clock * 9.0) * 0.012 if busy_hands else 0.0
 	_model.position.x = sin(_clock * 3.1) * 0.02 if playing else 0.0
 
