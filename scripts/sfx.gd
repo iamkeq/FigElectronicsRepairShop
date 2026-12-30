@@ -2,6 +2,7 @@ extends Node
 ## Autoload "Sfx": small sounds made in code, so the project needs no audio files yet.
 
 const RATE := 22050
+const VOLUME_DB := -10.0  ## overall volume: sounds about half as loud as full. A settings menu can change it later.
 ## name: list of [frequency, seconds, volume]; frequency 0 is noise.
 const SOUNDS := {
 	"click": [[900.0, 0.03, 0.25]],
@@ -20,6 +21,7 @@ var _players: Array[AudioStreamPlayer] = []
 
 
 func _ready() -> void:
+	AudioServer.set_bus_volume_db(0, VOLUME_DB)
 	for id in SOUNDS:
 		_streams[id] = _make(SOUNDS[id])
 	for i in 6:
