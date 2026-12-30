@@ -436,7 +436,7 @@ func _decor() -> void:
 		for x in [-0.09, 0.09]:
 			Kit.cyl(self, 0.007, 0.007, 0.3, Vector3(t[0] + x, 1.42, -3.02), Color("d9dbe6"), 6).rotation.z = -x * 4
 	# Posters on the left wall, and a plant.
-	for p in [[-1.2, Color("e2574c"), Color("f2c14e")], [2.5, Color("8f62b5"), Color("7ff0e0")]]:
+	for p in [[-1.2, Color("e2574c"), Color("f2c14e")]]:
 		Kit.box(self, Vector3(0.03, 0.85, 0.62), Vector3(-3.97, 1.85, p[0]), Color("fff0cf"), 0.008)
 		Kit.box(self, Vector3(0.03, 0.75, 0.52), Vector3(-3.96, 1.85, p[0]), p[1], 0.005)
 		Kit.cyl(self, 0.16, 0.16, 0.02, Vector3(-3.945, 1.92, p[0]), p[2], 10).rotation.z = PI / 2
