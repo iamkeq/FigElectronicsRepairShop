@@ -18,20 +18,20 @@ func setup(colour: Color, loose_clip: bool, sticker: bool) -> void:
 	set_meta("colour", colour)
 	cover_away = Vector3(-0.3, 0.02, -0.02)
 	clip_in = not loose_clip
-	Kit.box(self, SIZE, Vector3(0, 0.01, 0), colour, 0.008)
-	Kit.box(self, Vector3(0.15, 0.004, 0.29), Vector3(0, 0.0205, 0), Color("22202f"), 0.001)
-	Kit.box(self, Vector3(0.09, 0.006, 0.15), Vector3(-0.02, 0.023, 0.03), Color("4a5078"), 0.002)
+	Kit.slab(self, SIZE, Vector3(0, 0.01, 0), colour, 0.024)
+	Kit.slab(self, Vector3(0.15, 0.004, 0.29), Vector3(0, 0.0205, 0), Color("1b2437"), 0.016)
+	Kit.box(self, Vector3(0.09, 0.006, 0.15), Vector3(-0.02, 0.023, 0.03), Color("39455f"), 0.002)
 	Kit.label(self, "BATTERY", Vector3(-0.02, 0.0268, 0.03), 0.018, Color("c7cdf0"), true)
 	Kit.box(self, Vector3(0.05, 0.006, 0.07), Vector3(-0.035, 0.023, -0.09), Color("2f8a66"), 0.002)
 	Kit.box(self, Vector3(0.025, 0.007, 0.03), Vector3(0.05, 0.023, 0.09), Color("d0a34a"), 0.002)
-	Kit.box(self, Vector3(0.022, 0.006, 0.026), Vector3(0.05, 0.022, 0.0), Color("14121c"), 0.001)
+	Kit.box(self, Vector3(0.022, 0.006, 0.026), Vector3(0.05, 0.022, 0.0), Color("10141d"), 0.001)
 	clip = RepairPart.make(self, "clip", Vector3(0.05, 0.03, 0.05), Vector3(0.05, 0.027, 0))
 	Kit.box(clip, Vector3(0.026, 0.008, 0.02), Vector3.ZERO, Color("f2e6c8"), 0.002)
 	Kit.box(clip, Vector3(0.02, 0.004, 0.006), Vector3(-0.02, 0, 0), Color("e8483f"), 0.001)
 	_place_clip()
 	ribbon = RepairPart.make(self, "ribbon", Vector3(0.07, 0.03, 0.05), Vector3(0.04, 0.03, -0.175))
 	Kit.box(ribbon, Vector3(0.045, 0.004, 0.05), Vector3(0, 0, 0), Color("f09a3e"), 0.001)
-	Kit.box(ribbon, Vector3(0.05, 0.01, 0.014), Vector3(0, 0.002, -0.02), Color("fff0cf"), 0.002)
+	Kit.box(ribbon, Vector3(0.05, 0.01, 0.014), Vector3(0, 0.002, -0.02), Color("ffffff"), 0.002)
 	var cracked := RepairPart.make(self, "cover", Vector3(0.16, 0.014, 0.3), SEAT)
 	_screen_model(cracked, true)
 	set_cover(cracked)
@@ -54,11 +54,11 @@ func setup(colour: Color, loose_clip: bool, sticker: bool) -> void:
 ## Looks only: nothing here can be clicked.
 func _dress() -> void:
 	var shell: Color = get_meta("colour")
-	Detail.board(self, Rect2(-0.071, -0.141, 0.142, 0.282), 0.0226, Color("2b2a3c"), 3, [], false)
+	Detail.board(self, Rect2(-0.071, -0.141, 0.142, 0.282), 0.0226, Color("1f7f5e"), 3, [], false)
 	var d := Detail.new()
 	_phone_frame(d, shell)
 	# Battery wrapper, pull tab, camera and shielded chips.
-	d.box(Vector3(0.094, 0.0045, 0.154), Vector3(-0.02, 0.0225, 0.03), Color("2c3050"), 0.0, 0.0015)
+	d.box(Vector3(0.094, 0.0045, 0.154), Vector3(-0.02, 0.0225, 0.03), Color("262f45"), 0.0, 0.0015)
 	d.box(Vector3(0.09, 0.0008, 0.01), Vector3(-0.02, 0.0262, -0.037), Color("f2c14e"), 0.0, 0.0002)
 	d.box(Vector3(0.022, 0.001, 0.018), Vector3(-0.02, 0.0264, 0.095), Color("7be09a"), 0.0, 0.0003)
 	for i in 3:
@@ -168,9 +168,9 @@ func _place_clip() -> void:
 
 
 func _screen_model(parent: Node, cracked: bool) -> void:
-	Kit.box(parent, Vector3(0.16, 0.01, 0.3), Vector3.ZERO, Color("15131f"), 0.003)
-	Kit.box(parent, Vector3(0.144, 0.002, 0.26), Vector3(0, 0.0055, 0.004), Color("39495f") if cracked else Color("5ad1e6"), 0.0005, 0.0 if cracked else 0.45)
-	Kit.box(parent, Vector3(0.045, 0.002, 0.012), Vector3(0, 0.0068, -0.12), Color("15131f"), 0.0005)
+	Kit.slab(parent, Vector3(0.16, 0.01, 0.3), Vector3.ZERO, Color("11151e"), 0.02)
+	Kit.slab(parent, Vector3(0.144, 0.002, 0.27), Vector3(0, 0.0055, 0), Color("33415c") if cracked else Color("2f7cf0"), 0.014, 0.0 if cracked else 0.5)
+	Kit.box(parent, Vector3(0.045, 0.002, 0.012), Vector3(0, 0.0068, -0.12), Color("11151e"), 0.0005)
 	var d := Detail.new()
 	d.box(Vector3(0.022, 0.0006, 0.0025), Vector3(0, 0.0052, -0.142), Color("4a4a5c"), 0.0, 0.0002)
 	d.cyl(0.0035, 0.0008, Vector3(0.014, 0.0079, -0.12), Color("2f4a7a"), Basis(), 8)
@@ -194,4 +194,4 @@ func _screen_model(parent: Node, cracked: bool) -> void:
 	else:
 		for i in 6:
 			Kit.box(parent, Vector3(0.028, 0.0015, 0.028), Vector3((i % 3 - 1) * 0.042, 0.007, 0.0 + (i / 3) * 0.045),
-				[Color("ff9a5c"), Color("fff0cf"), Color("7be09a")][i % 3], 0.0004)
+				[Color("ff9a5c"), Color("ffffff"), Color("7be09a")][i % 3], 0.0004)

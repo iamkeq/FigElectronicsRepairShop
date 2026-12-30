@@ -146,10 +146,70 @@ static func bevel_box(size: Vector3, bevel: float) -> ArrayMesh:
 	return mesh
 
 
+## Flat block with its four upright corners cut off, like a moulded case.
+static func slab(parent: Node, size: Vector3, pos: Vector3, color: Color, corner := 0.02, glow := 0.0, metal := 0.0) -> MeshInstance3D:
+	return add(parent, slab_mesh(size, corner), pos, mat(color, glow, metal))
+
+
+## The walls of an open case with the same cut corners.
+static func ring(parent: Node, size: Vector3, pos: Vector3, color: Color, corner := 0.02, wall := 0.018) -> MeshInstance3D:
+	return add(parent, slab_mesh(size, corner, wall), pos, mat(color))
+
+
+static func _outline(w: float, d: float, corner: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var c := corner * 0.3
+	for k in 4:
+		var sx: float = [1, -1, -1, 1][k]
+		var sz: float = [1, 1, -1, -1][k]
+		var turn: Array[Vector2] = [Vector2(w, d - corner), Vector2(w - c, d - c), Vector2(w - corner, d)]
+		if k % 2 == 1:
+			turn.reverse()
+		for v in turn:
+			out.append(Vector2(v.x * sx, v.y * sz))
+	return out
+
+
+static func slab_mesh(size: Vector3, corner: float, wall := 0.0) -> ArrayMesh:
+	var key := [size, corner, wall, "slab"]
+	if _boxes.has(key):
+		return _boxes[key]
+	var b := minf(0.004, size.y * 0.3)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var side := _outline(size.x / 2, size.z / 2, corner)
+	var top := _outline(size.x / 2 - b, size.z / 2 - b, corner - b * 0.5)
+	var inner := _outline(size.x / 2 - wall, size.z / 2 - wall, maxf(corner - wall * 0.5, 0.002))
+	var h := size.y / 2
+	var n := side.size()
+	for i in n:
+		var j := (i + 1) % n
+		_poly(st, _quad(side[i], side[j], -h + b, h - b))
+		for y in [-1, 1]:
+			_poly(st, [Vector3(side[i].x, y * (h - b), side[i].y), Vector3(side[j].x, y * (h - b), side[j].y), Vector3(top[j].x, y * h, top[j].y), Vector3(top[i].x, y * h, top[i].y)] as Array[Vector3])
+			if wall > 0.0:
+				_poly(st, [Vector3(top[i].x, y * h, top[i].y), Vector3(top[j].x, y * h, top[j].y), Vector3(inner[j].x, y * h, inner[j].y), Vector3(inner[i].x, y * h, inner[i].y)] as Array[Vector3], 0.92)
+		if wall > 0.0:
+			_poly(st, _quad(inner[i], inner[j], -h, h), 0.8, true)
+	if wall <= 0.0:
+		for y in [-h, h]:
+			var face: Array[Vector3] = []
+			for v in top:
+				face.append(Vector3(v.x, y, v.y))
+			_poly(st, face, 0.92)
+	var mesh := st.commit()
+	_boxes[key] = mesh
+	return mesh
+
+
+static func _quad(a: Vector2, b: Vector2, low: float, high: float) -> Array[Vector3]:
+	return [Vector3(a.x, low, a.y), Vector3(b.x, low, b.y), Vector3(b.x, high, b.y), Vector3(a.x, high, a.y)]
+
+
 ## Convex polygon on a shape centred on the origin, wound to face outwards.
-static func _poly(st: SurfaceTool, p: Array[Vector3], shade := 1.0) -> void:
+static func _poly(st: SurfaceTool, p: Array[Vector3], shade := 1.0, inward := false) -> void:
 	var n := (p[2] - p[0]).cross(p[1] - p[0]).normalized()
-	if n.dot(p[0] + p[1] + p[2]) < 0.0:
+	if (n.dot(p[0] + p[1] + p[2]) < 0.0) != inward:
 		p.reverse()
 		n = -n
 	for i in range(1, p.size() - 1):

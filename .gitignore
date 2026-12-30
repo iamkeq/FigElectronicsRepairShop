@@ -3,5 +3,4 @@
 /android/
 
 # Synty asset packs: licensed, must not be published in a public repository.
-# Fill it with tools/copy_synty.py.
 /assets/Synty/

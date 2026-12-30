@@ -15,14 +15,11 @@ var _bars: Array[Node3D] = []
 func setup(rng: RandomNumberGenerator) -> void:
 	view_distance = 0.76
 	cover_away = Vector3(-0.58, 0.0, 0.05)
-	var body := Color("a8593a")
-	Kit.box(self, Vector3(0.44, 0.02, 0.34), Vector3(0, 0.01, 0), body.darkened(0.3), 0.005)
-	for x in [-0.215, 0.215]:
-		Kit.box(self, Vector3(0.02, 0.09, 0.34), Vector3(x, 0.045, 0), body, 0.006)
-	for z in [-0.16, 0.16]:
-		Kit.box(self, Vector3(0.44, 0.09, 0.02), Vector3(0, 0.045, z), body, 0.006)
-	Kit.box(self, Vector3(0.4, 0.006, 0.3), Vector3(0, 0.024, 0), Color("3b5f8a"), 0.002)
-	Kit.box(self, Vector3(0.09, 0.05, 0.12), Vector3(0.14, 0.05, -0.06), Color("6b6880"), 0.01)
+	var body := Color("8794ac")
+	Kit.slab(self, Vector3(0.44, 0.02, 0.34), Vector3(0, 0.01, 0), body.darkened(0.3), 0.03)
+	Kit.ring(self, Vector3(0.44, 0.09, 0.34), Vector3(0, 0.045, 0), body, 0.03)
+	Kit.box(self, Vector3(0.4, 0.006, 0.3), Vector3(0, 0.024, 0), Color("1f63a8"), 0.002)
+	Kit.box(self, Vector3(0.09, 0.05, 0.12), Vector3(0.14, 0.05, -0.06), Color("76839a"), 0.01)
 	Kit.cyl(self, 0.03, 0.03, 0.02, Vector3(0.14, 0.083, -0.06), Color("d08a3a"), 12)
 	var bad: Array[int] = [rng.randi_range(0, 2), rng.randi_range(3, 5)]
 	for i in CAPS.size():
@@ -36,17 +33,17 @@ func setup(rng: RandomNumberGenerator) -> void:
 		knobs.append(k)
 		Kit.cyl(k, 0.024, 0.028, 0.026, Vector3.ZERO, Color("f0a94a"), 10)
 		Kit.box(k, Vector3(0.006, 0.004, 0.022), Vector3(0, 0.014, -0.01), Color("2a2233"), 0.001)
-		Kit.label(self, ["LEAN", "ROLL"][i], Vector3(-0.035 + i * 0.13, 0.029, 0.085), 0.02, Color("fff0cf"), true)
+		Kit.label(self, ["LEAN", "ROLL"][i], Vector3(-0.035 + i * 0.13, 0.029, 0.085), 0.02, Color("ffffff"), true)
 	# A little test screen beside the TV shows what the picture looks like.
-	Kit.box(bench_only, Vector3(0.2, 0.02, 0.17), Vector3(0.37, 0.01, -0.12), Color("e9d3a4"), 0.006)
-	Kit.box(bench_only, Vector3(0.175, 0.002, 0.145), Vector3(0.37, 0.021, -0.12), Color("14121c"), 0.001)
+	Kit.box(bench_only, Vector3(0.2, 0.02, 0.17), Vector3(0.37, 0.01, -0.12), Color("e4e9f0"), 0.006)
+	Kit.box(bench_only, Vector3(0.175, 0.002, 0.145), Vector3(0.37, 0.021, -0.12), Color("10141d"), 0.001)
 	for i in BARS.size():
 		var b := Kit.box(bench_only, Vector3(0.021, 0.002, 0.1), Vector3.ZERO, Color(BARS[i]), 0.0005, 0.5)
 		_bars.append(b)
 	_cap_model(add_tray("capacitor", Vector3(0.36, 0, 0.1)), false)
 	var lid := RepairPart.make(self, "cover", Vector3(0.44, 0.03, 0.34), Vector3(0, 0.1, 0))
-	Kit.box(lid, Vector3(0.445, 0.02, 0.345), Vector3.ZERO, body.lightened(0.08), 0.008)
-	Kit.box(lid, Vector3(0.17, 0.03, 0.13), Vector3(0, 0.02, 0), body.lightened(0.02), 0.015)
+	Kit.slab(lid, Vector3(0.445, 0.02, 0.345), Vector3.ZERO, body.lightened(0.08), 0.032)
+	Kit.slab(lid, Vector3(0.17, 0.03, 0.13), Vector3(0, 0.02, 0), body.lightened(0.16), 0.022)
 	for i in 5:
 		Kit.box(lid, Vector3(0.12, 0.003, 0.01), Vector3(0, 0.011, 0.085 + i * 0.014), body.darkened(0.45), 0.0005)
 	set_cover(lid)
@@ -59,8 +56,8 @@ func setup(rng: RandomNumberGenerator) -> void:
 
 ## Looks only: nothing here can be clicked.
 func _dress() -> void:
-	var body := Color("a8593a")
-	Detail.board(self, Rect2(-0.197, -0.147, 0.394, 0.294), 0.0272, Color("3b5f8a"), 9, [], false)
+	var body := Color("8794ac")
+	Detail.board(self, Rect2(-0.197, -0.147, 0.394, 0.294), 0.0272, Color("1f63a8"), 9, [], false)
 	var d := Detail.new()
 	d.case_inside(0.405, 0.3, 0.027, 0.082, body)
 	d.feet(0.44, 0.34)
@@ -83,7 +80,7 @@ func _dress() -> void:
 			ring.box(Vector3(0.004, 0.022, 0.004), Vector3(sin(a) * 0.0255, 0.0, cos(a) * 0.0255), Color("c9822a"), a, 0.0008)
 		ring.build(k)
 	var bench := Detail.new()
-	bench.box(Vector3(0.186, 0.004, 0.156), Vector3(0.37, 0.019, -0.12), Color("8a6a4a"), 0.0, 0.001)
+	bench.box(Vector3(0.186, 0.004, 0.156), Vector3(0.37, 0.019, -0.12), Color("8d97a6"), 0.0, 0.001)
 	for i in 2:
 		bench.cyl(0.005, 0.004, Vector3(0.44 + i * 0.013, 0.021, -0.04), [Color("d9493f"), Color("4cc26a")][i], Basis(), 8, 0.6)
 	bench.build(bench_only)
@@ -91,7 +88,7 @@ func _dress() -> void:
 	top.seam(Vector2(0.445, 0.345), 0.0101, body.darkened(0.2))
 	top.vents(6, Vector3(0.05, 0.0012, 0.005), Vector3(0, 0, 0.012), Vector3(-0.15, 0.0102, -0.03), body.darkened(0.45))
 	top.vents(6, Vector3(0.05, 0.0012, 0.005), Vector3(0, 0, 0.012), Vector3(0.15, 0.0102, -0.03), body.darkened(0.45))
-	top.box(Vector3(0.09, 0.0015, 0.045), Vector3(0, 0.0355, 0), Color("fff0cf"), 0.0, 0.0005)
+	top.box(Vector3(0.09, 0.0015, 0.045), Vector3(0, 0.0355, 0), Color("ffffff"), 0.0, 0.0005)
 	top.box(Vector3(0.09, 0.0018, 0.012), Vector3(0, 0.0356, -0.0165), Color("d9493f"), 0.0, 0.0004)
 	for i in 3:
 		top.box(Vector3(0.07 - i * 0.014, 0.0018, 0.002), Vector3(-i * 0.007, 0.0356, -0.003 + i * 0.007), Color("6b5a52"), 0.0, 0.0002)

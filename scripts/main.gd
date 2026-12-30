@@ -21,7 +21,7 @@ signal reload_wanted
 ## Set by the automated play-through so it never grabs the real mouse.
 static var hands_off := false
 
-var room: ShopRoom = SyntyRoom.new() if Art.ready() else ShopRoom.new()
+var room: ShopRoom = ModernRoom.new()
 var player := Player.new()
 var bench := RepairBench.new()
 var hud := Hud.new()
@@ -326,7 +326,7 @@ func _make_device(info: Dictionary) -> RepairDevice:
 			return s
 		"phone":
 			var p := PhoneDevice.new()
-			p.setup(Color("e87fa8") if info.get("sticker", false) else Color("4fb3a5"), true, info.get("sticker", false))
+			p.setup(Color("ff7fa3") if info.get("sticker", false) else Color("2fb8a6"), true, info.get("sticker", false))
 			return p
 		"pc", "pc_basic", "pc_gaming", "pc_up_gpu", "pc_up_ram", "pc_up_ssd":
 			var d := PcDevice.new()
@@ -347,11 +347,11 @@ func _make_device(info: Dictionary) -> RepairDevice:
 			return l
 		"handheld":
 			var h := HandheldDevice.new()
-			h.setup([Color("e2574c"), Color("4fb3a5"), Color("8f62b5")][rng.randi_range(0, 2)])
+			h.setup([Color("f2554a"), Color("ffc22b"), Color("8a63e8")][rng.randi_range(0, 2)])
 			return h
 		"phone_battery":
 			var pb := PhoneBatteryDevice.new()
-			pb.setup(Color("4fb3a5"))
+			pb.setup(Color("2fb8a6"))
 			return pb
 		"phone_swap":
 			var ps := PhoneSwapDevice.new()

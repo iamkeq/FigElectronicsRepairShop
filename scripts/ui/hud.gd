@@ -10,10 +10,10 @@ signal next_day_pressed
 signal continue_pressed
 signal ordered(id: String)
 
-const GOLD := Color("e8b25a")
-const CREAM := Color("fff0cf")
-const PANEL := Color("12302a")
-const RIBBON := Color("241c48")
+const GOLD := Color("ffc22b")
+const CREAM := Color("ffffff")
+const PANEL := Color("14223c")
+const RIBBON := Color("1f63d8")
 
 var _theme := Theme.new()
 var _heading := SystemFont.new()
@@ -42,7 +42,7 @@ func _ready() -> void:
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_root)
 	var top := _box(Control.PRESET_TOP_RIGHT, true)
-	_cash = _label(top, "", 36, Color("f6dc9a"), true)
+	_cash = _label(top, "", 36, Color("ffffff"), true)
 	_cash.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var when := _box(Control.PRESET_TOP_LEFT, true)
 	_day = _label(when, "", 14, GOLD, true)
@@ -78,7 +78,7 @@ func _ready() -> void:
 			var star := PackedVector2Array()
 			for i in 8:
 				star.append(Vector2(x, _ribbon.size.y / 2) + Vector2.UP.rotated(i * PI / 4) * (9.0 if i % 2 == 0 else 3.2))
-			_ribbon.draw_colored_polygon(star, Color("ffe3a0")))
+			_ribbon.draw_colored_polygon(star, Color("ffc22b")))
 	_ribbon.visible = false
 	_toast_box = _box(Control.PRESET_CENTER_TOP).get_parent()
 	_toast = _label(_toast_box.get_child(0), "", 19, CREAM)
@@ -425,14 +425,14 @@ func _style(bg: Color, border: Color, pad: int) -> StyleBoxFlat:
 
 
 func _make_theme() -> void:
-	_heading.font_names = PackedStringArray(["Georgia", "DejaVu Serif", "serif"])
-	_heading.font_weight = 700
+	_heading.font_names = PackedStringArray(["Segoe UI", "Open Sans", "sans-serif"])
+	_heading.font_weight = 800
 	_theme.default_font_size = 18
-	_theme.set_stylebox("panel", "PanelContainer", _style(Color(PANEL, 0.95), Color("4f8f78"), 12))
-	_theme.set_stylebox("normal", "Button", _style(Color("e6b765"), Color("f8dc9c"), 7))
-	_theme.set_stylebox("hover", "Button", _style(Color("f6cf83"), Color("fff0cf"), 7))
-	_theme.set_stylebox("pressed", "Button", _style(Color("c99548"), Color("f8dc9c"), 7))
-	_theme.set_stylebox("disabled", "Button", _style(Color("1f463d"), Color("356a5a"), 7))
-	_theme.set_color("font_disabled_color", "Button", Color("8fb5a4"))
+	_theme.set_stylebox("panel", "PanelContainer", _style(Color(PANEL, 0.95), Color("3f7cf0"), 12))
+	_theme.set_stylebox("normal", "Button", _style(Color("ffc22b"), Color("ffdd7a"), 7))
+	_theme.set_stylebox("hover", "Button", _style(Color("ffd45f"), Color("ffffff"), 7))
+	_theme.set_stylebox("pressed", "Button", _style(Color("e0a51c"), Color("ffdd7a"), 7))
+	_theme.set_stylebox("disabled", "Button", _style(Color("26375a"), Color("3a5180"), 7))
+	_theme.set_color("font_disabled_color", "Button", Color("93a5c9"))
 	for c in ["font_color", "font_hover_color", "font_pressed_color"]:
-		_theme.set_color(c, "Button", Color("33200f"))
+		_theme.set_color(c, "Button", Color("14223c"))

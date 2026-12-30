@@ -162,20 +162,20 @@ func add_tray(item: String, pos: Vector3) -> RepairPart:
 	var t := RepairPart.make(bench_only, "tray", Vector3(0.17, 0.05, 0.17), pos + Vector3(0, 0.025, 0))
 	t.data.item = item
 	var d := Detail.new()
-	var rim := Color("8a5a48")
-	d.box(Vector3(0.17, 0.012, 0.17), Vector3(0, -0.018, 0), Color("234a42"), 0.0, 0.004)
+	var rim := Color("1f63d8")
+	d.box(Vector3(0.17, 0.012, 0.17), Vector3(0, -0.018, 0), Color("24324f"), 0.0, 0.004)
 	for i in 5:
-		d.box(Vector3(0.146, 0.001, 0.0025), Vector3(0, -0.012, -0.056 + i * 0.028), Color("2d5a50"), 0.0, 0.0003)
+		d.box(Vector3(0.146, 0.001, 0.0025), Vector3(0, -0.012, -0.056 + i * 0.028), Color("3b4d78"), 0.0, 0.0003)
 	for z in [-0.08, 0.08]:
 		d.box(Vector3(0.17, 0.03, 0.01), Vector3(0, -0.008, z), rim, 0.0, 0.003)
 	for x in [-0.08, 0.08]:
 		d.box(Vector3(0.01, 0.03, 0.17), Vector3(x, -0.008, 0), rim, 0.0, 0.003)
-	d.box(Vector3(0.18, 0.012, 0.024), Vector3(0, 0.002, 0.084), Color("1d2230"), 0.0, 0.003)
+	d.box(Vector3(0.18, 0.012, 0.024), Vector3(0, 0.002, 0.084), Color("16243f"), 0.0, 0.003)
 	d.box(Vector3(0.18, 0.003, 0.003), Vector3(0, -0.005, 0.0965), Color("f2b33a"), 0.0, 0.001)
 	d.build(t)
-	tray_labels[item] = Kit.label(bench_only, "", pos + Vector3(0, 0.034, 0.083), 0.0175, Color("fff0cf"), true)
+	tray_labels[item] = Kit.label(bench_only, "", pos + Vector3(0, 0.034, 0.083), 0.0175, Color("ffffff"), true)
 	tray_labels[item].outline_size = 14
-	tray_labels[item].outline_modulate = Color("1d2230")
+	tray_labels[item].outline_modulate = Color("16243f")
 	if not Shop.changed.is_connected(_show_tray_counts):
 		Shop.changed.connect(_show_tray_counts)
 	_show_tray_counts()

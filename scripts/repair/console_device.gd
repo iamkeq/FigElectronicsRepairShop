@@ -20,15 +20,12 @@ var _ends: Array[Node3D] = []
 func setup(rng: RandomNumberGenerator) -> void:
 	view_distance = 0.7
 	cover_away = Vector3(-0.54, 0.0, -0.02)
-	var body := Color("3a3a5c")
-	Kit.box(self, Vector3(0.42, 0.02, 0.32), Vector3(0, 0.01, 0), body.darkened(0.3), 0.005)
-	for x in [-0.205, 0.205]:
-		Kit.box(self, Vector3(0.02, 0.07, 0.32), Vector3(x, 0.035, 0), body, 0.006)
-	for z in [-0.15, 0.15]:
-		Kit.box(self, Vector3(0.42, 0.07, 0.02), Vector3(0, 0.035, z), body, 0.006)
-	Kit.box(self, Vector3(0.26, 0.008, 0.006), Vector3(-0.04, 0.045, 0.161), Color("14121c"), 0.001)
+	var body := Color("2f6fe0")
+	Kit.slab(self, Vector3(0.42, 0.02, 0.32), Vector3(0, 0.01, 0), body.darkened(0.3), 0.03)
+	Kit.ring(self, Vector3(0.42, 0.07, 0.32), Vector3(0, 0.035, 0), body, 0.03)
+	Kit.box(self, Vector3(0.26, 0.008, 0.006), Vector3(-0.04, 0.045, 0.161), Color("10141d"), 0.001)
 	Kit.cyl(self, 0.012, 0.012, 0.008, Vector3(0.15, 0.042, 0.161), Color("7ff0c0"), 10, 0.8).rotation.x = PI / 2
-	Kit.box(self, Vector3(0.38, 0.005, 0.28), Vector3(0, 0.0225, 0), Color("2d6b57"), 0.001)
+	Kit.box(self, Vector3(0.38, 0.005, 0.28), Vector3(0, 0.0225, 0), Color("1f9068"), 0.001)
 	order = [0, 1, 2]
 	for i in range(2, 0, -1):
 		var j := rng.randi_range(0, i)
@@ -61,10 +58,10 @@ func setup(rng: RandomNumberGenerator) -> void:
 	Kit.box(jam, Vector3(0.05, 0.003, 0.03), Vector3(0.004, 0.01, 0), Color("c9443c"), 0.001)
 	var tray := add_tray("hdmi", Vector3(0.38, 0, 0.09))
 	Kit.box(tray, Vector3(0.05, 0.016, 0.03), Vector3.ZERO, Color("d9dbe6"), 0.003)
-	Kit.box(tray, Vector3(0.036, 0.006, 0.004), Vector3(0, 0, 0.015), Color("1c1a2b"), 0.001)
+	Kit.box(tray, Vector3(0.036, 0.006, 0.004), Vector3(0, 0, 0.015), Color("171c28"), 0.001)
 	var lid := RepairPart.make(self, "cover", Vector3(0.42, 0.03, 0.32), Vector3(0, 0.08, 0))
-	Kit.box(lid, Vector3(0.425, 0.022, 0.325), Vector3.ZERO, body.lightened(0.1), 0.009)
-	Kit.box(lid, Vector3(0.1, 0.003, 0.32), Vector3(-0.1, 0.0112, 0), Color("ff9ad5"), 0.0005, 0.3)
+	Kit.slab(lid, Vector3(0.425, 0.022, 0.325), Vector3.ZERO, body.lightened(0.1), 0.032)
+	Kit.box(lid, Vector3(0.1, 0.003, 0.32), Vector3(-0.1, 0.0112, 0), Color("ffc22b"), 0.0005, 0.3)
 	set_cover(lid)
 	for p in [Vector3(-0.18, 0.094, -0.13), Vector3(0.18, 0.094, -0.13), Vector3(0.18, 0.094, 0.13)]:
 		add_screw(p)
@@ -73,9 +70,9 @@ func setup(rng: RandomNumberGenerator) -> void:
 
 ## Looks only: nothing here can be clicked.
 func _dress() -> void:
-	var body := Color("3a3a5c")
+	var body := Color("2f6fe0")
 	var keep: Array[Rect2] = [Rect2(-0.19, Z - 0.075, 0.38, 0.15)]
-	Detail.board(self, Rect2(-0.187, -0.137, 0.374, 0.274), 0.025, Color("2d6b57"), 11, keep)
+	Detail.board(self, Rect2(-0.183, -0.133, 0.366, 0.266), 0.025, Color("1f9068"), 11, keep)
 	var d := Detail.new()
 	d.case_inside(0.385, 0.28, 0.025, 0.062, body)
 	d.feet(0.42, 0.32)
@@ -86,16 +83,16 @@ func _dress() -> void:
 	d.box(Vector3(0.28, 0.02, 0.004), Vector3(-0.04, 0.045, 0.1595), body.lightened(0.14), 0.0, 0.0015)
 	d.cyl(0.016, 0.006, Vector3(0.15, 0.042, 0.16), Detail.STEEL, Detail.FRONT, 14, 0.0, 0.4)
 	for x in [-0.15, -0.12]:
-		d.box(Vector3(0.018, 0.008, 0.004), Vector3(x, 0.024, 0.1605), Color("14121c"), 0.0, 0.001)
+		d.box(Vector3(0.018, 0.008, 0.004), Vector3(x, 0.024, 0.1605), Color("10141d"), 0.0, 0.001)
 	d.build(self)
 	var top := Detail.new()
 	top.seam(Vector2(0.425, 0.325), 0.0111, body.darkened(0.3))
 	top.vents(9, Vector3(0.12, 0.0012, 0.005), Vector3(0, 0, 0.012), Vector3(0.09, 0.0112, -0.045), body.darkened(0.45))
 	for x in [-0.153, -0.047]:
-		top.box(Vector3(0.004, 0.0032, 0.32), Vector3(x, 0.0112, 0), Color("fff0cf"), 0.0, 0.0006)
-	top.cyl(0.026, 0.004, Vector3(-0.1, 0.0125, 0.02), Color("2a2a45"), Basis(), 20)
+		top.box(Vector3(0.004, 0.0032, 0.32), Vector3(x, 0.0112, 0), Color("ffffff"), 0.0, 0.0006)
+	top.cyl(0.026, 0.004, Vector3(-0.1, 0.0125, 0.02), Color("1c2231"), Basis(), 20)
 	top.build(cover)
-	Kit.label(cover, "F", Vector3(-0.1, 0.0148, 0.02), 0.036, Color("ff9ad5"), true)
+	Kit.label(cover, "F", Vector3(-0.1, 0.0148, 0.02), 0.036, Color("ffc22b"), true)
 
 
 func hint() -> String:
@@ -211,4 +208,4 @@ func _port_model(burnt: bool) -> void:
 	var n := Node3D.new()
 	port.add_child(n)
 	Kit.box(n, Vector3(0.07, 0.022, 0.036), Vector3.ZERO, Color("2a2024") if burnt else Color("d9dbe6"), 0.004)
-	Kit.box(n, Vector3(0.05, 0.004, 0.02), Vector3(0, 0.011, 0), Color("ff7a3c") if burnt else Color("1c1a2b"), 0.001, 0.5 if burnt else 0.0)
+	Kit.box(n, Vector3(0.05, 0.004, 0.02), Vector3(0, 0.011, 0), Color("ff7a3c") if burnt else Color("171c28"), 0.001, 0.5 if burnt else 0.0)

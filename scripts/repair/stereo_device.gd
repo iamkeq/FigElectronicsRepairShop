@@ -18,19 +18,19 @@ var _cables: Array[MeshInstance3D] = []
 func setup(rng: RandomNumberGenerator) -> void:
 	view_distance = 0.74
 	cover_away = Vector3(-0.56, 0.0, -0.12)
-	var wood := Color("a8593a")
+	var wood := Color("d8483f")
 	Kit.box(self, Vector3(0.52, 0.02, 0.36), Vector3(0, 0.01, 0), wood.darkened(0.3), 0.005)
 	for x in [-0.25, 0.25]:
 		Kit.box(self, Vector3(0.025, 0.12, 0.36), Vector3(x, 0.06, 0), wood, 0.008)
 	Kit.box(self, Vector3(0.5, 0.12, 0.02), Vector3(0, 0.06, -0.17), wood, 0.006)
-	Kit.box(self, Vector3(0.5, 0.12, 0.025), Vector3(0, 0.06, 0.17), Color("e9d3a4"), 0.006)
+	Kit.box(self, Vector3(0.5, 0.12, 0.025), Vector3(0, 0.06, 0.17), Color("e4e9f0"), 0.006)
 	for x in [-0.17, 0.17]:
 		Kit.cyl(self, 0.045, 0.045, 0.012, Vector3(x, 0.06, 0.186), Color("3a3047"), 12).rotation.x = PI / 2
 		Kit.cyl(self, 0.02, 0.026, 0.012, Vector3(x, 0.06, 0.194), Color("f0a94a"), 10).rotation.x = PI / 2
 	Kit.box(self, Vector3(0.13, 0.035, 0.01), Vector3(0, 0.08, 0.184), Color("59d6c4"), 0.003, 0.7)
 	for x in [-0.045, 0.0, 0.045]:
 		Kit.cyl(self, 0.013, 0.013, 0.014, Vector3(x, 0.036, 0.188), Color("5b4a68"), 8).rotation.x = PI / 2
-	Kit.box(self, Vector3(0.45, 0.006, 0.31), Vector3(0, 0.024, 0), Color("2d6b57"), 0.002)
+	Kit.box(self, Vector3(0.45, 0.006, 0.31), Vector3(0, 0.024, 0), Color("1f9068"), 0.002)
 	for p in [Vector3(-0.1, 0.033, -0.13), Vector3(-0.14, 0.033, -0.132), Vector3(-0.18, 0.033, -0.13)]:
 		Kit.cyl(self, 0.012, 0.012, 0.022, p, Color("57b6d8"), 8)
 	for i in COLOURS.size():
@@ -53,7 +53,7 @@ func setup(rng: RandomNumberGenerator) -> void:
 		var sock_col := Color(COLOURS[order[i]][1])
 		var s := RepairPart.make(self, "socket", Vector3(0.07, 0.03, 0.038), _right(i) + Vector3(0.05, 0, 0), i)
 		Kit.box(s, Vector3(0.055, 0.026, 0.032), Vector3(0.005, -0.005, 0), sock_col, 0.006)
-		Kit.box(s, Vector3(0.012, 0.014, 0.018), Vector3(-0.025, -0.003, 0), Color("1c1a2b"), 0.002)
+		Kit.box(s, Vector3(0.012, 0.014, 0.018), Vector3(-0.025, -0.003, 0), Color("171c28"), 0.002)
 		Kit.label(s, COLOURS[order[i]][0], Vector3(0.005, 0.009, 0), 0.024, Color("221a2c"), true)
 		var m := MeshInstance3D.new()
 		var wire := StandardMaterial3D.new()
@@ -71,7 +71,7 @@ func setup(rng: RandomNumberGenerator) -> void:
 	fuse = RepairPart.make(self, "fuse", Vector3(0.09, 0.04, 0.04), Vector3(0.02, 0.042, -0.132))
 	_build_fuse(true)
 	var lid := RepairPart.make(self, "cover", Vector3(0.52, 0.03, 0.36), Vector3(0, 0.13, 0))
-	Kit.box(lid, Vector3(0.525, 0.024, 0.365), Vector3.ZERO, wood.lightened(0.08), 0.008)
+	Kit.slab(lid, Vector3(0.525, 0.024, 0.365), Vector3.ZERO, wood.lightened(0.08), 0.014)
 	for i in 5:
 		Kit.box(lid, Vector3(0.2, 0.004, 0.012), Vector3(0, 0.0125, -0.06 + i * 0.03), wood.darkened(0.45), 0.001)
 	set_cover(lid)
@@ -84,16 +84,16 @@ func setup(rng: RandomNumberGenerator) -> void:
 
 ## Looks only: nothing here can be clicked.
 func _dress() -> void:
-	var wood := Color("a8593a")
+	var wood := Color("d8483f")
 	var keep: Array[Rect2] = [Rect2(-0.17, -0.112, 0.34, 0.235)]
-	Detail.board(self, Rect2(-0.22, -0.15, 0.44, 0.3), 0.027, Color("2d6b57"), 7, keep)
+	Detail.board(self, Rect2(-0.22, -0.15, 0.44, 0.3), 0.027, Color("1f9068"), 7, keep)
 	var d := Detail.new()
 	d.case_inside(0.475, 0.32, 0.027, 0.112, wood)
 	d.feet(0.52, 0.36)
-	d.box(Vector3(0.495, 0.006, 0.004), Vector3(0, 0.112, 0.1835), Color("c89a4a"), 0.0, 0.001, 0.0, 0.4)
-	d.box(Vector3(0.495, 0.006, 0.004), Vector3(0, 0.01, 0.1835), Color("c89a4a"), 0.0, 0.001, 0.0, 0.4)
+	d.box(Vector3(0.495, 0.006, 0.004), Vector3(0, 0.112, 0.1835), Color("c9d1dc"), 0.0, 0.001, 0.0, 0.4)
+	d.box(Vector3(0.495, 0.006, 0.004), Vector3(0, 0.01, 0.1835), Color("c9d1dc"), 0.0, 0.001, 0.0, 0.4)
 	for x in [-0.17, 0.17]:
-		d.cyl(0.05, 0.006, Vector3(x, 0.06, 0.1845), Color("c89a4a"), Detail.FRONT, 18, 0.0, 0.4)
+		d.cyl(0.05, 0.006, Vector3(x, 0.06, 0.1845), Color("c9d1dc"), Detail.FRONT, 18, 0.0, 0.4)
 		for i in 8:
 			var a := TAU * i / 8
 			d.cyl(0.0022, 0.004, Vector3(x + sin(a) * 0.036, 0.06 + cos(a) * 0.036, 0.192), Color("6a5a78"), Detail.FRONT, 6)
@@ -102,14 +102,11 @@ func _dress() -> void:
 		d.box(Vector3(0.0014, 0.012 if i % 5 == 0 else 0.007, 0.001), Vector3(-0.05 + i * 0.01, 0.087, 0.1895), Color("1c4a48"), 0.0, 0.0002)
 	d.box(Vector3(0.002, 0.03, 0.0015), Vector3(0.018, 0.08, 0.19), Color("d9493f"), 0.0, 0.0002, 0.6)
 	for x in [-0.045, 0.0, 0.045]:
-		d.box(Vector3(0.002, 0.009, 0.002), Vector3(x, 0.041, 0.1955), Color("fff0cf"), 0.0, 0.0003)
+		d.box(Vector3(0.002, 0.009, 0.002), Vector3(x, 0.041, 0.1955), Color("ffffff"), 0.0, 0.0003)
 	d.build(self)
 	var top := Detail.new()
 	top.seam(Vector2(0.525, 0.365), 0.0121, wood.darkened(0.25))
-	for x in [-0.17, 0.17]:
-		for i in 4:
-			top.box(Vector3(0.06 + 0.03 * (i % 2), 0.0006, 0.0014), Vector3(x + 0.01 * (i % 3), 0.0121, -0.09 + i * 0.055), wood.darkened(0.12), 0.03, 0.0002)
-	top.box(Vector3(0.07, 0.002, 0.022), Vector3(0, 0.0125, 0.125), Color("c89a4a"), 0.0, 0.0006, 0.0, 0.4)
+	top.box(Vector3(0.07, 0.002, 0.022), Vector3(0, 0.0125, 0.125), Color("c9d1dc"), 0.0, 0.0006, 0.0, 0.4)
 	top.build(cover)
 	Kit.label(cover, "HI-FI", Vector3(0, 0.0141, 0.125), 0.018, Color("4a2a1c"), true)
 

@@ -1,0 +1,262 @@
+class_name ModernRoom extends ShopRoom
+## A bright, low-poly electronics store. The models come from Blender: tools/blender/store.py builds
+## store.glb (the room itself) and props.glb (goods and upgrades). This script places what moves or changes.
+
+const BLUE := Color("1f63d8")
+const NAVY := Color("16243f")
+const YELLOW := Color("ffc22b")
+
+static var _props := {}
+
+var _store: Node3D = preload("res://assets/store/store.glb").instantiate()
+var _door: Node3D
+var _white_bench: Node3D
+var _sun := DirectionalLight3D.new()
+var _daylight := DirectionalLight3D.new()
+var _air := Environment.new()
+
+
+## A copy of one model from props.glb, facing +z.
+static func prop(id: String) -> MeshInstance3D:
+	if _props.is_empty():
+		var all: Node3D = load("res://assets/store/props.glb").instantiate()
+		for m: MeshInstance3D in all.find_children("*", "MeshInstance3D", true, false):
+			_props[String(m.name)] = m.mesh
+		all.free()
+	var mi := MeshInstance3D.new()
+	mi.mesh = _props[id]
+	return mi
+
+
+static func put(parent: Node, id: String, at: Vector3, turn := 0.0, size := 1.0) -> MeshInstance3D:
+	var mi := prop(id)
+	mi.position = at
+	mi.rotation.y = deg_to_rad(turn)
+	mi.scale = Vector3.ONE * size
+	parent.add_child(mi)
+	return mi
+
+
+func _shell() -> void:
+	add_child(_store)
+	Kit.solid(self, Vector3(9, 0.2, 8), Vector3(0, -0.1, 0.2))
+	Kit.solid(self, Vector3(8.2, 3.0, 0.2), Vector3(0, 1.5, -3.4))
+	for x in [-4.05, 4.05]:
+		Kit.solid(self, Vector3(0.2, 3.0, 7.2), Vector3(x, 1.5, 0.2))
+	var street: MeshInstance3D = _store.get_node("street")
+	street.layers = 2
+	street.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _front() -> void:
+	Kit.solid(self, Vector3(8.2, 3.0, 0.2), Vector3(0, 1.5, 3.75))
+	_door = _store.get_node("door")
+	_door.position = Vector3(-3.01, 0, 3.7)
+	door_sign_node.position = Vector3(0.49, 1.5, -0.03)
+	door_sign_node.rotation.y = PI
+	_door.add_child(door_sign_node)
+	Kit.box(door_sign_node, Vector3(0.44, 0.2, 0.014), Vector3.ZERO, BLUE, 0.004)
+	Kit.box(door_sign_node, Vector3(0.41, 0.17, 0.016), Vector3.ZERO, Color.WHITE, 0.003)
+	door_sign = Kit.label(door_sign_node, "OPEN", Vector3(0, 0, 0.0095), 0.11, BLUE)
+	_white_bench = put(self, "white_bench", Vector3(1.4, 0, 3.3), 180)
+
+
+func _counter() -> void:
+	Kit.solid(self, Vector3(4.75, 1.2, 0.7), Vector3(-1.65, 0.6, -0.35))
+	# Till with the day's money on it.
+	var till: Node3D = _store.get_node("till")
+	till.position = Vector3(-1.52, 0.94, -0.36)
+	var face := Node3D.new()
+	face.position.y = 0.27
+	face.rotation = Vector3(-deg_to_rad(15), PI, 0)
+	till.add_child(face)
+	Kit.label(face, "IN THE TILL", Vector3(0, 0.085, 0.006), 0.036, Color.WHITE)
+	var total := Kit.label(face, "", Vector3(0, 0.005, 0.006), 0.1, Color.WHITE)
+	var show_total := func() -> void: total.text = "$%d" % Shop.cash
+	Shop.changed.connect(show_total)
+	tree_exiting.connect(func() -> void: Shop.changed.disconnect(show_total))
+	show_total.call()
+	# Stock computer, facing the player.
+	computer.position = Vector3(0.33, 0.94, -0.3)
+	computer.rotation.y = PI
+	add_child(computer)
+	_store.get_node("computer").reparent(computer, false)
+	var s := Node3D.new()
+	s.position = Vector3(0, 0.3, -0.003)
+	computer.add_child(s)
+	Kit.box(s, Vector3(0.455, 0.295, 0.003), Vector3.ZERO, Color("eaf1fb"), 0.001, 0.5)
+	Kit.box(s, Vector3(0.455, 0.05, 0.004), Vector3(0, 0.1225, 0.001), BLUE, 0.001, 0.6)
+	Kit.label(s, "STOCK & PRICES", Vector3(0, 0.1225, 0.004), 0.032, Color.WHITE)
+	for i in 8:
+		var at := Vector3(-0.165 + (i % 4) * 0.11, 0.035 - (i / 4) * 0.115, 0.002)
+		Kit.box(s, Vector3(0.096, 0.1, 0.003), at, Color.WHITE, 0.002, 0.7)
+		Kit.box(s, Vector3(0.056, 0.044, 0.003), at + Vector3(0, 0.014, 0.001), [BLUE, YELLOW, Color("ff5a4d"), Color("5ad08a"), Color("a07aff"), Color("35a7ff"), YELLOW, BLUE][i], 0.003, 0.5)
+		Kit.box(s, Vector3(0.06, 0.009, 0.003), at + Vector3(0, -0.03, 0.001), Color("8f9bab"), 0.001)
+
+
+func _workbench() -> void:
+	Kit.solid(self, Vector3(3.4, 1.2, 0.8), Vector3(-0.2, 0.6, -2.85))
+
+
+func _shelf() -> void:
+	_rack(Vector3(3.72, 0, 1.2), 2.0, {"headphones": 1.56, "battery": 1.12, "cable": 0.68})
+	_rack(Vector3(3.72, 0, -0.95), 1.7, {"speakers": 1.76, "gamepad": 1.4, "keyboard": 1.04, "mouse": 0.65})
+
+
+func _rack(at: Vector3, width: float, rows: Dictionary) -> void:
+	Kit.solid(self, Vector3(0.6, 2.2, width + 0.1), at + Vector3(0.03, 1.1, 0))
+	for id in rows:
+		_price_tag(id, at + Vector3(-0.27, rows[id] - 0.035, 0), at + Vector3(-0.04, rows[id], -width / 2 + 0.24), (width - 0.48) / 4.0)
+
+
+func _price_tag(id: String, tag_at: Vector3, stock_at: Vector3, gap: float) -> void:
+	super(id, tag_at, stock_at, gap)
+	var tag: Node3D = stock_spots[id].tag.get_parent()
+	tag.scale = Vector3(0.78, 0.78, 1.0)
+	tag.get_child(0).material_override = Kit.mat(Color.WHITE, 0.15)
+	tag.get_child(1).material_override = Kit.mat(BLUE, 0.1)
+
+
+func _product(id: String, n: Node3D, at: Vector3) -> void:
+	var k := absi(roundi((at.x + at.z) * 100.0))
+	match id:
+		"battery": put(n, "battery_pack", at, -90)
+		"cable": put(n, "cable_pack", at, -90)
+		"headphones": put(n, "headphones_box" if k % 2 == 0 else "headphones", at, -90)
+		"mouse": put(n, "mouse_box_%d" % (k % 3), at, -90)
+		"keyboard": put(n, "keyboard_box_%d" % (k % 3), at, -90, 0.72)
+		"gamepad": put(n, "pad_box_%d" % (k % 3), at, -90)
+		"speakers": put(n, "speaker_a" if k % 2 == 0 else "speaker_b", at, -90)
+		"monitor": put(n, "monitor_%d" % (k % 3), at, -90)
+		_: super(id, n, at)
+
+
+func show_upgrade(id: String) -> void:
+	match id:
+		"monitors":
+			put(self, "monitor_stand", Vector3(3.7, 0, 2.93), -90)
+			Kit.solid(self, Vector3(0.6, 1.2, 1.2), Vector3(3.7, 0.6, 2.93))
+			_price_tag("monitor", Vector3(3.435, 0.8, 2.93), Vector3(3.68, 0.915, 2.6), 0.33)
+			show_stock()
+		"seats":
+			_white_bench.visible = false
+			for x in [0.5, 2.3]:
+				put(self, "sofa", Vector3(x, 0, 3.24))
+		"pc_builds":
+			put(self, "pc_sign", Vector3(-3.95, 2.28, -2.2), 90)
+			put(self, "pc", Vector3(-3.62, 0.94, -0.36), 60, 0.9)
+		"helper":
+			put(self, "desk", SAM_DESK, 90)
+			Kit.solid(self, Vector3(0.7, 1.2, 1.2), SAM_DESK + Vector3(0, 0.6, 0))
+			put(self, "desk_chair", SAM_DESK + Vector3(0.62, 0, -0.75), 200)
+		"screen_press":
+			put(self, "press", PRESS, -90)
+			Kit.solid(self, Vector3(0.62, 1.7, 0.74), PRESS + Vector3(0, 0.85, 0))
+		_: super(id)
+
+
+func _cabinet(at: Vector3, _colour: Color, _trim: Color, _title: String) -> void:
+	var first := at == CABINETS[0]
+	var c := put(self, "arcade_0" if first else "arcade_1", at + Vector3(0.1, 0, 0), 90)
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.62, 0.5)
+	var screen := MeshInstance3D.new()
+	screen.mesh = quad
+	var look := ShaderMaterial.new()
+	look.shader = preload("res://scripts/world/arcade_screen.gdshader")
+	look.set_shader_parameter("game", 0 if first else 1)
+	look.set_shader_parameter("tint", Color("7ff0e0") if first else YELLOW)
+	screen.material_override = look
+	screen.position = Vector3(0, 1.285, 0.092)
+	screen.rotation.x = -0.223
+	screen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	c.add_child(screen)
+	screens.append(screen)
+	Kit.solid(self, Vector3(0.85, 1.9, 0.82), at + Vector3(0.1, 0.95, 0))
+
+
+func _decor() -> void:
+	Kit.solid(self, Vector3(1.75, 1.2, 0.6), Vector3(2.72, 0.6, -3.0))
+
+
+func _clutter() -> void:
+	var dial := Node3D.new()
+	dial.position = Vector3(-2.75, 2.32, -3.238)
+	add_child(dial)
+	for h in [[0.12, 0.02, "hour"], [0.17, 0.012, "minute"]]:
+		var hand := Node3D.new()
+		dial.add_child(hand)
+		Kit.box(hand, Vector3(h[1], h[0], 0.006), Vector3(0, h[0] / 2 - 0.02, 0.004), NAVY, 0.002)
+		clock_hands[h[2]] = hand
+	Kit.cyl(dial, 0.014, 0.014, 0.02, Vector3(0, 0, 0.005), Color("ff5a4d"), 10).rotation.x = PI / 2
+
+
+## The door opens for anyone walking through it.
+func _process(delta: float) -> void:
+	super(delta)
+	var open := false
+	for p: Customer in get_tree().get_nodes_in_group("people"):
+		if p.walking and absf(p.global_position.x + 2.52) < 0.9 and p.global_position.z > 2.7 and p.global_position.z < 5.4:
+			open = true
+	_door.rotation.y = lerp_angle(_door.rotation.y, -1.75 if open else 0.0, minf(1.0, delta * (9.0 if open else 4.0)))
+
+
+## Light follows the day: clear mornings, warm late afternoons.
+func set_clock(minutes: int) -> void:
+	super(minutes)
+	var t := clampf((minutes - 540) / 540.0, 0.0, 1.0)
+	t *= t
+	_sun.light_color = Color("fff3dc").lerp(Color("ffb070"), t)
+	_sun.light_energy = lerpf(0.95, 0.85, t)
+	_sun.rotation_degrees = Vector3(lerpf(-42, -24, t), lerpf(34, 14, t), 0)
+	_daylight.light_color = Color("fff6e6").lerp(Color("ffa877"), t)
+	_daylight.light_energy = lerpf(1.0, 0.6, t)
+	var sky := Color("a9d6f7").lerp(Color("e9a78c"), t)
+	_air.background_color = sky
+	_air.fog_light_color = sky
+
+
+func _lights() -> void:
+	_air.background_mode = Environment.BG_COLOR
+	_air.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	_air.ambient_light_color = Color("d9e4f7")
+	_air.ambient_light_energy = 0.66
+	_air.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	_air.fog_enabled = true
+	_air.fog_mode = Environment.FOG_MODE_DEPTH
+	_air.fog_depth_begin = 14.0
+	_air.fog_depth_end = 60.0
+	_air.fog_density = 0.6
+	_air.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	_air.ssao_enabled = true
+	_air.ssao_radius = 0.6
+	_air.ssao_intensity = 2.2
+	_air.ssil_enabled = true
+	_air.ssil_intensity = 0.8
+	_air.ssr_enabled = true
+	_air.ssr_max_steps = 48
+	_air.glow_enabled = true
+	_air.glow_intensity = 0.35
+	_air.glow_hdr_threshold = 1.1
+	var we := WorldEnvironment.new()
+	we.environment = _air
+	add_child(we)
+	_sun.shadow_enabled = true
+	_sun.shadow_blur = 1.0
+	_sun.light_cull_mask = 1
+	_sun.directional_shadow_max_distance = 20.0
+	add_child(_sun)
+	_daylight.rotation_degrees = Vector3(-42, 150, 0)
+	_daylight.light_cull_mask = 2
+	add_child(_daylight)
+	for l in [[Vector3(-0.4, 2.3, -1.6), true], [Vector3(-1.8, 2.3, 1.6), true], [Vector3(2.1, 2.3, 1.6), false], [Vector3(2.4, 2.3, -1.6), false]]:
+		var o := OmniLight3D.new()
+		o.position = l[0]
+		o.light_energy = 0.5
+		o.light_color = Color("fffaf0")
+		o.omni_range = 6.0
+		o.omni_attenuation = 0.9
+		o.shadow_enabled = l[1]
+		o.light_cull_mask = 1
+		add_child(o)
+	set_clock(540)

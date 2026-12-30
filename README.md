@@ -14,14 +14,14 @@ The game saves at the end of each day. Buy stock, parts and shop upgrades at the
 
 ## Artwork
 
-The wallpaper, woodwork and furniture are drawn and carved in code (`painted.gdshader`, `carve.gd`).
-The electronics and the street are models from Synty's POLYGON Shops and City packs. Those are licensed, so
-they are not in this repository. If you own the packs in Godot format, copy in the ones the game uses:
+Everything is original low-poly work made with Blender scripts, so the game runs straight from a fresh copy.
+The finished models are in `assets/`. To change them, edit a script and run it again:
 
-    python tools/copy_synty.py "path/to/your/assets/Synty"
+    blender --background --factory-startup --python tools/blender/store.py -- assets/store
 
-Then open the project once so Godot imports them. Without the packs the game still runs, with a
-simpler shop built from plain shapes. The people in `assets/people/` are the project's own models.
+- `tools/blender/store.py`: the store, the goods on the shelves and the shop upgrades
+- `tools/blender/kit.py`: the shapes and electronics it is built from
+- `tools/blender/people.py`: the angular faces and clothes (its input is the earlier, smoother `assets/people` from the git history)
 
 ## Where things are
 
@@ -30,7 +30,7 @@ simpler shop built from plain shapes. The people in `assets/people/` are the pro
 - `scripts/shop.gd`: money, stock, upgrades, prices, rent and the save file
 - `scripts/repair/`: the shared repair steps (`repair_device.gd`) and one file per device
 - `scripts/repair/detail.gd`: circuit boards, vents, seams and other small dressing for devices
-- `scripts/world/`: the customers, the low-poly shape builder, the furnished shop (`synty_room.gd`)
+- `scripts/world/`: the customers, the low-poly shape builder, the store (`modern_room.gd`)
   and the plain one it is based on (`shop_room.gd`)
 - `tests/`: automated play-throughs (`play_day`, `devices` and `week`), using their own save files
 

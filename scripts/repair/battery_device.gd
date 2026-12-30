@@ -13,7 +13,7 @@ var scrubs_left := 0
 
 func setup(slots: int, robot: bool, crusty: bool) -> void:
 	slot_count = slots
-	var body := Color("e8743b") if robot else Color("39405f")
+	var body := Color("e8743b") if robot else Color("5f6f92")
 	var deep := slots * GAP + 0.05
 	view_distance = 0.5
 	set_meta("robot", robot)
@@ -22,15 +22,15 @@ func setup(slots: int, robot: bool, crusty: bool) -> void:
 		Kit.box(self, Vector3(0.15, 0.07, 0.11), Vector3(0, 0.035, -deep / 2 - 0.06), Color("f2c14e"), 0.015)
 		for x in [-0.035, 0.035]:
 			Kit.cyl(self, 0.016, 0.016, 0.01, Vector3(x, 0.073, -deep / 2 - 0.065), Color("7ff0e0"), 8, 1.2)
-			Kit.box(self, Vector3(0.05, 0.05, 0.1), Vector3(x * 1.8, 0.025, deep / 2 + 0.05), Color("5b5f86"), 0.012)
+			Kit.box(self, Vector3(0.05, 0.05, 0.1), Vector3(x * 1.8, 0.025, deep / 2 + 0.05), Color("4a5670"), 0.012)
 		for x in [-0.15, 0.15]:
-			Kit.box(self, Vector3(0.05, 0.05, 0.17), Vector3(x, 0.025, 0), Color("5b5f86"), 0.012)
+			Kit.box(self, Vector3(0.05, 0.05, 0.17), Vector3(x, 0.025, 0), Color("4a5670"), 0.012)
 	else:
 		Kit.box(self, Vector3(0.2, 0.05, deep + 0.26), Vector3(0, 0.025, -0.1), body, 0.012)
 		for i in 9:
 			Kit.box(self, Vector3(0.03, 0.012, 0.022), Vector3((i % 3 - 1) * 0.05, 0.052, -0.13 - (i / 3) * 0.04),
 				Color("e2574c") if i == 7 else Color("aeb4d6"), 0.004)
-	Kit.box(self, Vector3(LENGTH + 0.05, 0.004, slots * GAP + 0.006), Vector3(0, 0.051, 0), Color("1c1a2b"), 0.001)
+	Kit.box(self, Vector3(LENGTH + 0.05, 0.004, slots * GAP + 0.006), Vector3(0, 0.051, 0), Color("171c28"), 0.001)
 	for i in slots:
 		var z := _slot_z(i)
 		facing.append(1 if i % 2 == 0 else -1)
@@ -78,27 +78,27 @@ func _dress() -> void:
 		var red := Color("d9493f")
 		top.seam(Vector2(w, l), 0.0225, Color("b9551f"), 0.009)
 		top.box(Vector3(0.062, 0.003, 0.036), Vector3(-0.042, 0.0235, 0.012), Color("2b2f3b"))
-		top.box(Vector3(0.054, 0.003, 0.028), Vector3(-0.042, 0.0245, 0.012), Color("fff0cf"))
+		top.box(Vector3(0.054, 0.003, 0.028), Vector3(-0.042, 0.0245, 0.012), Color("ffffff"))
 		top.box(Vector3(0.002, 0.001, 0.02), Vector3(-0.036, 0.0265, 0.013), red, -0.6, 0.0003)
 		for i in 5:
 			top.box(Vector3(0.0015, 0.001, 0.005), Vector3(-0.06 + i * 0.009, 0.0262, 0.004), Color("2b2f3b"), 0.0, 0.0002)
 		for i in 3:
 			top.cyl(0.0075, 0.005, Vector3(0.018 + i * 0.022, 0.024, 0.012), [red, Color("f2c14e"), Color("4cc26a")][i], Basis(), 12, 0.35)
 		var back := -(slot_count * GAP + 0.05) / 2
-		d.cyl(0.026, 0.03, Vector3(0, 0.03, back - 0.004), Color("5b5f86"), Detail.FRONT, 12)
+		d.cyl(0.026, 0.03, Vector3(0, 0.03, back - 0.004), Color("4a5670"), Detail.FRONT, 12)
 		for x in [-1, 1]:
 			d.cyl(0.021, 0.006, Vector3(x * 0.035, 0.0725, back - 0.065), Color("2b2f3b"), Basis(), 12)
 			d.cyl(0.017, 0.012, Vector3(x * 0.081, 0.04, back - 0.06), red, Basis(Vector3(0, 0, 1), PI / 2), 12)
 			d.cyl(0.022, 0.02, Vector3(x * 0.128, 0.03, -0.03), Color("f2c14e"), Basis(Vector3(0, 0, 1), PI / 2), 12)
 			for i in 3:
-				d.box(Vector3(0.054, 0.053, 0.005), Vector3(x * 0.15, 0.025, -0.03 + i * 0.03), Color("474b70"), 0.0, 0.004)
+				d.box(Vector3(0.054, 0.053, 0.005), Vector3(x * 0.15, 0.025, -0.03 + i * 0.03), Color("384358"), 0.0, 0.004)
 			for i in 2:
 				d.box(Vector3(0.014, 0.024, 0.045), Vector3(x * 0.15 + (i - 0.5) * 0.032, 0.025, 0.1), red, 0.0, 0.004)
 			d.box(Vector3(0.075, 0.04, 0.05), Vector3(x * 0.066, 0.02, -back + 0.115), red, 0.0, 0.01)
-			d.box(Vector3(0.054, 0.053, 0.006), Vector3(x * 0.063, 0.025, -back + 0.06), Color("474b70"), 0.0, 0.004)
+			d.box(Vector3(0.054, 0.053, 0.006), Vector3(x * 0.063, 0.025, -back + 0.06), Color("384358"), 0.0, 0.004)
 		d.box(Vector3(0.05, 0.004, 0.012), Vector3(0, 0.071, back - 0.028), Color("2b2f3b"))
 		for i in 4:
-			d.box(Vector3(0.007, 0.005, 0.009), Vector3((i - 1.5) * 0.011, 0.0715, back - 0.028), Color("fff0cf"), 0.0, 0.0006)
+			d.box(Vector3(0.007, 0.005, 0.009), Vector3((i - 1.5) * 0.011, 0.0715, back - 0.028), Color("ffffff"), 0.0, 0.0006)
 		d.cyl(0.003, 0.05, Vector3(0, 0.045, back - 0.135), Detail.STEEL, Detail.FRONT, 6, 0.0, 0.4)
 		d.cyl(0.009, 0.012, Vector3(0, 0.045, back - 0.16), red, Detail.FRONT, 10, 0.4)
 	else:
@@ -117,7 +117,7 @@ func _dress() -> void:
 			if i != 7:
 				Kit.label(self, ["VOL", "0", "CH", "4", "5", "6", "1", "", "3"][i], at, 0.013, Color("2f3350"), true)
 			else:
-				d.cyl(0.005, 0.001, at, Color("fff0cf"), Basis(), 12)
+				d.cyl(0.005, 0.001, at, Color("ffffff"), Basis(), 12)
 				d.cyl(0.0034, 0.0014, at, Color("e2574c"), Basis(), 12)
 	# Springs against the flat end of every battery, contact plates at the other end.
 	for i in slot_count:

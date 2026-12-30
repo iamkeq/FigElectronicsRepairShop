@@ -93,10 +93,10 @@ func speak(text: String) -> void:
 	_bubble.position.y = 0.2 + 1.86 * _size + (0.1 if _size < 0.85 else 0.0)
 	add_child(_bubble)
 	var width := 0.14 + text.length() * 0.042
-	Kit.box(_bubble, Vector3(width + 0.016, 0.176, 0.012), Vector3(0, 0, -0.006), Color("8a6a4a"), 0.03)
-	Kit.box(_bubble, Vector3(width, 0.16, 0.016), Vector3.ZERO, Color("fff0cf"), 0.03, 0.35)
-	Kit.box(_bubble, Vector3(0.055, 0.055, 0.012), Vector3(0, -0.085, 0), Color("fff0cf"), 0.004, 0.35).rotation.z = PI / 4
-	Kit.label(_bubble, text, Vector3(0, 0, 0.0095), 0.085, Color("3a2438"))
+	Kit.box(_bubble, Vector3(width + 0.016, 0.176, 0.012), Vector3(0, 0, -0.006), Color("1f63d8"), 0.03)
+	Kit.box(_bubble, Vector3(width, 0.16, 0.016), Vector3.ZERO, Color("ffffff"), 0.03, 0.35)
+	Kit.box(_bubble, Vector3(0.055, 0.055, 0.012), Vector3(0, -0.085, 0), Color("ffffff"), 0.004, 0.35).rotation.z = PI / 4
+	Kit.label(_bubble, text, Vector3(0, 0, 0.0095), 0.085, Color("14223c"))
 	for m in _bubble.get_children():
 		if m is MeshInstance3D:
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
