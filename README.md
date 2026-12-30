@@ -20,7 +20,8 @@ The finished models are in `assets/`. To change them, edit a script and run it a
     blender --background --factory-startup --python tools/blender/store.py -- assets/store
 
 - `tools/blender/store.py`: the store, the goods on the shelves and the shop upgrades
-- `tools/blender/kit.py`: the shapes and electronics it is built from
+- `tools/blender/kit.py`, `forms.py`, `goods.py`: basic shapes, the steel-and-blue store furniture, and the electronics on display
+- `tools/blender/furniture.py`: three cabinet and chair styles side by side; the angular style C is kept for a later shop upgrade
 - `tools/blender/people.py`: the angular faces and clothes (its input is the earlier, smoother `assets/people` from the git history)
 - `tools/blender/head.py`: the face both people scripts share
 - `tools/blender/people_parts.py`: heads, hair, hats, glasses, beards and extras (run with `-- assets/people assets/people`), which `scripts/world/customer_creator.gd` mixes into a new customer for every visit

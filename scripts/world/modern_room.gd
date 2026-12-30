@@ -145,6 +145,10 @@ func show_upgrade(id: String) -> void:
 		"pc_builds":
 			put(self, "pc_sign", Vector3(-3.95, 2.28, -2.2), 90)
 			put(self, "pc", Vector3(-3.62, 0.94, -0.36), 60, 0.9)
+		"driver":
+			put(self, "power_driver", Vector3(0.56, 0.9, -2.98))
+		"meter":
+			put(self, "meter", Vector3(0.83, 0.9, -2.97), 8)
 		"helper":
 			put(self, "desk", SAM_DESK, 90)
 			Kit.solid(self, Vector3(0.7, 1.2, 1.2), SAM_DESK + Vector3(0, 0.6, 0))
