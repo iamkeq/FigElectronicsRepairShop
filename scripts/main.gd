@@ -756,7 +756,7 @@ func _pay(c: Customer, amount: int) -> void:
 	await c.tap_card(ShopRoom.READER + Vector3(0, 0.12, 0.02))
 	Sfx.play("cash")
 	room.reader_shows("PAID", true)
-	get_tree().create_timer(1.2).timeout.connect(room.reader_shows.bind("FIG"))
+	get_tree().create_timer(1.2).timeout.connect(room.reader_shows.bind("FIG TREE"))
 
 
 func _collect(c: Customer) -> void:

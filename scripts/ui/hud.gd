@@ -341,8 +341,8 @@ func _watch(c: Control, update: Callable) -> void:
 
 ## The rules that cost money, before the first customer walks in.
 func show_welcome() -> void:
-	var v := _open(560)
-	_label(v, "Welcome to Fig Electronics", 30, GOLD, true)
+	var v := _open(620)
+	_label(v, "Welcome to Fig Tree Electronics Repair", 28, GOLD, true)
 	_wrap(v, "Agree a price at the counter, fix the device at the workbench behind you, then hand it back.", 18)
 	for r in [["Flip the sign to open.", "The clock runs from 8 AM, and the door locks itself at 8 PM."],
 			["Watch the bar over their head.", "New customers leave if nobody serves them in time."],
@@ -355,8 +355,8 @@ func show_welcome() -> void:
 
 
 func show_start() -> void:
-	var v := _open(460)
-	_label(v, "Fig Electronics Repair", 30, GOLD, true)
+	var v := _open(520)
+	_label(v, "Fig Tree Electronics Repair", 30, GOLD, true)
 	_wrap(v, "Your shop is waiting where you left it.", 18)
 	_button(v, "Continue", func() -> void: continue_pressed.emit())
 	_button(v, "New game (replaces your save at the end of day 1)", func() -> void: panel_closed.emit())

@@ -30,6 +30,7 @@ var _time := 0.0
 func reader_shows(text: String, paid := false) -> void:
 	if reader_text:
 		reader_text.text = text
+		reader_text.pixel_size = (0.026 if text.length() < 6 else 0.016) / reader_text.font_size
 		reader_light.material_override = Kit.mat(Color("5ad08a") if paid else Color("35a7ff"), 1.6 if paid else 0.6)
 
 

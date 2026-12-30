@@ -1,4 +1,4 @@
-# Fig Electronics Repair Shop
+# Fig Tree Electronics Repair
 
 A first-person, low-poly electronics repair shop made in Godot 4.7. Customers bring in broken
 devices, you agree a price, and each repair is a hands-on mini game at the workbench.

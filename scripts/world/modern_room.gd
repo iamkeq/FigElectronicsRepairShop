@@ -90,9 +90,9 @@ func _counter() -> void:
 	tilt.position = Vector3(0, 0.105, 0.0)
 	tilt.rotation.x = -deg_to_rad(35)
 	reader.add_child(tilt)
-	reader_text = Kit.label(tilt, "FIG", Vector3(0, 0.05, 0.0195), 0.026, Color("14223c"))
+	reader_text = Kit.label(tilt, "", Vector3(0, 0.05, 0.0195), 0.026, Color("14223c"))
 	reader_light = Kit.box(reader, Vector3(0.07, 0.012, 0.016), Vector3(0, 0.181, -0.052), Color.WHITE, 0.003)
-	reader_shows("FIG")
+	reader_shows("FIG TREE")
 	# Stock computer, facing the player.
 	computer.position = Vector3(0.33, 0.94, -0.3)
 	computer.rotation.y = PI
