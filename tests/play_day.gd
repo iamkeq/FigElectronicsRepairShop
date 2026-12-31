@@ -175,12 +175,11 @@ func run_test() -> void:
 	await front("mei")
 	await use_customer()
 	check(Shop.stats.sales == 26, "Mei bought four batteries (sales $%d)" % Shop.stats.sales)
-	check(Shop.stock.battery == 2, "2 batteries left (%d)" % Shop.stock.battery)
+	check(Shop.stock.battery == 4 and Shop.stock.cell == 6, "she takes them from the shelf, and Edna's came from your own parts (%d and %d)" % [Shop.stock.battery, Shop.stock.cell])
 	await deal("oscar")
 	await wait(3.5)
 	await stand(Vector3(0.2, 0.02, 0.9), Vector3(1.0, 1.0, 3.0))
 	await shot("05_waiting")
-	Shop.give("battery", 2)
 	await fix_batteries("oscar")
 	await collect("oscar")
 	if refuse:

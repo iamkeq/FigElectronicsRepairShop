@@ -12,6 +12,7 @@ const SHELF_SPOTS := {
 const WAIT_SPOTS: Array[Vector3] = [Vector3(0.6, 0, 2.75), Vector3(1.3, 0, 2.75), Vector3(2.0, 0, 2.75), Vector3(2.7, 0, 2.75)]
 const QUEUE: Array[Vector3] = [AT_COUNTER, Vector3(-1.35, 0, 0.75), Vector3(-2.1, 0, 1.0), Vector3(-2.15, 0, 1.9), Vector3(-1.5, 0, 2.35)]  ## spread out, so nobody hides behind the first
 const RACK_X: Array[float] = [-1.62, -1.06, -0.5, 0.06, 0.62, 1.18]  ## one device each, so this is how many jobs you can hold
+const BENCH := Vector3(-0.2, 0.906, -2.85)
 const READY_X: Array[float] = [-2.72, -3.18, -3.64]
 const AT_LOCKER := Vector3(1.2, 0, 0.55)
 const FINE := 80
@@ -46,11 +47,12 @@ var visitors: Array = []
 var line: Array[Customer] = []
 var people: Array[Customer] = []
 var jobs: Array[RepairJob] = []
-var rack: Array = [null, null, null, null, null, null]
+var rack: Array = [null, null, null, null, null, null]  ## shown above both benches, so you can work at either
 var ready_spots: Array = [null, null, null]  ## finished devices on the counter
 var lockers: Array = [null, null, null, null]  ## finished jobs waiting behind the locker doors
 var pickups: Array = []  ## people coming back for yesterday's devices: {job, at}
 var treats := {"coffee": null, "vending": null}  ## who is using each machine
+var coffees := 0  ## cups and doughnuts taken today
 var flags := {}
 var cabinets: Array = [null, null]  ## who is playing each arcade cabinet
 var workers: Array[Worker] = []
@@ -80,7 +82,7 @@ func _ready() -> void:
 	add_child(player)
 	player.position = Vector3(-0.6, 0.02, -1.35)
 	player.rotation.y = PI
-	bench.position = Vector3(-0.2, 0.906, -2.85)
+	bench.position = BENCH
 	add_child(bench)
 	add_child(hud)
 	bench.said.connect(hud.bench_say)
@@ -101,6 +103,8 @@ func _ready() -> void:
 	Shop.upgraded.connect(_upgraded)
 	Interactable.make(self, Vector3(0.55, 0.5, 0.5), Vector3(0.35, 1.18, -0.35),
 		func() -> String: return "Check stock and prices", _use_computer, room.computer)
+	Interactable.make(self, Vector3(0.45, 1.9, 2.55), Vector3(1.38, 1.05, -5.2),
+		func() -> String: return "Order repair parts", _use_computer.bind("parts"))
 	Interactable.make(self, Vector3(0.6, 0.5, 0.3), Vector3(-2.52, 1.6, 3.6),
 		_sign_prompt, _use_sign, room.door_sign_node)
 	Interactable.make(self, Vector3(0.6, 0.6, 0.6), room.day_book.position + Vector3(0, 0.2, 0.1),
@@ -408,6 +412,7 @@ func _bring_back() -> void:
 
 func _come_back(job: RepairJob) -> void:
 	var c := _enter(job.info)
+	c.new_here = false
 	c.job = job
 	job.customer = c
 	if job in lockers:
@@ -445,8 +450,8 @@ func _enter(info: Dictionary) -> Customer:
 	add_child(c)
 	c.rotation.y = PI
 	people.append(c)
+	c.new_here = info.purpose != "play"
 	Interactable.make(c, Vector3(0.75, 1.95, 0.6), Vector3(0, 0.98, 0), _customer_prompt.bind(c), _serve.bind(c))
-	Sfx.play("bell")
 	return c
 
 
@@ -503,8 +508,25 @@ func _greet(c: Customer) -> void:
 		"collect": ["Is it ready?", "Moment of truth...", "Does it work now?"],
 		"talk": ["We need to talk."],
 	}
+	if c.new_here:
+		c.new_here = false
+		_ring(c)
+	elif c.purpose == "collect" and in_workroom():
+		hud.toast("%s is at the counter for the %s." % [c.info.name.replace("\"", ""), c.job.title.to_lower()], 4)
 	if c.purpose in lines:
 		c.speak(lines[c.purpose][rng.randi_range(0, lines[c.purpose].size() - 1)])
+
+
+## New customers tap the bell on the counter, loud enough to hear in the workroom.
+func _ring(c: Customer) -> void:
+	if in_workroom():
+		hud.toast("Ding ding! %s is at the counter." % c.info.name.replace("\"", ""), 4)
+	await c.tap(ShopRoom.BELL)
+	room.ring_bell()
+
+
+func in_workroom() -> bool:
+	return player.position.z < ShopRoom.WALL_Z
 
 
 func _customer_prompt(c: Customer) -> String:
@@ -595,7 +617,7 @@ func _take_in(c: Customer) -> void:
 	job.completed.connect(_job_done.bind(job))
 	_to_rack(job)
 	Sfx.play("place")
-	hud.toast(("Deal! It is on the rack above your workbench, and due by %s." % _time(due_at) if result[0] == "today" else "Deal! It is on the rack, and %s will be back tomorrow." % c.info.name))
+	hud.toast(("Deal! It is on the rack above your workbench, and due by %s." % _time(due_at) if job.today else "Deal! It is on the rack, and %s will be back tomorrow." % c.info.name))
 	c.purpose = ""
 	line.erase(c)
 	_shuffle_line()
@@ -664,6 +686,7 @@ func _treat(c: Customer, what: String) -> void:
 		Sfx.play("coin")
 		c.hold("snack_%d" % rng.randi_range(0, 1))
 	else:
+		coffees += 1
 		c.waited = maxf(0.0, c.waited - 60.0)
 		c.hold("cup" if rng.randf() < 0.5 else "doughnut")
 	await get_tree().create_timer(2.0).timeout
@@ -740,6 +763,12 @@ func _make_device(info: Dictionary) -> RepairDevice:
 			return b
 
 
+## Where the device in this slot leans, in the shop or in the workroom.
+static func rack_spot(i: int, back := false) -> Vector3:
+	return Vector3(RACK_X[i], 1.53, -3.06) + (ShopRoom.BACK if back else Vector3.ZERO)
+
+
+## Every job waits on the rack above the front bench and on the one in the workroom, so it can be done at either.
 func _to_rack(job: RepairJob) -> void:
 	var i := rack.find(null)
 	rack[i] = job
@@ -748,10 +777,28 @@ func _to_rack(job: RepairJob) -> void:
 	if d.get_parent():
 		d.get_parent().remove_child(d)
 	add_child(d)
-	_lean(d, Vector3(RACK_X[i], 1.53, -3.06))
-	var spot := Interactable.make(self, Vector3(0.52, 0.42, 0.5), Vector3(RACK_X[i], 1.68, -3.0),
-		func() -> String: return "Repair the %s for %s (%s)" % [job.title, job.info.name, _when(job)], Callable(self, "_start_job").bind(job), d)
-	job.set_meta("spot", spot)
+	_lean(d, rack_spot(i))
+	var twin := _twin(d)
+	add_child(twin)
+	twin.transform = d.transform.translated(ShopRoom.BACK)
+	job.set_meta("twin", twin)
+	for back in [false, true]:
+		job.set_meta("spot_back" if back else "spot", Interactable.make(self, Vector3(0.52, 0.42, 0.5), rack_spot(i, back) + Vector3(0, 0.15, 0.06),
+			func() -> String: return "Repair the %s for %s (%s)" % [job.title, job.info.name, _when(job)], Callable(self, "_start_job").bind(job, back), twin if back else d))
+
+
+## The same device to look at, with nothing working inside.
+func _twin(d: RepairDevice) -> Node3D:
+	var twin := Node3D.new()
+	for m: GeometryInstance3D in d.find_children("*", "GeometryInstance3D", true, false):
+		if m.is_visible_in_tree() and not d.bench_only.is_ancestor_of(m):
+			var copy: GeometryInstance3D = m.duplicate(0)
+			for c in copy.get_children():
+				copy.remove_child(c)
+				c.free()
+			copy.transform = d.global_transform.affine_inverse() * m.global_transform
+			twin.add_child(copy)
+	return twin
 
 
 ## Props a device up against the wall with its front showing, so you can tell what it is from across the room.
@@ -773,16 +820,18 @@ func _off_rack(job: RepairJob) -> void:
 		return
 	rack[i] = null
 	Kit.highlight(job.device, false)
-	job.get_meta("spot").queue_free()
+	for m in ["spot", "spot_back", "twin"]:
+		job.get_meta(m).queue_free()
 
 
-func _start_job(job: RepairJob) -> void:
+func _start_job(job: RepairJob, back := false) -> void:
 	if busy:
 		return
 	_off_rack(job)
 	_pause_for_panel()
 	Shop.counting = job.used
 	hud.show_bench(job.title)
+	bench.position = BENCH + (ShopRoom.BACK if back else Vector3.ZERO)
 	bench.start(job)
 
 
@@ -1008,9 +1057,9 @@ func _sell(c: Customer) -> void:
 	_send_home(c)
 
 
-func _use_computer() -> void:
+func _use_computer(tab := "shelf") -> void:
 	_pause_for_panel()
-	hud.show_computer()
+	hud.show_computer(tab)
 
 
 func _order(id: String, count := 1, quiet := false) -> void:

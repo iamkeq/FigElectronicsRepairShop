@@ -89,7 +89,7 @@ func _rack() -> void:
 
 
 func _trays() -> void:
-	Shop.stock.battery = 1
+	Shop.stock.cell = 1
 	Shop.stock.fuse = 0
 	Shop.changed.emit()
 	for kind in ["robot", "stereo"]:
@@ -104,7 +104,7 @@ func _trays() -> void:
 		await shot("tray_" + kind)
 		main.bench.leave()
 		await _drop(j)
-	Shop.stock.battery = 5
+	Shop.stock.cell = 5
 
 
 func _visitor(id: String, purpose: String) -> Dictionary:

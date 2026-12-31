@@ -4,7 +4,12 @@ class_name ModernRoom extends ShopRoom
 
 const BLUE := Color("1f63d8")
 const NAVY := Color("16243f")
+const INSIDE := 4  ## the layer for the workroom, where neither the sun nor the shop lights reach
 const YELLOW := Color("ffc22b")
+## Which model lies in each parts bin, and how big.
+const BIN_LOOKS := {"cell": ["battery", 0.95], "fuse": ["fuse_new", 1.5], "phone_screen": ["phone_screen", 0.6], "phone_battery": ["phoneb_xl", 0.85],
+	"new_phone": ["swap_new", 0.55], "capacitor": ["tv_cap", 1.2], "hdmi": ["console_port", 1.3], "belt": ["cass_pack", 0.6], "stick": ["pad_stick", 1.2],
+	"ink": ["printer_ink_0", 1.0], "cpu": ["pc_cpu", 1.0], "ram": ["pc_ram", 0.8], "ssd": ["pc_ssd", 0.8], "psu": ["pc_psu", 0.7], "gpu": ["pc_gpu", 0.55], "gpu_pro": ["pc_gpu_pro", 0.5]}
 
 static var _props := {}
 
@@ -44,9 +49,12 @@ static func put(parent: Node, id: String, at: Vector3, turn := 0.0, size := 1.0)
 
 
 func _shell() -> void:
+	for id in ["back_shell", "back_racks", "back_extras", "old_shelf"]:  # before they are lit, or the renderer loses count
+		_store.get_node(id).layers = INSIDE
 	add_child(_store)
 	Kit.solid(self, Vector3(9, 0.2, 8), Vector3(0, -0.1, 0.2))
-	Kit.solid(self, Vector3(8.2, 3.0, 0.2), Vector3(0, 1.5, -3.4))
+	Kit.solid(self, Vector3(0.8, 3.0, 0.2), Vector3(-3.65, 1.5, -3.4))  # either side of the way through to the workroom
+	Kit.solid(self, Vector3(6.3, 3.0, 0.2), Vector3(0.9, 1.5, -3.4))
 	for x in [-4.05, 4.05]:
 		Kit.solid(self, Vector3(0.2, 3.0, 7.2), Vector3(x, 1.5, 0.2))
 	var street: MeshInstance3D = _store.get_node("street")
@@ -80,6 +88,74 @@ func _front() -> void:
 	Kit.solid(self, Vector3(1.15, 1.3, 0.55), COFFEE + Vector3(0, 0.65, 0))
 	put(self, "vending", VENDING, 90)
 	Kit.solid(self, Vector3(0.75, 1.95, 0.9), VENDING + Vector3(0, 0.97, 0))
+
+
+## The room behind the shop: a second workbench with its own rack, and shelves of parts that are never for sale.
+func _back_room() -> void:
+	Kit.solid(self, Vector3(6, 0.2, 4), Vector3(-1.2, -0.1, -5.5))
+	Kit.solid(self, Vector3(6, 3.0, 0.2), Vector3(-1.2, 1.5, -7.1))
+	Kit.solid(self, Vector3(0.2, 3.0, 3.8), Vector3(-4.1, 1.5, -5.3))
+	Kit.solid(self, Vector3(0.2, 3.0, 3.8), Vector3(1.7, 1.5, -5.3))
+	Kit.solid(self, Vector3(0.5, 2.2, 2.7), Vector3(1.38, 1.1, -5.2))
+	Kit.solid(self, Vector3(1.0, 1.2, 0.95), Vector3(-3.5, 0.6, -6.5))
+	Kit.solid(self, Vector3(3.4, 1.2, 0.8), Vector3(-0.2, 0.6, -2.85) + BACK)
+	for id in ["workbench", "pegboard", "bench_tools", "stool"]:
+		var copy: Node3D = _store.get_node(id).duplicate()
+		copy.position += BACK
+		copy.layers = INSIDE
+		add_child(copy)
+	Kit.solid(self, Vector3(0.5, 1.2, 0.7), Vector3(-3.76, 0.6, -4.0))
+	var lamp := OmniLight3D.new()
+	lamp.position = Vector3(-1.2, 2.3, -5.1)
+	lamp.light_energy = 0.75
+	lamp.light_color = Color("fffaf0")
+	lamp.omni_range = 5.5
+	lamp.omni_attenuation = 0.9
+	lamp.shadow_enabled = not _simple
+	lamp.light_cull_mask = 1 | INSIDE
+	add_child(lamp)
+	# One bin for each part. What lies in it, and the number on the front, is what you have.
+	var parts := Shop.ITEMS.keys().filter(func(id: String) -> bool: return Shop.ITEMS[id].tab == "parts")
+	for i in parts.size():
+		_bin(parts[i], i / 5, Vector3(1.38, [1.38, 1.02, 0.66, 0.3][i / 5], -6.2 + (i % 5) * 0.5))
+
+
+func _bin(id: String, row: int, at: Vector3) -> void:
+	var bin := prop("stock_bin_%d" % row)
+	bin.layers = INSIDE
+	bin.position = at
+	bin.rotation.y = -PI / 2
+	var look: Array = BIN_LOOKS.get(id, ["fuse_new", 1.0])
+	var pieces: Array[Node3D] = []
+	for k in 4:
+		var p := DeviceModels.put(bin, look[0])
+		p.layers = INSIDE
+		p.scale = Vector3.ONE * look[1] * 1.3
+		p.rotation = Vector3(0.35, [0.5, -0.7, 1.4, 2.2][k] * 0.6, 0)
+		p.position = Vector3([-0.1, 0.09, -0.02, 0.12][k], 0.05 + k * 0.025, [0.02, 0.0, -0.06, -0.09][k])
+		pieces.append(p)
+	var tag := Kit.label(bin, "", Vector3(0, 0.054, 0.1755), 0.039, NAVY)
+	var show_count := func() -> void:
+		var n: int = Shop.stock.get(id, 0)
+		tag.text = "%s\n%s" % [Shop.ITEMS[id].name, "x %d" % n if n > 0 else "none left"]
+		tag.modulate = NAVY if n > 0 else Color("d9302a")
+		for k in 4:
+			pieces[k].visible = n > k
+	tag.line_spacing = -14
+	Shop.changed.connect(show_count)
+	tree_exiting.connect(func() -> void: Shop.changed.disconnect(show_count))
+	add_child(bin)
+	show_count.call()
+
+
+## The bell on the counter dips when somebody taps it.
+func ring_bell() -> void:
+	super()
+	var bell: Node3D = _store.get_node("call_bell")
+	var t := create_tween()
+	for i in 2:
+		t.tween_property(bell, "scale", Vector3(1.05, 0.86, 1.05), 0.05)
+		t.tween_property(bell, "scale", Vector3.ONE, 0.13).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _counter() -> void:
@@ -133,7 +209,6 @@ func _shelf() -> void:
 	_rack(Vector3(3.72, 0, -0.95), 1.7, {"speakers": 1.76, "gamepad": 1.4, "keyboard": 1.04, "mouse": 0.65})
 	# One block for both, a step out from the shelves. Any closer and the view seems to be inside them.
 	Kit.solid(self, Vector3(0.9, 2.2, 4.15), Vector3(3.63, 1.1, 0.2))
-	Kit.solid(self, Vector3(1.8, 2.2, 0.4), Vector3(-2.95, 1.1, -3.15))
 
 
 func _rack(at: Vector3, width: float, rows: Dictionary) -> void:
@@ -178,18 +253,21 @@ func show_upgrade(id: String) -> void:
 			put(self, "pc_sign", Vector3(-3.95, 2.28, -2.2), 90)
 			put(self, "pc", Vector3(-3.62, 0.94, -0.36), 60, 0.9)
 		"driver":
-			put(self, "power_driver", Vector3(0.56, 0.9, -2.98))
+			for way in [Vector3.ZERO, BACK]:
+				put(self, "power_driver", Vector3(0.56, 0.9, -2.98) + way)
 		"meter":
-			put(self, "meter", Vector3(0.83, 0.9, -2.97), 8)
+			for way in [Vector3.ZERO, BACK]:
+				put(self, "meter", Vector3(0.83, 0.9, -2.97) + way, 8)
 		"helper":
 			put(self, "desk", SAM_DESK, 90)
 			Kit.solid(self, Vector3(0.7, 1.2, 1.2), SAM_DESK + Vector3(0, 0.6, 0))
-			put(self, "desk_chair", SAM_DESK + Vector3(0.62, 0, 0.78), 200)
+			put(self, "desk_chair", SAM_DESK + Vector3(0.42, 0, 0.86), 200)
 		"lamp":
-			put(self, "mag_lamp", Vector3(1.4, 0.9, -2.98))
+			for way in [Vector3.ZERO, BACK]:
+				put(self, "mag_lamp", Vector3(1.4, 0.9, -2.98) + way)
 		"parts_wall":
-			put(self, "parts_wall", Vector3(-2.56, 0, -3.27))
-			Kit.solid(self, Vector3(1.12, 1.2, 0.3), Vector3(-2.56, 0.6, -3.13))
+			put(self, "parts_wall", Vector3(0.5, 0, -3.42), 180)
+			Kit.solid(self, Vector3(1.12, 1.2, 0.3), Vector3(0.5, 0.6, -3.57))
 		"lockers":
 			var bin: Node3D = _store.get_node("bin")
 			bin.position.x = 1.86

@@ -75,7 +75,7 @@ func _find_target() -> void:
 		q.collide_with_areas = true
 		q.collide_with_bodies = false
 		var hit := get_world_3d().direct_space_state.intersect_ray(q)
-		if hit and hit.collider is Interactable and hit.collider.prompt.call() != "":
+		if hit and hit.collider is Interactable and (hit.collider.global_position.z < ShopRoom.WALL_Z) == (from.z < ShopRoom.WALL_Z) and hit.collider.prompt.call() != "":
 			found = hit.collider
 	if found == target:
 		return

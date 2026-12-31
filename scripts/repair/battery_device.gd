@@ -42,7 +42,7 @@ func setup(slots: int, robot: bool, crusty: bool) -> void:
 	add_screw(Vector3(0, 0.112, slots * GAP / 2 - 0.012))
 	if robot:
 		add_screw(Vector3(0.06, 0.112, -slots * GAP / 2 + 0.015))
-	var tray := add_tray("battery", Vector3(0.36, 0, 0))
+	var tray := add_tray("cell", Vector3(0.36, 0, 0))
 	for i in 3:
 		var b := _battery_model(tray, false)
 		b.position = Vector3(0, 0.006, (i - 1) * 0.046)
@@ -57,7 +57,7 @@ func parts_needed() -> Dictionary:
 	for b in fitted:
 		if b == null or b.data.dead:
 			n += 1
-	return {"battery": n}
+	return {"cell": n}
 
 
 func find_problem() -> String:
@@ -117,7 +117,7 @@ func _on_press(part: RepairPart, point: Vector3) -> void:
 			else:
 				hold(part, point)
 		"tray":
-			if not Shop.take("battery"):
+			if not Shop.take("cell"):
 				tell("Out of batteries. Order more at the computer.", "bad")
 				return
 			var b := _make_battery(false)
@@ -142,7 +142,7 @@ func _slot_z(i: int) -> float:
 
 func _make_battery(dead: bool) -> RepairPart:
 	var p := RepairPart.make(self, "battery", Vector3(LENGTH, 0.044, 0.044), Vector3.ZERO)
-	p.data = {"dead": dead, "item": "battery", "turn": PI}
+	p.data = {"dead": dead, "item": "cell", "turn": PI}
 	_battery_model(p, dead)
 	return p
 

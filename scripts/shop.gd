@@ -5,6 +5,7 @@ signal changed
 signal upgraded(id: String)
 
 ## Everything the shop can hold. "sell" is the starting shelf price; 0 means repair part only.
+## Repairs only ever use what is on the "parts" tab, and customers only ever buy what is on the "shelf" tab.
 ## "needs" hides an item until that upgrade is owned.
 const ITEMS := {
 	"battery": {"name": "AA battery", "cost": 2, "sell": 4, "start": 8, "tab": "shelf"},
@@ -15,6 +16,7 @@ const ITEMS := {
 	"gamepad": {"name": "Controller", "cost": 18, "sell": 38, "start": 1, "tab": "shelf"},
 	"speakers": {"name": "Speakers", "cost": 20, "sell": 42, "start": 1, "tab": "shelf"},
 	"monitor": {"name": "Monitor", "cost": 70, "sell": 125, "start": 0, "tab": "shelf", "needs": "monitors"},
+	"cell": {"name": "Spare AA battery", "cost": 2, "sell": 0, "start": 8, "tab": "parts"},
 	"fuse": {"name": "Glass fuse", "cost": 3, "sell": 0, "start": 1, "tab": "parts"},
 	"phone_screen": {"name": "Phone screen", "cost": 28, "sell": 0, "start": 1, "tab": "parts"},
 	"phone_battery": {"name": "Big phone battery", "cost": 18, "sell": 0, "start": 0, "tab": "parts"},
@@ -48,7 +50,7 @@ const UPGRADES := {
 }
 
 ## What the parts wall keeps in the drawers until the player says otherwise. Only cheap parts, so it never empties the till.
-const KEEP := {"battery": 4, "fuse": 1, "capacitor": 2, "hdmi": 1, "belt": 1, "stick": 1, "ink": 2}
+const KEEP := {"cell": 4, "fuse": 1, "capacitor": 2, "hdmi": 1, "belt": 1, "stick": 1, "ink": 2}
 
 const START_CASH := 120
 const WAGE := 35
@@ -220,8 +222,10 @@ func load_game() -> bool:
 	recent_lines = Array(data.get("recent_lines", []))
 	recent_kinds = Array(data.get("recent_kinds", []))
 	var wanted: Dictionary = data.get("keep", {})
+	if wanted.has("battery"):  # saves from when repairs used the batteries on sale
+		wanted.cell = wanted.battery
 	for id in wanted:
-		if ITEMS.has(id):
+		if keep.has(id):
 			keep[id] = int(wanted[id])
 	var kept = str_to_var(data.get("overnight", "[]"))
 	overnight = kept if kept is Array else []

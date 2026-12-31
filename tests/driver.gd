@@ -177,7 +177,8 @@ func paid(c) -> void:
 func open_job(id: String) -> RepairDevice:
 	var job: RepairJob = main.jobs.filter(func(j: RepairJob) -> bool: return j.info.id == id)[0]
 	var i: int = main.rack.find(job)
-	await stand(Vector3(Main.RACK_X[i], 0.02, -1.95), Vector3(Main.RACK_X[i], 1.62, -3.06))
+	var spot := Main.rack_spot(i)
+	await stand(Vector3(spot.x, 0.02, spot.z + 1.11), spot + Vector3(0, 0.09, 0))
 	await shot(id + "_rack")
 	await key(KEY_E)
 	await wait(0.3)

@@ -53,18 +53,21 @@ def foot(x, y, r=.026): cyl(r, .016, (x, y, .008), M(NAVY), n=8); cyl(r * .45, .
 
 # ------------------------------------------------------------------ the building
 X0, X1, FY, BY = -4.0, 4.0, -3.7, 3.3
+exec(open(os.path.join(HERE, 'backroom.py'), encoding='utf8').read())
 with part('shell'):
     box((8.2, 7.3, .1), (0, -.2, -.06), M('b9c2cd'), bev=0)
     T = .8
     for i in range(10):
-        for j in range(9): box((T - .007, T - .007, .012), (X0 + T * (i + .5), FY + T * (j + .5) - .02, -.006), M('floor', 'floor'), bev=.0025)
+        for j in range(9): cut = .12 * (j == 8); box((T - .007, T - .007 - cut, .012), (X0 + T * (i + .5), FY + T * (j + .5) - .02 - cut / 2, -.006), M('floor', 'floor'), bev=.0025)
     W = M('wall', 'wall')
     for (x, y), w, r in [((0, BY), 8.0, 0), ((X0, -.2), 7.0, 90), ((X1, -.2), 7.0, -90)]:
         with grp((x, y, 0), (0, 0, r)):
-            box((w + .2, .1, 3.02), (0, .05, 1.51), W, bev=0); n = round(w / 1.3)
-            for i in range(n):   # wall panels with a real gap and planed edges
+            n = round(w / 1.3)
+            if r == 0: back_wall_front()
+            else: box((w + .2, .1, 3.02), (0, .05, 1.51), W, bev=0)
+            for i in range(n if r else 0):   # wall panels with a real gap and planed edges
                 pw = w / n; gem(pw - .012, 2.38, .008, (-w / 2 + pw * (i + .5), 0, 1.325), W, cut=.004)
-            stack([(0, w, .024, .001, M('8f9bab')), (.1, w, .024, .001, M('8f9bab')), (.12, w, .012, .001, M('8f9bab'))], back=.0)
+            if r: stack([(0, w, .024, .001, M('8f9bab')), (.1, w, .024, .001, M('8f9bab')), (.12, w, .012, .001, M('8f9bab'))], back=.0)
             box((w, .034, .34), (0, -.012, 2.73), M(BLUE), bev=0); box((w, .046, .018), (0, -.014, 2.555), steel(), bev=.004); box((w, .044, .02), (0, -.014, 2.575), M(ACC), bev=0); box((w, .046, .018), (0, -.014, 2.9), steel(), bev=.004)
             for i in range(1, n): box((.01, .036, .34), (-w / 2 + i * w / n, -.0125, 2.73), M(DEEP), bev=0)
     for x, y, r in ((-1.1, BY, 0), (3.4, BY, 0), (X0, -1.95, 90), (X0, 1.75, 90), (X1, -2.4, -90)):   # sockets
@@ -144,7 +147,6 @@ with part('counter', (-1.65, .35, 0)):
             else: camera((0, 0, 0), c, (0, 0, 14), 1.05)
         gem(.075, .034, .005, (x, -.27, .345), M(WHITE), rot=(-18, 0, 0), cut=.005, rim=fr); text('$%d' % (39 + (i * 37) % 160), .022, (x, -.2765, .3455), M('174a9f'), rot=(72, 0, 0))
     with grp((1.05, 0, 0)): cutting_mat(.78, .5, .938)
-    cyl(.052, .012, (.6, -.2, .945), M(NAVY), n=14); cyl(.046, .006, (.6, -.2, .954), steel(), n=14); cyl(.043, .018, (.6, -.2, .965), M(ACC, 'metal'), n=14, r2=.038, bev=0); cyl(.038, .012, (.6, -.2, .98), M(ACC, 'metal'), n=14, r2=.02, bev=0); cyl(.007, .014, (.6, -.2, .99), steel(), n=8); cyl(.012, .005, (.6, -.2, .998), steel(), n=8)
     stack([(0, .064, .064, .018, M(WHITE)), (.03, .07, .07, .02, M(BLUE)), (.07, .078, .078, .022, M(WHITE)), (.098, .084, .084, .024, M(WHITE)), (.1, .092, .092, .027, M(INK)), (.112, .092, .092, .027, M(INK)), (.12, .07, .07, .02, M(INK))], (1.58, .22, .94))
     with grp((-.7, -.1, .94), (0, 0, 14)):   # promise sign in a clear holder
         stack([(0, .28, .1, .015, M(BLUE)), (.018, .28, .1, .015, M(BLUE)), (.028, .24, .05, .01, M(BLUE))]); box((.28, .006, .17), (0, 0, .11), M(WHITE), bev=.001); [box((.012, .016, .17), (x, 0, .11), steel(), bev=.003) for x in (-.142, .142)]
@@ -257,7 +259,7 @@ with part('low_case', (2.72, 3.0, 0)):
     cabinet_B(1.7, 1.13, [.34, .73], None)
     for k, z in enumerate((.34, .73)): [goods(-.68 + i * .34, .02, z, i * 3 + 1 + k * 5, .95) for i in range(5)]
     laptop((-.45, 0, 1.13), (0, 0, 8), 0); stand_headphones((.66, 0, 1.13), ACC)
-with part('old_shelf', (-2.95, 3.29, 0)):
+with part('old_shelf', (-1.0, 3.41, 0), (0, 0, 180)):   # in the workroom, on the wall it shares with the shop
     for z in (1.295, 1.735):
         board(1.5, .3, z, 0, 0, True, 3)
         for i in range(5): goods(-.58 + i * .29, -.15, z, i * 3 + int(z * 10), .9)
@@ -412,7 +414,7 @@ with part('pc_window'):
         for a in range(6): box((.018, .007, .0015), (x + cos(a * 1.047) * .012, y + sin(a * 1.047) * .012, .0015), M(c, 'emit', .6), bev=0, rot=(0, 0, a * 60 + 25))
         cyl(.005, .003, (x, y, .002), M('2a3142'), bev=0)
     box((.19, .04, .002), (0, -.03, 0), M('dfe5ec')); box((.19, .005, .0026), (0, -.054, 0), M(ACC, 'emit', 1.2), bev=0); text('FIG GPU', .02, (0, -.03, .0012), M(BLUE), ex=.0004)
-for f in ('treats.py', 'upgrades.py'): exec(open(os.path.join(HERE, f), encoding='utf8').read())
+for f in ('treats.py', 'upgrades.py', 'bins.py'): exec(open(os.path.join(HERE, f), encoding='utf8').read())
 prop_tops = tops[:]
 
 

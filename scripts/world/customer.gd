@@ -7,6 +7,7 @@ var info := {}
 var purpose := ""  ## "repair", "buy", "collect" or "talk"
 var job: RepairJob
 var waited := 0.0
+var new_here := false  ## has not rung the bell yet
 var greeted := ""  ## the last purpose they announced
 var walking := false
 var leaving := false
@@ -134,6 +135,25 @@ func tap_card(reader: Vector3) -> void:
 	t.parallel().tween_property(_model, "rotation:x", 0.14, 0.5).set_trans(Tween.TRANS_SINE)
 	t.tween_interval(0.35)
 	await t.finished
+
+
+## Reaches out and taps something, such as the bell on the counter.
+func tap(what: Vector3) -> void:
+	if _reach:
+		return
+	var reach := Reach.new()
+	_reach = reach
+	reach.target = what + Vector3(0, 0.05, 0.03)
+	_skeleton.add_child(reach)
+	var t := create_tween()
+	t.tween_property(reach, "amount", 1.0, 0.35).set_trans(Tween.TRANS_SINE)
+	await t.finished
+	t = create_tween()
+	t.tween_property(reach, "amount", 0.0, 0.4).set_trans(Tween.TRANS_SINE)
+	t.tween_callback(func() -> void:
+		reach.queue_free()
+		if _reach == reach:
+			_reach = null)
 
 
 ## Puts the card away and takes the bag.

@@ -342,7 +342,7 @@ func show_computer(tab := "shelf") -> void:
 
 func _stock_rows(v: VBoxContainer, tab: String) -> void:
 	var walled := tab == "parts" and Shop.has("parts_wall")
-	_wrap(v, "Orders arrive by courier in about ten seconds." + (" Shelf batteries are the same ones you use in repairs." if tab == "shelf" else "") + (" The parts wall orders more by itself when you have fewer than the number you set. Zero turns it off." if walled else ""), 16)
+	_wrap(v, "Orders arrive by courier in about ten seconds." + (" These are only for customers. Repairs use the parts on the next tab." if tab == "shelf" else " These are only for your repairs, and live on the workroom shelves." if tab == "parts" else "") + (" The parts wall orders more by itself when you have fewer than the number you set. Zero turns it off." if walled else ""), 16)
 	var grid := GridContainer.new()
 	grid.columns = 7 if tab == "shelf" or walled else 4
 	grid.add_theme_constant_override("h_separation", 14)
@@ -352,7 +352,7 @@ func _stock_rows(v: VBoxContainer, tab: String) -> void:
 		_label(grid, h, 15, GOLD)
 	for id in Shop.ITEMS:
 		var item: Dictionary = Shop.ITEMS[id]
-		if (item.tab != tab and not (walled and id == "battery")) or not Shop.available(item):
+		if item.tab != tab or not Shop.available(item):
 			continue
 		_label(grid, item.name, 18, CREAM).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var count := _label(grid, str(Shop.stock[id]), 18, CREAM)
@@ -407,7 +407,7 @@ func _watch(c: Control, update: Callable) -> void:
 func show_welcome() -> void:
 	var v := _open(620)
 	_label(v, "Welcome to Fig Tree Electronics Repair", 28, GOLD, true)
-	_wrap(v, "Agree a price at the counter, fix the device at the workbench behind you, then hand it back.", 18)
+	_wrap(v, "Agree a price at the counter, fix the device at the workbench behind you or the one in the workroom, then hand it back. New customers ring the bell.", 18)
 	for r in [["Flip the sign to open.", "The clock runs from 8 AM, and the door locks itself at 8 PM."],
 			["Watch the bar over their head.", "New customers leave if nobody serves them in time."],
 			["Today or tomorrow?", "Today pays more, but it is due within four hours. Miss that and you lose the tip and some of the price."],

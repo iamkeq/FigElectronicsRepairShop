@@ -11,6 +11,8 @@ Open the folder in Godot 4.7 and press F5.
 - At the bench: left click to work, drag wires, right click or R to turn a part, Esc to step away
 
 The game saves at the end of each day. Buy stock, parts and shop upgrades at the computer.
+Repairs can be done at the front bench or in the workroom behind it. New customers ring the bell on the counter.
+Repair parts are your own supply, kept on the workroom shelves and never mixed with what is for sale.
 
 ## Artwork
 
@@ -24,6 +26,7 @@ The finished models are in `assets/`. To change them, edit a script and run it a
 - `tools/blender/furniture.py`: three cabinet and chair styles side by side; the angular style C is kept for a later shop upgrade
 - `tools/blender/people.py`: the angular faces and clothes (its input is the earlier, smoother `assets/people` from the git history)
 - `tools/blender/street.py`, `neon.py`, `treats.py`, `upgrades.py`: the street outside, the neon sign, the coffee and snacks, and the shop upgrades
+- `tools/blender/backroom.py` and `bins.py`: the workroom behind the shop, and the bins its repair parts are kept in
 - `tools/blender/devices.py` and `devices_more.py`: every device opened on the workbench, its parts, and the screws and trays (saved as `devices.glb`)
 - `tools/blender/signs.py`: the five sign designs the neon one was picked from
 - `tools/style_examples.py`: the three art styles compared at the start
@@ -39,7 +42,7 @@ The finished models are in `assets/`. To change them, edit a script and run it a
 - `scripts/repair/detail.gd`: small marks drawn while the game runs, such as the winding arrow on the cassette player
 - `scripts/world/`: the customers, the low-poly shape builder, the store (`modern_room.gd`)
   and the plain one it is based on (`shop_room.gd`)
-- `tests/`: automated play-throughs (`play_day`, `devices` and `week`) and a check of the generated customers (`looks`), using their own save files
+- `tests/`: automated play-throughs (`play_day`, `devices`, `back_room` and `week`) and a check of the generated customers (`looks`), using their own save files
 
 To add a device, extend `RepairDevice`, build its model, fill in `find_problem()`, then list it in
 `Guests.REPAIRS` and `_make_device()` in `main.gd`.

@@ -10,10 +10,13 @@ const PURPLE := Color("4b3566")
 const CABINETS: Array[Vector3] = [Vector3(-3.62, 0, 0.75), Vector3(-3.62, 0, 1.6)]
 const COFFEE := Vector3(-0.95, 0, 3.34)
 const READER := Vector3(-0.13, 0.94, -0.06)
+const BELL := Vector3(-1.05, 1.01, -0.15)
 const VENDING := Vector3(-3.6, 0, 2.47)
 const PRESS := Vector3(3.65, 0, -2.25)
 const LOCKERS := Vector3(1.2, 0, -0.35)
-const SAM_DESK := Vector3(-3.65, 0, -2.2)
+const SAM_DESK := Vector3(-3.65, 0, -5.1)
+const BACK := Vector3(-0.9, 0, -3.7)  ## from the front workbench to the one in the workroom
+const WALL_Z := -3.4  ## the wall between the two
 
 var stock_spots := {}
 var door_sign: Label3D
@@ -25,6 +28,7 @@ var reader_light: MeshInstance3D
 var screens: Array[Node3D] = []
 var clock_hands := {}
 var locker_doors: Array[Node3D] = []
+var rings := 0  ## times the counter bell has rung today
 var _time := 0.0
 
 
@@ -67,6 +71,7 @@ func _ready() -> void:
 	_front()
 	_counter()
 	_workbench()
+	_back_room()
 	_shelf()
 	_decor()
 	_clutter()
@@ -238,6 +243,15 @@ func _counter() -> void:
 	Kit.box(computer, Vector3(0.42, 0.025, 0.14), Vector3(0, 0.014, 0.21), Color("c9b080"), 0.008)
 	Kit.label(computer, "STOCK", Vector3(0, 0.3, 0.112), 0.07, Color("8dffd2"))
 	Kit.label(computer, "& PRICES", Vector3(0, 0.22, 0.112), 0.045, Color("ffd27a"))
+
+
+func _back_room() -> void:
+	pass
+
+
+func ring_bell() -> void:
+	rings += 1
+	Sfx.play("ding")
 
 
 func _workbench() -> void:

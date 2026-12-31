@@ -32,12 +32,12 @@ func _job(kind: String) -> RepairJob:
 
 func _parts() -> void:
 	Shop.stock.fuse = 0
-	Shop.stock.battery = 1
+	Shop.stock.cell = 1
 	await wait(1.2)
 	check(main.parcels.is_empty(), "nothing is ordered without the parts wall")
 	check(Shop.buy_upgrade("parts_wall"), "bought the parts wall")
 	await wait(1.2)
-	check(main.parcels.count("fuse") == 1 and main.parcels.count("battery") == 3, "it orders what is short, once")
+	check(main.parcels.count("fuse") == 1 and main.parcels.count("cell") == 3, "it orders what is short, once")
 	check("The parts wall ordered" in main.hud._toast.text and "for $" in main.hud._toast.text, "it says what it ordered and what that cost")
 	var cash := Shop.cash
 	await wait(1.2)
@@ -45,7 +45,7 @@ func _parts() -> void:
 	Engine.time_scale = 6.0
 	await until("the courier", func() -> bool: return main.parcels.is_empty(), 30.0)
 	Engine.time_scale = 1.0
-	check(Shop.stock.fuse == 1 and Shop.stock.battery == 4, "stock is back to the numbers set")
+	check(Shop.stock.fuse == 1 and Shop.stock.cell == 4, "stock is back to the numbers set")
 	Shop.set_keep("fuse", 0)
 	Shop.stock.fuse = 0
 	await wait(1.2)

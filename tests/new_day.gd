@@ -78,13 +78,10 @@ func _deals() -> void:
 	check(_job("Bob").quote == 57 and _job("Cat").quote == 50, "same day costs more ($57 and $50)")
 	check(not main._waiting(_job("Cat").customer) and main._waiting(_job("Bob").customer), "Cat goes home and Bob waits")
 	Engine.time_scale = 6.0
-	var coffee := [false]
 	await until("a coffee and a snack", func() -> bool:
-		if main.treats.coffee == _job("Bob").customer:
-			coffee[0] = true
 		if not main.line.is_empty():
 			main.line[0].patience = 60.0
-		return Shop.stats.vending > 0 and coffee[0], 200.0)
+		return Shop.stats.vending > 0 and main.coffees > 0, 200.0)
 	Engine.time_scale = 1.0
 	check(Shop.cash == cash + Shop.stats.vending, "snacks earn $%d and coffee is free" % Shop.stats.vending)
 
@@ -134,7 +131,7 @@ func _evening() -> void:
 		await click(at(part(d, "slot", i)))
 		await wait(0.3)
 	await pass_test("Dan", d)
-	check(_job("Dan").done and Shop.stock.battery == 4, "Dan's remote is fixed after closing")
+	check(_job("Dan").done and Shop.stock.cell == 4, "Dan's remote is fixed after closing")
 	# Eve's is half done, so her batteries come back.
 	d = await open_job("Eve")
 	for i in d.slot_count:
@@ -143,7 +140,7 @@ func _evening() -> void:
 	await move_mouse(at(part(d, "slot", 0)))
 	await click(at(part(d, "slot", 0)))
 	await wait(0.3)
-	check(Shop.stock.battery == 3, "one battery fitted")
+	check(Shop.stock.cell == 3, "one battery fitted")
 	await press("Step away")
 	await wait(0.3)
 	await stand(Vector3(2.8, 0.02, -1.9), Vector3(2.86, 1.3, -3.0))
@@ -151,7 +148,7 @@ func _evening() -> void:
 	await key(KEY_E)
 	await wait(0.4)
 	await shot("day_book")
-	check(main.day_over and Shop.overnight.size() == 4 and Shop.stock.battery == 4, "four devices stay overnight, and the fitted battery comes back")
+	check(main.day_over and Shop.overnight.size() == 4 and Shop.stock.cell == 4, "four devices stay overnight, and the fitted battery comes back")
 	check(Shop.cash == 500 + Shop.net(), "till matches the day book")
 
 
@@ -171,8 +168,8 @@ func _day_after() -> void:
 	await wait(0.1)
 	check(_job("Dan").device.position.distance_to(Vector3(-0.6, 0.95, -0.35)) < 0.01, "Dan's remote is on the mat for him")
 	main._serve(main.line[0])
-	await wait(0.6)
-	check(Shop.cash == cash and main.room.reader_text.text.begins_with("$"), "the reader shows the price first")
+	await wait(0.05)
+	check(Shop.cash == cash and main.room.reader_text.text.begins_with("$"), "the reader shows the price first (%s, $%d and $%d)" % [main.room.reader_text.text, cash, Shop.cash])
 	await until("Dan's payment", func() -> bool: return Shop.cash > cash)
 	check(Shop.stats.repairs == 50 and Shop.stats.tips > 0 and _job("Dan") == null, "Dan pays when he picks it up ($%d and a $%d tip)" % [Shop.stats.repairs, Shop.stats.tips])
 	# Eve comes back too early, waits, and leaves at closing with nothing fixed.

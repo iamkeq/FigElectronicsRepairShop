@@ -186,7 +186,7 @@ func _show_tray_counts() -> void:
 		if tray:
 			var bare: int = tray.get_meta("bare")
 			for i in range(bare, tray.get_child_count()):
-				tray.get_child(i).visible = Shop.stock[item] > (i - bare if item == "battery" else 0)
+				tray.get_child(i).visible = Shop.stock[item] > (i - bare if item == "cell" else 0)
 
 
 ## Everything to keep in view at the bench: the device, its trays, the screw dish and the lifted cover.
