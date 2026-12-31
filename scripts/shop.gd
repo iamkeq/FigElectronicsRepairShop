@@ -6,7 +6,7 @@ signal upgraded(id: String)
 
 ## Everything the shop can hold. "sell" is the starting shelf price; 0 means repair part only.
 ## Repairs only ever use what is on the "parts" tab, and customers only ever buy what is on the "shelf" tab.
-## "needs" hides an item until that upgrade is owned.
+## "needs" hides an item until that upgrade is owned. "place" is the smallest shop an upgrade fits in.
 const ITEMS := {
 	"battery": {"name": "AA battery", "cost": 2, "sell": 4, "start": 8, "tab": "shelf"},
 	"cable": {"name": "Charging cable", "cost": 4, "sell": 10, "start": 3, "tab": "shelf"},
@@ -16,6 +16,8 @@ const ITEMS := {
 	"gamepad": {"name": "Controller", "cost": 18, "sell": 38, "start": 1, "tab": "shelf"},
 	"speakers": {"name": "Speakers", "cost": 20, "sell": 42, "start": 1, "tab": "shelf"},
 	"monitor": {"name": "Monitor", "cost": 70, "sell": 125, "start": 0, "tab": "shelf", "needs": "monitors"},
+	"tv": {"name": "Big television", "cost": 190, "sell": 330, "start": 0, "tab": "shelf", "needs": "tvs"},
+	"game_pc": {"name": "Gaming PC", "cost": 380, "sell": 620, "start": 0, "tab": "shelf", "needs": "game_pcs"},
 	"cell": {"name": "Spare AA battery", "cost": 2, "sell": 0, "start": 8, "tab": "parts"},
 	"fuse": {"name": "Glass fuse", "cost": 3, "sell": 0, "start": 1, "tab": "parts"},
 	"phone_screen": {"name": "Phone screen", "cost": 28, "sell": 0, "start": 1, "tab": "parts"},
@@ -50,6 +52,11 @@ const UPGRADES := {
 	"pc_builds": {"name": "PC building sign", "cost": 200, "text": "Customers order custom PCs."},
 	"helper": {"name": "Hire Sam", "cost": 150, "text": "Hand Sam a repair. Wages are $35 a day.", "bought": "Sam works here now."},
 	"screen_press": {"name": "Screen press machine", "cost": 380, "text": "Swaps phone screens by itself."},
+	"arcade_3": {"name": "Arcade: Turbo", "cost": 420, "text": "A racing game for the new wing.", "place": 1},
+	"arcade_4": {"name": "Arcade: Bricks", "cost": 480, "text": "One more game, and more visitors.", "place": 1},
+	"tvs": {"name": "Television display", "cost": 450, "text": "Sell big televisions.", "place": 1},
+	"game_pcs": {"name": "Gaming PC display", "cost": 900, "text": "Sell finished gaming PCs.", "place": 2},
+	"helper_2": {"name": "Hire Ray", "cost": 600, "text": "A second pair of hands, quick and careful. Wages are $60 a day.", "bought": "Ray works here now.", "place": 2},
 }
 
 ## What the parts wall keeps in the drawers until the player says otherwise. Only cheap parts, so it never empties the till.
@@ -57,7 +64,8 @@ const KEEP := {"cell": 4, "fuse": 1, "capacitor": 2, "hdmi": 1, "belt": 1, "stic
 
 const START_CASH := 120
 const WAGE := 35
-const STATS := ["repairs", "tips", "sales", "arcade", "vending", "orders", "upgrades", "fines", "rewards"]
+const WAGE_2 := 60
+const STATS := ["repairs", "tips", "sales", "arcade", "vending", "orders", "upgrades", "fines", "rewards", "moving"]
 
 var save_path := "user://save.json"
 var running := false  ## false until the player picks Continue or New game
@@ -66,6 +74,8 @@ var cash := 0
 var stock := {}
 var prices := {}
 var owned: Array = []
+var place := 0  ## which of Places.ALL the shop is in
+var moving_to := -1  ## the bigger shop that has been paid for; the movers come once the day is done
 var keep := {}  ## the fewest of each part the parts wall lets you have
 var stats := {}
 var jobs_done := 0
@@ -88,6 +98,8 @@ func new_game() -> void:
 	day = 1
 	cash = START_CASH
 	owned.clear()
+	place = 0
+	moving_to = -1
 	recent_guests = []
 	recent_lines = []
 	recent_kinds = []
@@ -115,15 +127,15 @@ func has(upgrade: String) -> bool:
 
 
 func available(entry: Dictionary) -> bool:
-	return not entry.has("needs") or has(entry.needs)
+	return (not entry.has("needs") or has(entry.needs)) and place >= entry.get("place", 0)
 
 
 func rent() -> int:
-	return 60 + 10 * mini(day - 1, 9)
+	return 60 + 10 * mini(day - 1, 9) + Places.here().rent
 
 
 func wages() -> int:
-	return WAGE if has("helper") else 0
+	return (WAGE if has("helper") else 0) + (WAGE_2 if has("helper_2") else 0)
 
 
 ## Money in, filed under one of the STATS.
@@ -184,22 +196,37 @@ func buy_upgrade(id: String) -> bool:
 	return true
 
 
+## Pays for a bigger shop. Everything is moved there overnight.
+func buy_place(id: int) -> bool:
+	if id <= place or moving_to >= 0 or not spend(Places.ALL[id].price, "moving"):
+		return false
+	moving_to = id
+	changed.emit()
+	return true
+
+
 func net() -> int:
 	return stats.repairs + stats.tips + stats.sales + stats.arcade + stats.vending + stats.rewards - stats.orders - stats.upgrades \
-		- stats.fines - rent() - wages()
+		- stats.fines - stats.moving - rent() - wages()
 
 
 ## Pays the bills, moves on to the next morning and saves. Called when the day is closed.
 func finish_day() -> void:
 	cash -= rent() + wages()
+	var old := place
+	if moving_to > place:
+		place = moving_to
 	day += 1
 	save_game()
 	day -= 1
+	place = old  # still here until the summary is closed
 	changed.emit()
 
 
 func next_day() -> void:
 	day += 1
+	place = maxi(place, moving_to)
+	moving_to = -1
 	start_day()
 
 
@@ -227,7 +254,7 @@ func has_save() -> bool:
 func save_game() -> void:
 	var f := FileAccess.open(save_path, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"day": day, "cash": cash, "stock": stock, "prices": prices, "owned": owned, "case": case, "excused": excused, "keep": keep, "recent_guests": recent_guests, "recent_lines": recent_lines, "recent_kinds": recent_kinds, "overnight": var_to_str(overnight)}))
+		f.store_string(JSON.stringify({"day": day, "cash": cash, "stock": stock, "prices": prices, "owned": owned, "place": place, "case": case, "excused": excused, "keep": keep, "recent_guests": recent_guests, "recent_lines": recent_lines, "recent_kinds": recent_kinds, "overnight": var_to_str(overnight)}))
 
 
 func load_game() -> bool:
@@ -241,6 +268,7 @@ func load_game() -> bool:
 	cash = int(data.cash)
 	case = data.get("case", {})
 	excused = data.get("excused", false)
+	place = clampi(int(data.get("place", 0)), 0, Places.ALL.size() - 1)
 	for id in ITEMS:
 		stock[id] = int(data.stock.get(id, ITEMS[id].start))
 		prices[id] = int(data.prices.get(id, ITEMS[id].sell))

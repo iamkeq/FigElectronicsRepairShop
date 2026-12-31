@@ -80,7 +80,7 @@ const SHADY_PAINT := {"c9543f": "4a4652", "963f2f": "35323c", "5b5a3e": "2c2a35"
 
 const THANKS := ["You're a wizard!", "Good as new. Better, even.", "I'm telling everyone about this place.", "I could hug you. I won't, but I could.", "It works! I had already said goodbye to it.",
 	"You have no idea how happy this makes me.", "It was dead! You all saw it! It was dead!", "I promise to never do that to it again.", "I'd shake your hand, but I'm holding it. It works!"]
-const WANTS := {"battery": [4, 6], "cable": [1, 14], "headphones": [1, 38], "mouse": [1, 24], "keyboard": [1, 42], "gamepad": [1, 48], "speakers": [1, 54], "monitor": [1, 160]}
+const WANTS := {"battery": [4, 6], "cable": [1, 14], "headphones": [1, 38], "mouse": [1, 24], "keyboard": [1, 42], "gamepad": [1, 48], "speakers": [1, 54], "monitor": [1, 160], "tv": [1, 410], "game_pc": [1, 760]}
 
 
 ## Written by hand. Mr. Smith and Priya belong together.
@@ -157,7 +157,7 @@ static func for_day(day: int, rng: RandomNumberGenerator) -> Array:
 			first = REPAIRS.keys().filter(func(k: String) -> bool: return REPAIRS[k].day == day)
 			_shuffle(first, rng)
 			first = first.slice(0, 2)
-		for i in mini(3 + day / 2, 6):
+		for i in mini(3 + day / 2, 6) + 2 * Shop.place:
 			if i < first.size():
 				_note(first[i])
 			list.append(_repair(first[i] if i < first.size() else _deal(_kinds(day), rng), rng))
@@ -169,10 +169,10 @@ static func for_day(day: int, rng: RandomNumberGenerator) -> Array:
 			list.append(_upgrade(better[i], rng))
 		if rng.randf() < 0.5:
 			list.append(_shady(rng))
-		for i in 2 + (1 if Shop.has("monitors") else 0):
+		for i in 2 + (1 if Shop.has("monitors") else 0) + Shop.place:
 			list.append(_shopper(rng))
 		_shuffle(list, rng)
-	for u in ["arcade_1", "arcade_2"]:
+	for u in ["arcade_1", "arcade_2", "arcade_3", "arcade_4"]:
 		if Shop.has(u):
 			for i in 2:
 				list.insert(rng.randi_range(0, list.size()), player(rng))

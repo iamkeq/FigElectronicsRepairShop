@@ -10,7 +10,10 @@ func run_test() -> void:
 	open_shop()
 	await wait(0.3)
 	for u in Shop.UPGRADES:
-		check(Shop.buy_upgrade(u), "bought " + u)
+		if Shop.UPGRADES[u].get("place", 0) > 0:
+			check(not Shop.buy_upgrade(u), u + " does not fit here")
+		else:
+			check(Shop.buy_upgrade(u), "bought " + u)
 	check(not Shop.buy_upgrade("meter"), "cannot buy the same upgrade twice")
 	check(main.workers.size() == 2, "Sam and the screen press are here")
 	var kinds := {}

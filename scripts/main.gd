@@ -7,9 +7,10 @@ const AT_COUNTER := Vector3(-0.6, 0, 0.42)
 const SHELF_SPOTS := {
 	"battery": Vector3(2.85, 0, 1.2), "cable": Vector3(2.85, 0, 0.8), "headphones": Vector3(2.85, 0, 1.6),
 	"mouse": Vector3(2.8, 0, -0.5), "keyboard": Vector3(2.8, 0, -0.7), "gamepad": Vector3(2.8, 0, -0.6), "speakers": Vector3(2.8, 0, -0.6),
-	"monitor": Vector3(2.9, 0, 2.6),
+	"monitor": Vector3(2.9, 0, 2.6), "tv": Vector3(2.75, 0, -4.9), "game_pc": Vector3(2.75, 0, -2.6),
 }
 const WAIT_SPOTS: Array[Vector3] = [Vector3(0.6, 0, 2.75), Vector3(1.3, 0, 2.75), Vector3(2.0, 0, 2.75), Vector3(2.7, 0, 2.75)]
+const MORE_SEATS: Array[Vector3] = [Vector3(4.4, 0, 2.75), Vector3(5.1, 0, 2.75), Vector3(5.8, 0, 2.75), Vector3(5.0, 0, -5.95), Vector3(5.8, 0, -5.95)]  ## in the bigger shops
 const QUEUE: Array[Vector3] = [AT_COUNTER, Vector3(-1.35, 0, 0.75), Vector3(-2.1, 0, 1.0), Vector3(-2.15, 0, 1.9), Vector3(-1.5, 0, 2.35)]  ## spread out, so nobody hides behind the first
 const RACK_X: Array[float] = [-1.62, -1.06, -0.5, 0.06, 0.62, 1.18]  ## one device each, so this is how many jobs you can hold
 const BENCH := Vector3(-0.2, 0.906, -2.85)
@@ -37,6 +38,7 @@ signal reload_wanted
 ## Set by the automated play-through so it never grabs the real mouse.
 static var hands_off := false
 static var walk_ins := true
+static var moved_in := false  ## the shop moved last night
 static var skip_welcome := false  ## tests start straight away
 ## In a browser the mouse is only captured after a click, and Esc frees it without telling the game.
 static var web := OS.has_feature("web")
@@ -49,14 +51,14 @@ var visitors: Array = []
 var line: Array[Customer] = []
 var people: Array[Customer] = []
 var jobs: Array[RepairJob] = []
-var rack: Array = [null, null, null, null, null, null]  ## shown above both benches, so you can work at either
+var rack: Array = []  ## one slot for each job the shop has room for, shown above both benches, so you can work at either
 var ready_spots: Array = [null, null, null]  ## finished devices on the counter
 var lockers: Array = [null, null, null, null]  ## finished jobs waiting behind the locker doors
 var pickups: Array = []  ## people coming back for yesterday's devices: {job, at}
 var treats := {"coffee": null, "vending": null}  ## who is using each machine
 var coffees := 0  ## cups and doughnuts taken today
 var flags := {}
-var cabinets: Array = [null, null]  ## who is playing each arcade cabinet
+var cabinets: Array = [null, null, null, null]  ## who is playing each arcade cabinet
 var workers: Array[Worker] = []
 var parcels: Array[String] = []  ## ordered, not delivered yet
 var minutes := OPENING
@@ -78,6 +80,7 @@ var rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	_actions()
+	rack.resize(Places.here().jobs)
 	rng.randomize()
 	var ask := not Shop.running and Shop.has_save() and Shop.load_game()  # so the title screen shows the saved shop
 	add_child(room)
@@ -100,12 +103,13 @@ func _ready() -> void:
 		Shop.new_game()
 		_reload())
 	hud.next_day_pressed.connect(func() -> void:
+		moved_in = Shop.moving_to >= 0
 		Shop.next_day()
 		_reload())
 	Shop.upgraded.connect(_upgraded)
 	Interactable.make(self, Vector3(0.55, 0.5, 0.5), Vector3(0.35, 1.18, -0.35),
 		func() -> String: return "Check stock and prices", _use_computer, room.computer)
-	Interactable.make(self, Vector3(0.45, 1.9, 2.55), Vector3(1.38, 1.05, -5.2),
+	Interactable.make(self, Vector3(0.45, 1.9, 2.55), Vector3(1.38 + (ModernRoom.PARTS_MOVE if Places.bigger() else 0.0), 1.05, -5.2),
 		func() -> String: return "Order repair parts", _use_computer.bind("parts"))
 	Interactable.make(self, Vector3(0.6, 0.5, 0.3), Vector3(-2.52, 1.6, 3.6),
 		_sign_prompt, _use_sign, room.door_sign_node)
@@ -135,7 +139,7 @@ func _ready() -> void:
 		_resume()
 	opened = true
 	_bring_back()
-	for u in ["helper", "screen_press"]:
+	for u in ["helper", "helper_2", "screen_press"]:
 		if Shop.has(u):
 			_hire(u)
 	visitors = Guests.for_day(Shop.day, rng)
@@ -144,7 +148,10 @@ func _ready() -> void:
 	gap = 32.0 if Shop.day == 1 else clampf(480.0 / visitors.size(), 24.0, 45.0)
 	_mouse(false)
 	_list_jobs()
-	if web:
+	if moved_in:
+		moved_in = false
+		hud.toast("Welcome to %s! Everything you own came along. Have a look round, then flip the sign when you are ready." % Places.here().name, 12)
+	elif web:
 		hud.toast("Click to look with the mouse, or use the arrow keys. Go to the door and press E to flip the sign to OPEN.", 10)
 	elif Shop.day == 1:
 		hud.toast("Good morning! Go to the door and press E to flip the sign to OPEN.", 8)
@@ -441,8 +448,8 @@ func _may_arrive(v: Dictionary) -> bool:
 		return false
 	match v.purpose:
 		"play": return _free_cabinet() >= 0
-		"repair": return people.filter(func(p: Customer) -> bool: return p.info.purpose == "repair").size() < 4
-	return people.size() < 7 and line.size() < QUEUE.size()
+		"repair": return people.filter(func(p: Customer) -> bool: return p.info.purpose == "repair").size() < 4 + Shop.place
+	return people.size() < 7 + 2 * Shop.place and line.size() < QUEUE.size()
 
 
 func _all_served() -> bool:
@@ -475,9 +482,10 @@ func _arrive(v: Dictionary) -> void:
 			_send_home(c)
 	elif v.purpose == "buy":
 		var stop: Vector3 = SHELF_SPOTS.get(v.item, SHELF_SPOTS.battery)
-		c.walk([DOOR, Vector3(-0.8, 0, 2.0), stop] as Array[Vector3])
+		stop += Places.shift()
+		c.walk(([DOOR, Vector3(-0.8, 0, 2.0)] as Array[Vector3]) + Places.way(Vector3(-0.8, 0, 2.0), stop))
 		await c.arrived
-		c.face(Vector3(4, 0, stop.z))
+		c.face(stop + Vector3.RIGHT)
 		await get_tree().create_timer(2.5).timeout
 		if is_instance_valid(c) and not c.leaving:
 			_join_line(c)
@@ -504,13 +512,18 @@ func _join_line(c: Customer) -> void:
 	_shuffle_line()
 
 
+## How somebody walks there from where they are: through the door, and round whatever is in the way.
+func _route(c: Customer, to: Vector3) -> Array[Vector3]:
+	if c.position.z > 3.3:
+		return ([DOOR] as Array[Vector3]) + Places.way(DOOR, to)
+	return Places.way(c.position, to)
+
+
 func _shuffle_line() -> void:
 	for i in line.size():
 		var spot := QUEUE[mini(i, QUEUE.size() - 1)] + Vector3(-0.3, 0, 0.3) * maxi(0, i - QUEUE.size() + 1)
-		var path: Array[Vector3] = [spot]
-		if line[i].position.z > 3.3:
-			path.push_front(DOOR)
-		elif line[i].position.x > 1.5 and Shop.has("lockers"):  # round the lockers
+		var path := _route(line[i], spot)
+		if line[i].position.z < 3.3 and line[i].position.x > 1.5 and path.size() == 1 and Shop.has("lockers"):  # round the lockers
 			path.push_front(Vector3(1.9, 0, 1.35))
 		if line[i].position.distance_to(spot) > 0.06:
 			line[i].walk(path)
@@ -571,7 +584,7 @@ func _send_home(c: Customer) -> void:
 	c.calm()
 	c.hold("")
 	_leave_cabinet(c)
-	c.walk([Vector3(-0.9, 0, 1.6), DOOR, OUTSIDE] as Array[Vector3])
+	c.walk(Places.way(c.position, Vector3(-0.9, 0, 1.6)) + ([DOOR, OUTSIDE] as Array[Vector3]))
 	await c.arrived
 	people.erase(c)
 	flags[c.info.id + "_gone"] = true
@@ -708,10 +721,7 @@ func _treat(c: Customer, what: String) -> void:
 	c.set_meta("seat", -1)
 	var machine: Vector3 = ShopRoom.COFFEE if what == "coffee" else ShopRoom.VENDING
 	var spot := machine + (Vector3(0.1, 0, -0.72) if what == "coffee" else Vector3(0.85, 0, 0))
-	var path: Array[Vector3] = [spot]
-	if c.position.z > 3.3:
-		path.push_front(DOOR)
-	c.walk(path)
+	c.walk(_route(c, spot))
 	await c.arrived
 	if treats[what] != c or not _waiting(c):
 		return
@@ -734,13 +744,13 @@ func _treat(c: Customer, what: String) -> void:
 
 func _sit(c: Customer) -> void:
 	var taken := people.filter(func(p: Customer) -> bool: return p != c).map(func(p: Customer) -> int: return p.get_meta("seat", -1))
-	for i in WAIT_SPOTS.size():
+	var spots := WAIT_SPOTS.duplicate()
+	if Places.bigger():
+		spots.append_array(MORE_SEATS)
+	for i in spots.size():
 		if not i in taken:
 			c.set_meta("seat", i)
-			var path: Array[Vector3] = [Vector3(WAIT_SPOTS[i].x, 0, 1.9), WAIT_SPOTS[i]]
-			if c.position.z > 3.3:
-				path.push_front(DOOR)
-			c.walk(path)
+			c.walk(_route(c, Vector3(spots[i].x, 0, 1.9 if spots[i].z > 0 else -5.2)) + ([spots[i]] as Array[Vector3]))
 			break
 
 
@@ -815,7 +825,8 @@ func _make_device(info: Dictionary) -> RepairDevice:
 
 ## Where the device in this slot leans, in the shop or in the workroom.
 static func rack_spot(i: int, back := false) -> Vector3:
-	return Vector3(RACK_X[i], 1.53, -3.06) + (ShopRoom.BACK if back else Vector3.ZERO)
+	var at := Vector3(RACK_X[i], 1.53, -3.06) if i < 6 else Vector3(2.18 + 0.56 * (i % 3), 1.53 + 0.52 * (i / 9), -3.06)  # the second shelf of the bigger shops
+	return at + (ShopRoom.BACK if back else Vector3.ZERO)
 
 
 ## Every job waits on the rack above the front bench and on the one in the workroom, so it can be done at either.
@@ -1219,7 +1230,7 @@ func _end_day() -> void:
 ## --- Arcade ---
 
 func _free_cabinet() -> int:
-	for i in 2:
+	for i in cabinets.size():
 		if Shop.has("arcade_%d" % (i + 1)) and cabinets[i] == null:
 			return i
 	return -1
@@ -1232,10 +1243,7 @@ func _play(c: Customer, rounds: int) -> void:
 		return
 	cabinets[i] = c
 	var at: Vector3 = ShopRoom.CABINETS[i]
-	var path: Array[Vector3] = [Vector3(at.x + 0.75, 0, at.z)]
-	if c.position.z > 3.3:
-		path.push_front(DOOR)
-	c.walk(path)
+	c.walk(_route(c, Vector3(at.x + 0.75, 0, at.z)))
 	await c.arrived
 	if not is_instance_valid(c) or cabinets[i] != c:
 		return
@@ -1264,7 +1272,7 @@ func _leave_cabinet(c: Customer) -> void:
 
 func _upgraded(id: String) -> void:
 	hud.toast(Shop.UPGRADES[id].get("bought", "%s is yours." % Shop.UPGRADES[id].name))
-	if id in ["helper", "screen_press"]:
+	if id in ["helper", "helper_2", "screen_press"]:
 		_hire(id)
 	elif id == "lockers":  # whatever is waiting for an owner who isn't here moves straight in
 		for j in jobs:
@@ -1280,11 +1288,12 @@ func _upgraded(id: String) -> void:
 
 func _hire(id: String) -> void:
 	var w := Worker.new()
-	var at := ShopRoom.PRESS
+	var at := ShopRoom.press_spot()
 	if id == "helper":
 		w.who = "Sam"
 		w.seconds = 40.0
 		w.quality = 0.8
+		w.turn = PI / 2
 		at = ShopRoom.SAM_DESK
 		w.bench_spot = at + Vector3(0, 0.925, 0)
 		var sam := Customer.new()
@@ -1294,13 +1303,27 @@ func _hire(id: String) -> void:
 		sam.rotation.y = -PI / 2
 		sam.worker = w
 		at = sam.position + Vector3(0, 1.0, 0)
+	elif id == "helper_2":
+		w.who = "Ray"
+		w.seconds = 30.0
+		w.quality = 0.95
+		at = ShopRoom.RAY_DESK
+		w.bench_spot = at + Vector3(0, 0.925, 0)
+		w.turn = PI
+		var ray := Customer.new()
+		ray.setup({"purpose": "", "name": "Ray", "model": "Worker_handyman_m", "paint": {"b0383a": "2f8f7a"}})
+		w.add_child(ray)
+		ray.position = at + Vector3(0, 0, -0.72)
+		ray.worker = w
+		at = ray.position + Vector3(0, 1.0, 0)
 	else:
 		w.who = "The screen press"
 		w.kinds = ["phone"]
 		w.seconds = 15.0
+		w.turn = PI / 2 if Places.bigger() else -PI / 2
 		w.quality = 1.0
 		w.bench_spot = at + Vector3(0, 0.9, 0)
-		at += Vector3(-0.1, 1.1, 0)
+		at += Vector3(0.1 if Places.bigger() else -0.1, 1.1, 0)
 	add_child(w)
 	workers.append(w)
 	w.finished.connect(_worker_done)
@@ -1333,7 +1356,7 @@ func _give_job(w: Worker) -> void:
 		return
 	_off_rack(j)
 	j.device.position = w.bench_spot
-	j.device.rotation = Vector3(0, PI / 2 if w.kinds.is_empty() else -PI / 2, 0)
+	j.device.rotation = Vector3(0, w.turn, 0)
 	w.start(j)
 	Sfx.play("place")
 	_list_jobs()

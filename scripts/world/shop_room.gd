@@ -7,14 +7,16 @@ const TRIM := Color("e8b25a")
 const WOOD := Color("c57a3f")
 const DARK_WOOD := Color("7a4329")
 const PURPLE := Color("4b3566")
-const CABINETS: Array[Vector3] = [Vector3(-3.62, 0, 0.75), Vector3(-3.62, 0, 1.6)]
+const CABINETS: Array[Vector3] = [Vector3(-3.62, 0, 0.75), Vector3(-3.62, 0, 1.6), Vector3(4.38, 0, -4.95), Vector3(4.38, 0, -5.8)]  ## the last two only fit in a bigger shop
 const COFFEE := Vector3(-0.95, 0, 3.34)
 const READER := Vector3(-0.13, 0.94, -0.06)
 const BELL := Vector3(-1.05, 1.01, -0.15)
 const VENDING := Vector3(-3.6, 0, 2.47)
 const PRESS := Vector3(3.65, 0, -2.25)
+const PRESS_WING := Vector3(4.37, 0, -3.95)
 const LOCKERS := Vector3(1.2, 0, -0.35)
 const SAM_DESK := Vector3(-3.65, 0, -5.1)
+const RAY_DESK := Vector3(2.3, 0, -3.78)
 const BACK := Vector3(-0.9, 0, -3.7)  ## from the front workbench to the one in the workroom
 const WALL_Z := -3.4  ## the wall between the two
 
@@ -30,6 +32,11 @@ var clock_hands := {}
 var locker_doors: Array[Node3D] = []
 var rings := 0  ## times the counter bell has rung today
 var _time := 0.0
+
+
+## The press stands against the old right-hand wall, or round the corner from it in a bigger shop.
+static func press_spot() -> Vector3:
+	return PRESS_WING if Places.bigger() else PRESS
 
 
 ## The card reader shows the price, then goes green.
@@ -328,7 +335,7 @@ func show_stock() -> void:
 		s.shown = Shop.stock[id]
 		for c in s.spot.get_children():
 			c.queue_free()
-		for i in mini(Shop.stock[id], 3 if id == "monitor" else 10):
+		for i in mini(Shop.stock[id], {"monitor": 3, "game_pc": 3, "tv": 1}.get(id, 10)):
 			_product(id, s.spot, Vector3(-0.1 + 0.2 * (i / 5), 0, (i % 5) * s.gap))
 
 
@@ -383,6 +390,10 @@ func show_upgrade(id: String) -> void:
 			_cabinet(CABINETS[0], Color("c9443c"), Color("ffd27a"), "FIG FIGHTERS")
 		"arcade_2":
 			_cabinet(CABINETS[1], Color("3f6fb0"), Color("7ff0e0"), "MOON MUNCHER")
+		"arcade_3":
+			_cabinet(CABINETS[2], Color("8a63e8"), Color("ff8a3d"), "TURBO")
+		"arcade_4":
+			_cabinet(CABINETS[3], Color("2f8f7a"), Color("ff5fa2"), "BRICKS")
 		"monitors":
 			Kit.box(self, Vector3(0.45, 0.9, 1.0), Vector3(3.75, 0.45, 2.95), DARK_WOOD, 0.02)
 			Kit.box(self, Vector3(0.5, 0.05, 1.05), Vector3(3.73, 0.92, 2.95), WOOD, 0.012)

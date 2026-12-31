@@ -4,6 +4,7 @@ class_name ModernRoom extends ShopRoom
 
 const BLUE := Color("1f63d8")
 const NAVY := Color("16243f")
+const PARTS_MOVE := 2.28  ## the workroom is wider in the bigger shops, with the parts shelves on its far wall
 const INSIDE := 4  ## the layer for the workroom, where neither the sun nor the shop lights reach
 const YELLOW := Color("ffc22b")
 ## Which model lies in each parts bin, and how big.
@@ -16,6 +17,8 @@ static var _props := {}
 var _store: Node3D = preload("res://assets/store/store.glb").instantiate()
 var _door: Node3D
 var _white_bench: Node3D
+var _place: Node3D  ## the building and street of a bigger shop; the first one is in store.glb
+var _wall: float = Places.here().wall
 var _lamps: Array[OmniLight3D] = []
 var _sun := DirectionalLight3D.new()
 var _daylight := DirectionalLight3D.new()
@@ -49,15 +52,18 @@ static func put(parent: Node, id: String, at: Vector3, turn := 0.0, size := 1.0)
 
 
 func _shell() -> void:
+	if Places.bigger():
+		_move_in()
 	for id in ["back_shell", "back_racks", "back_extras", "old_shelf"]:  # before they are lit, or the renderer loses count
-		_store.get_node(id).layers = INSIDE
+		if _store.has_node(id):
+			_store.get_node(id).layers = INSIDE
 	add_child(_store)
-	Kit.solid(self, Vector3(9, 0.2, 8), Vector3(0, -0.1, 0.2))
+	Kit.solid(self, Vector3(_wall + 5, 0.2, 8), Vector3((_wall - 4) / 2, -0.1, 0.2))
 	Kit.solid(self, Vector3(0.8, 3.0, 0.2), Vector3(-3.65, 1.5, -3.4))  # either side of the way through to the workroom
 	Kit.solid(self, Vector3(6.3, 3.0, 0.2), Vector3(0.9, 1.5, -3.4))
-	for x in [-4.05, 4.05]:
+	for x in [-4.05, _wall + 0.05]:
 		Kit.solid(self, Vector3(0.2, 3.0, 7.2), Vector3(x, 1.5, 0.2))
-	var street: MeshInstance3D = _store.get_node("street")
+	var street: MeshInstance3D = _outside("street")
 	street.layers = 2
 	street.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for i in street.mesh.get_surface_count():
@@ -73,8 +79,42 @@ func _shell() -> void:
 			street.set_surface_override_material(i, _street_lamps)
 
 
+## The same shop in a bigger building: the old walls and street go, and the sales racks move to the new far wall.
+func _move_in() -> void:
+	_place = load(Places.here().model).instantiate()
+	for id in ["shell", "back_shell", "front", "street"]:
+		var old := _store.get_node(id)
+		_store.remove_child(old)
+		old.free()
+	for id in ["back_shell", "back_fixtures"]:
+		_place.get_node(id).layers = INSIDE
+	add_child(_place)
+	_store.get_node("racks").position += Places.shift()
+	_store.get_node("back_racks").position.x += PARTS_MOVE
+	_store.get_node("sign_wall").position = Vector3((4.0 + _wall) / 2.0, 0.1, -7.0)
+	# The wing
+	Kit.solid(self, Vector3(_wall - 3.8, 0.2, 4), Vector3((_wall + 4) / 2, -0.1, -5.5))
+	Kit.solid(self, Vector3(_wall - 3.8, 3.0, 0.2), Vector3((_wall + 4) / 2, 1.5, -7.1))
+	Kit.solid(self, Vector3(0.2, 3.0, 3.8), Vector3(_wall + 0.1, 1.5, -5.3))
+	for x in Places.here().islands:
+		Kit.solid(self, Vector3(1.06, 1.3, 2.06), Vector3(x, 0.65, -0.3))
+	for x in Places.here().plants:
+		Kit.solid(self, Vector3(0.5, 1.2, 0.5), Vector3(x, 0.6, -6.62))
+	Kit.solid(self, Vector3(1.8, 1.0, 0.6), Vector3(1.84, 0.5, -6.68))
+	if _wall > 11.0:  # the gaming corner
+		Kit.solid(self, Vector3(2.3, 1.2, 0.6), Vector3(8.9, 0.6, -6.7))
+		for x in [8.2, 9.6]:
+			Kit.solid(self, Vector3(0.8, 0.6, 0.8), Vector3(x, 0.3, -5.0))
+	for i in 2:
+		put(self, "white_bench", Vector3([5.35, 5.0][i], 0, [-6.6, 3.3][i]), [0, 180][i])
+
+
+func _outside(id: String) -> MeshInstance3D:
+	return (_place if _place else _store).get_node(id)
+
+
 func _front() -> void:
-	Kit.solid(self, Vector3(8.2, 3.0, 0.2), Vector3(0, 1.5, 3.75))
+	Kit.solid(self, Vector3(_wall + 4.2, 3.0, 0.2), Vector3((_wall - 4) / 2, 1.5, 3.75))
 	_door = _store.get_node("door")
 	_door.position = Vector3(-3.01, 0, 3.7)
 	door_sign_node.position = Vector3(0.49, 1.5, -0.03)
@@ -92,11 +132,12 @@ func _front() -> void:
 
 ## The room behind the shop: a second workbench with its own rack, and shelves of parts that are never for sale.
 func _back_room() -> void:
-	Kit.solid(self, Vector3(6, 0.2, 4), Vector3(-1.2, -0.1, -5.5))
-	Kit.solid(self, Vector3(6, 3.0, 0.2), Vector3(-1.2, 1.5, -7.1))
+	var more := PARTS_MOVE if _place else 0.0
+	Kit.solid(self, Vector3(6 + more, 0.2, 4), Vector3(-1.2 + more / 2, -0.1, -5.5))
+	Kit.solid(self, Vector3(6 + more, 3.0, 0.2), Vector3(-1.2 + more / 2, 1.5, -7.1))
 	Kit.solid(self, Vector3(0.2, 3.0, 3.8), Vector3(-4.1, 1.5, -5.3))
-	Kit.solid(self, Vector3(0.2, 3.0, 3.8), Vector3(1.7, 1.5, -5.3))
-	Kit.solid(self, Vector3(0.5, 2.2, 2.7), Vector3(1.38, 1.1, -5.2))
+	Kit.solid(self, Vector3(0.2, 3.0, 3.8), Vector3(1.7 + more, 1.5, -5.3))
+	Kit.solid(self, Vector3(0.5, 2.2, 2.7), Vector3(1.38 + more, 1.1, -5.2))
 	Kit.solid(self, Vector3(1.0, 1.2, 0.95), Vector3(-3.5, 0.6, -6.5))
 	Kit.solid(self, Vector3(3.4, 1.2, 0.8), Vector3(-0.2, 0.6, -2.85) + BACK)
 	for id in ["workbench", "pegboard", "bench_tools", "stool"]:
@@ -114,10 +155,15 @@ func _back_room() -> void:
 	lamp.shadow_enabled = not _simple
 	lamp.light_cull_mask = 1 | INSIDE
 	add_child(lamp)
+	if _place:
+		var second := lamp.duplicate()
+		second.position.x = 2.4
+		second.shadow_enabled = false
+		add_child(second)
 	# One bin for each part. What lies in it, and the number on the front, is what you have.
 	var parts := Shop.ITEMS.keys().filter(func(id: String) -> bool: return Shop.ITEMS[id].tab == "parts")
 	for i in parts.size():
-		_bin(parts[i], i / 5, Vector3(1.38, [1.38, 1.02, 0.66, 0.3][i / 5], -6.2 + (i % 5) * 0.5))
+		_bin(parts[i], i / 5, Vector3(1.38 + more, [1.38, 1.02, 0.66, 0.3][i / 5], -6.2 + (i % 5) * 0.5))
 
 
 func _bin(id: String, row: int, at: Vector3) -> void:
@@ -205,10 +251,11 @@ func _workbench() -> void:
 
 
 func _shelf() -> void:
-	_rack(Vector3(3.72, 0, 1.2), 2.0, {"headphones": 1.56, "battery": 1.12, "cable": 0.68})
-	_rack(Vector3(3.72, 0, -0.95), 1.7, {"speakers": 1.76, "gamepad": 1.4, "keyboard": 1.04, "mouse": 0.65})
+	var by := Places.shift()
+	_rack(Vector3(3.72, 0, 1.2) + by, 2.0, {"headphones": 1.56, "battery": 1.12, "cable": 0.68})
+	_rack(Vector3(3.72, 0, -0.95) + by, 1.7, {"speakers": 1.76, "gamepad": 1.4, "keyboard": 1.04, "mouse": 0.65})
 	# One block for both, a step out from the shelves. Any closer and the view seems to be inside them.
-	Kit.solid(self, Vector3(0.9, 2.2, 4.15), Vector3(3.63, 1.1, 0.2))
+	Kit.solid(self, Vector3(0.9, 2.2, 4.15), Vector3(3.63, 1.1, 0.2) + by)
 
 
 func _rack(at: Vector3, width: float, rows: Dictionary) -> void:
@@ -235,16 +282,19 @@ func _product(id: String, n: Node3D, at: Vector3) -> void:
 		"gamepad": put(n, "pad_box_%d" % (k % 3), at, -90)
 		"speakers": put(n, "speaker_a" if k % 2 == 0 else "speaker_b", at, -90)
 		"monitor": put(n, "monitor_%d" % (k % 3), at, -90)
+		"tv": put(n, "tv_%d" % (Shop.day % 3), at, -90)
+		"game_pc": put(n, "pc", at, -90)
 		_: super(id, n, at)
 
 
 func show_upgrade(id: String) -> void:
 	match id:
 		"monitors":
-			put(self, "monitor_stand", Vector3(3.7, 0, 2.93), -90)
-			Kit.solid(self, Vector3(0.6, 1.2, 1.2), Vector3(3.7, 0.6, 2.93))
-			_price_tag("monitor", Vector3(3.435, 0.8, 2.93), Vector3(3.68, 0.915, 2.6), 0.33)
-			show_stock()
+			_stand("monitor", Vector3(_wall - 0.3, 0, 2.93), 0.33)
+		"tvs":
+			_stand("tv", Vector3(_wall - 0.3, 0, -4.9), 0.0)
+		"game_pcs":
+			_stand("game_pc", Vector3(_wall - 0.3, 0, -2.75), 0.33)
 		"seats":
 			_white_bench.visible = false
 			for x in [0.62, 2.4]:
@@ -262,6 +312,9 @@ func show_upgrade(id: String) -> void:
 			put(self, "desk", SAM_DESK, 90)
 			Kit.solid(self, Vector3(0.7, 1.2, 1.2), SAM_DESK + Vector3(0, 0.6, 0))
 			put(self, "desk_chair", SAM_DESK + Vector3(0.42, 0, 0.86), 200)
+		"helper_2":
+			put(self, "desk", RAY_DESK, 180)
+			Kit.solid(self, Vector3(1.2, 1.2, 0.7), RAY_DESK + Vector3(0, 0.6, 0))
 		"lamp":
 			for way in [Vector3.ZERO, BACK]:
 				put(self, "mag_lamp", Vector3(1.4, 0.9, -2.98) + way)
@@ -282,22 +335,30 @@ func show_upgrade(id: String) -> void:
 			for i in 4:
 				locker_doors.append(put(self, "locker_door", locker_shelf(i) + Vector3(-0.18, 0.253, 0.225)))
 		"screen_press":
-			put(self, "press", PRESS, -90)
-			Kit.solid(self, Vector3(0.62, 1.7, 0.74), PRESS + Vector3(0, 0.85, 0))
+			put(self, "press", press_spot(), 90 if _place else -90)
+			Kit.solid(self, Vector3(0.62, 1.7, 0.74), press_spot() + Vector3(0, 0.85, 0))
 		_: super(id)
 
 
+## A low cabinet by the far wall, for the big things customers can buy.
+func _stand(id: String, at: Vector3, gap: float) -> void:
+	put(self, "monitor_stand", at, -90)
+	Kit.solid(self, Vector3(0.6, 1.2, 1.2), at + Vector3(0, 0.6, 0))
+	_price_tag(id, at + Vector3(-0.265, 0.8, 0), at + Vector3(-0.02, 0.915, -gap), gap)
+	show_stock()
+
+
 func _cabinet(at: Vector3, _colour: Color, _trim: Color, _title: String) -> void:
-	var first := at == CABINETS[0]
-	var c := put(self, "arcade_0" if first else "arcade_1", at + Vector3(0.1, 0, 0), 90)
+	var which := CABINETS.find(at)
+	var c := put(self, "arcade_%d" % which, at + Vector3(0.1, 0, 0), 90)
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.62, 0.5)
 	var screen := MeshInstance3D.new()
 	screen.mesh = quad
 	var look := ShaderMaterial.new()
 	look.shader = preload("res://scripts/world/arcade_screen.gdshader")
-	look.set_shader_parameter("game", 0 if first else 1)
-	look.set_shader_parameter("tint", Color("7ff0e0") if first else YELLOW)
+	look.set_shader_parameter("game", which)
+	look.set_shader_parameter("tint", [Color("7ff0e0"), YELLOW, Color("ff8a3d"), Color("ff5fa2")][which])
 	screen.material_override = look
 	screen.position = Vector3(0, 1.285, 0.092)
 	screen.rotation.x = -0.223
@@ -392,7 +453,7 @@ func _lights() -> void:
 	_daylight.rotation_degrees = Vector3(-42, 150, 0)
 	_daylight.light_cull_mask = 2
 	add_child(_daylight)
-	for l in [[Vector3(-0.4, 2.3, -1.6), true], [Vector3(-1.8, 2.3, 1.6), true], [Vector3(2.1, 2.3, 1.6), false], [Vector3(2.4, 2.3, -1.6), false]]:
+	for l in [[Vector3(-0.4, 2.3, -1.6), true], [Vector3(-1.8, 2.3, 1.6), true], [Vector3(2.1, 2.3, 1.6), false], [Vector3(2.4, 2.3, -1.6), false]] + _more_lamps():
 		var o := OmniLight3D.new()
 		o.position = l[0]
 		o.light_energy = 0.5
@@ -404,3 +465,15 @@ func _lights() -> void:
 		add_child(o)
 		_lamps.append(o)
 	set_clock(480)
+
+
+## One lamp for about every four meters of extra floor.
+func _more_lamps() -> Array:
+	var more := []
+	if _place:
+		var x := 6.0
+		while x < _wall:
+			for z in [1.6, -1.6, -5.2]:
+				more.append([Vector3(x, 2.3, z), false])
+			x += 4.0
+	return more

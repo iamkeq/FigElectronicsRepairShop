@@ -9,6 +9,7 @@ var seconds := 40.0
 var quality := 0.8
 var job: RepairJob
 var left := 0.0
+var turn := 0.0  ## which way the device faces while it is there
 var bench_spot := Vector3.ZERO  ## where the device sits while it is being worked on
 
 

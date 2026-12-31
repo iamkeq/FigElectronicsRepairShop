@@ -1,110 +1,13 @@
 """Builds the shop (store.glb) and everything placed or sold in it (props.glb), all in style B.
 blender --background --factory-startup --python tools/blender/store.py -- <output folder>"""
-import sys, os
-OUT = sys.argv[sys.argv.index('--') + 1]
-HERE = os.path.dirname(os.path.abspath(__file__))
-for f in ('kit.py', 'forms.py', 'goods.py', 'neon.py'): exec(open(os.path.join(HERE, f)).read())
-# Game coordinates: x right, z to the street, y up. In Blender that is (x, -z, y), so things facing -y here face the street.
-DARK, ACC, TRIM = 'dark', 'acc', 'trim'
-tops = []
-
-
-class part(grp):
-    """A named model. Everything inside becomes one mesh."""
-    def __init__(s, name, loc=(0, 0, 0), rot=(0, 0, 0)):
-        super().__init__(loc, rot); s.e.name = name; tops.append(s.e)
-
-
-def lit(e=1.0): return M(WHITE, 'emit', e)
-
-
-def sign(t, size, loc, rot=(90, 0, 0), m=None): text(t, size, loc, m or lit(1.0), rot=rot, ex=.004)
-
-
-def cutting_mat(w, d, z):
-    rbox(w, d, .006, .03, (0, 0, z), M('24324f', 'rubber'), bev=.002)
-    for i in range(1, int(w / .1) + 1):
-        x = -w / 2 + i * w / (int(w / .1) + 1); box((.0016, d - .03, .0005), (x, 0, z + .006), M('4a639c'), bev=0)
-    for i in range(1, int(d / .1) + 1):
-        y = -d / 2 + i * d / (int(d / .1) + 1); box((w - .03, .0016, .0005), (0, y, z + .006), M('4a639c'), bev=0)
-
-
-def steel(): return M(STEEL, 'metal')
-
-
-def panel(w, h, loc, rot=(0, 0, 0), t=.05, c=BLUE, rim=.028):
-    """Wall panel in a steel frame, facing -y, back at the given spot."""
-    with grp(loc, rot):
-        gem(w - .01, h - .01, t * .7, (0, 0, 0), M(c), cut=.008)
-        for z in (-1, 1): box((w, t, rim), (0, -t / 2, z * (h - rim) / 2), steel(), bev=.006)
-        for x in (-1, 1): box((rim, t, h - rim * 2), (x * (w - rim) / 2, -t / 2, 0), steel(), bev=.006)
-
-
-def board(w, d, z, x=0, y=0, blue=True, brackets=2, n=0):
-    """Wall shelf: white board, blue edge strip and folded steel brackets. Back edge at y."""
-    stack([(z - .028, w - .01, d - .01, .012, M(WHITE)), (z - .022, w, d, .014, M(WHITE)), (z - .004, w, d, .014, M(WHITE)), (z, w - .01, d - .01, .012, M(WHITE))], (x, y - d / 2, 0))
-    if blue: gem(w - .02, .034, .01, (x, y - d + .002, z - .018), M(BLUE), cut=.004, rim=steel())
-    for k in range(brackets): q = x + (k - (brackets - 1) / 2) * (w - .2) / max(1, brackets - 1); bracket(q, z - .028, y, y - d * .82, steel(), .11, .008); box((.03, .008, .2), (q, y - .004, z - .1), steel(), bev=.003)
-
-
-def foot(x, y, r=.026): cyl(r, .016, (x, y, .008), M(NAVY), n=8); cyl(r * .45, .05, (x, y, .035), steel(), n=6)
-
-
+import os
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'base.py'), encoding='utf8').read())
 
 # ------------------------------------------------------------------ the building
-X0, X1, FY, BY = -4.0, 4.0, -3.7, 3.3
+X0, X1, FY, BY, WING, WY = -4.0, 4.0, -3.7, 3.3, False, 7.0
+BX1, ALL = 1.6, True
 exec(open(os.path.join(HERE, 'backroom.py'), encoding='utf8').read())
-with part('shell'):
-    box((8.2, 7.3, .1), (0, -.2, -.06), M('b9c2cd'), bev=0)
-    T = .8
-    for i in range(10):
-        for j in range(9): cut = .12 * (j == 8); box((T - .007, T - .007 - cut, .012), (X0 + T * (i + .5), FY + T * (j + .5) - .02 - cut / 2, -.006), M('floor', 'floor'), bev=.0025)
-    W = M('wall', 'wall')
-    for (x, y), w, r in [((0, BY), 8.0, 0), ((X0, -.2), 7.0, 90), ((X1, -.2), 7.0, -90)]:
-        with grp((x, y, 0), (0, 0, r)):
-            n = round(w / 1.3)
-            if r == 0: back_wall_front()
-            else: box((w + .2, .1, 3.02), (0, .05, 1.51), W, bev=0)
-            for i in range(n if r else 0):   # wall panels with a real gap and planed edges
-                pw = w / n; gem(pw - .012, 2.38, .008, (-w / 2 + pw * (i + .5), 0, 1.325), W, cut=.004)
-            if r: stack([(0, w, .024, .001, M('8f9bab')), (.1, w, .024, .001, M('8f9bab')), (.12, w, .012, .001, M('8f9bab'))], back=.0)
-            box((w, .034, .34), (0, -.012, 2.73), M(BLUE), bev=0); box((w, .046, .018), (0, -.014, 2.555), steel(), bev=.004); box((w, .044, .02), (0, -.014, 2.575), M(ACC), bev=0); box((w, .046, .018), (0, -.014, 2.9), steel(), bev=.004)
-            for i in range(1, n): box((.01, .036, .34), (-w / 2 + i * w / n, -.0125, 2.73), M(DEEP), bev=0)
-    for x, y, r in ((-1.1, BY, 0), (3.4, BY, 0), (X0, -1.95, 90), (X0, 1.75, 90), (X1, -2.4, -90)):   # sockets
-        with grp((x, y, .34), (0, 0, r)): gem(.15, .085, .012, (0, -.006, 0), M(WHITE), cut=.008, rim=M('d3dae3')); [box((.008, .003, .018), (q + s * .012, -.019, 0), M(INK), bev=0) for q in (-.035, .035) for s in (-1, 1)]
-    box((8.2, 7.3, .1), (0, -.2, 3.05), M(WHITE, 'wall'), bev=0)
-    for i in range(1, 8): box((.022, 7.2, .012), (X0 + i, -.2, 2.996), M('cfd6df'), bev=.003)
-    for i in range(1, 8): box((8, .022, .012), (0, FY + i - .1, 2.996), M('cfd6df'), bev=.003)
-    for x in (-2.5, 0, 2.5):
-        for y in (2.0, -.45, -2.5):   # light panels: steel tray, two tubes, cross blades
-            for s in (-1, 1): box((1.29, .035, .05), (x, y + s * .19, 2.975), steel(), bev=.008); box((.035, .4, .05), (x + s * .63, y, 2.975), steel(), bev=.008)
-            box((1.23, .35, .01), (x, y, 2.985), lit(1.45), bev=0); [box((.012, .35, .022), (x - .5 + k * .2, y, 2.972), M(WHITE), bev=0) for k in range(6)]; box((1.23, .02, .024), (x, y, 2.971), M(WHITE), bev=0)
-    for x, y in ((-1.25, .75), (1.25, .75)):   # air vents
-        gem(.5, .5, .018, (x, y, 2.998), M('e6ebf1'), rot=(90, 0, 0), cut=.02, rim=steel())
-        for k in range(6): box((.38, .03, .006), (x, y - .16 + k * .064, 2.977), M('aab4c2'), rot=(35, 0, 0), bev=0)
-    for x, y in ((-1.25, -1.5), (1.25, -1.5), (1.25, 2.6)): cyl(.035, .012, (x, y, 2.99), steel(), n=10); cyl(.01, .04, (x, y, 2.97), steel(), n=6); cyl(.022, .004, (x, y, 2.948), steel(), n=8)
-    with grp((3.72, 3.02, 2.45), (0, 0, -45)):   # security camera in the corner
-        beam((0, .3, .05), (0, .08, .02), .014, .012, steel()); stack([(-.11, .075, .07, .016, M(WHITE)), (.09, .08, .075, .016, M(WHITE)), (.1, .06, .055, .012, M(INK))], (0, 0, 0), rot=(105, 0, 0)); cyl(.022, .01, (0, -.104, -.027), M('35507a', 'gloss'), rot=(105, 0, 0), n=10)
-with part('front', (0, FY, 0)):
-    fr = M('3a4252', 'metal'); g = M(WHITE, 'glass')
-    box((8.2, .12, .42), (0, 0, 2.81), M(BLUE), bev=0); box((8.2, .15, .02), (0, 0, 2.61), steel(), bev=.004); box((8.2, .14, .025), (0, 0, 2.588), M(ACC), bev=0)
-    with grp((.9, .066, 2.81), (0, 0, 180)):
-        neon_board()
-    sign('FIG TREE ELECTRONICS REPAIR', .2, (0, -.066, 2.81))
-    # Wall over the shopfront with the big sign, seen from the street.
-    box((8.2, .14, 1.88), (0, 0, 3.96), M('wall', 'wall'), bev=0); [gem(1.35, 1.78, .012, (-3.42 + i * 1.368, -.07, 3.97), M(WHITE, 'wall'), cut=.006) for i in range(6)]; box((8.4, .3, .1), (0, -.04, 4.94), M(NAVY), bev=.02); box((8.4, .24, .03), (0, -.04, 4.875), M(ACC), bev=0)
-    with grp((0, -.1, 3.92), (0, 0, 0), 1.62): neon_sign()
-    posts = (-3.98, -3.07, -1.97, -.63, .71, 2.05, 3.39, 3.98)
-    for x in posts: box((.066, .13, 2.6), (x, 0, 1.3), fr, bev=.012); box((.026, .15, 2.6), (x, 0, 1.3), fr, bev=.005); box((.1, .16, .06), (x, 0, .03), M(NAVY), bev=.01)
-    for a, b in ((-3.98, -3.07), (-1.97, 3.98)):
-        box((b - a, .13, .1), ((a + b) / 2, 0, .05), fr, bev=.014); box((b - a, .15, .022), ((a + b) / 2, 0, .11), fr, bev=.005); box((b - a, .008, 2.5), ((a + b) / 2, 0, 1.3), g, bev=0)
-        inner = [p for p in posts if a <= p <= b]
-        for p, q in zip(inner, inner[1:]):
-            for x, s in ((p, 1), (q, -1)): box((.012, .03, 2.4), (x + s * .038, 0, 1.33), M(INK), bev=0)   # rubber seals
-            for k in range(int((q - p - .1) / .13)): x = p + .11 + k * .13; me = bpy.data.meshes.new('d'); me.from_pydata([(x, .006, 1.07), (x + .05, .006, 1.07), (x + .08, .006, 1.15), (x + .03, .006, 1.15)], [], [(0, 1, 2, 3)]); fin(me, (0, 0, 0), (0, 0, 0), M(BLUE if k % 4 == 0 else 'dfe9f5'))
-    box((8.0, .13, .08), (0, 0, 2.54), fr, bev=.012); box((1.1, .13, .07), (-2.52, 0, 2.12), fr, bev=.012); box((1.04, .008, .4), (-2.52, 0, 2.34), g, bev=0)
-    with grp((-2.2, .09, 2.17)): block(.24, .06, .055, STEEL, m=steel()); beam((-.08, .0, .0), (-.02, .16, -.005), .009, .009, steel()); beam((-.02, .16, -.005), (-.2, .04, -.03), .009, .009, steel())   # door closer
-    stack([(0, 1.34, .84, .04, M(NAVY)), (.012, 1.3, .8, .035, M(NAVY))], (-2.52, .62, 0)); [box((1.2, .012, .004), (-2.52, .27 + k * .035, .013), M('3a4663'), bev=0) for k in range(21) if not 7 < k < 13]; text('WELCOME', .17, (-2.52, .62, .0135), M('c3ccd9'), rot=(0, 0, 180), ex=.0006)
+exec(open(os.path.join(HERE, 'building.py'), encoding='utf8').read())
 with part('door'):   # hinge at x 0
     fr = M(BLUE, 'metal')
     for x in (.03, .95): box((.075, .052, 2.06), (x, 0, 1.045), fr, bev=.012)
@@ -378,7 +281,7 @@ with part('press'):
     pipe([Vector(p) for p in ((.12, .02, 1.33), (.2, -.05, 1.38), (.22, .0, 1.46))], .008, M(INK), 6); cyl(.034, .014, (.29, -.31, .64 + .0), M(ACC), rot=(90, 0, 0), n=12); cyl(.026, .024, (.29, -.322, .64), M('ff5a4d', 'emit', .6), rot=(90, 0, 0), n=12, r2=.022)
     cyl(.024, .012, (.3, .05, 1.658), M(NAVY), n=10); cyl(.02, .055, (.3, .05, 1.69), M('5ad08a', 'emit', 1.6), n=10); cyl(.022, .008, (.3, .05, 1.72), M(NAVY), n=10)
     stack([(0, .27, .17, .02, M(NAVY)), (.006, .27, .17, .02, M(NAVY))], (0, -.02, .897)); phone_open((0, -.02, .903), (0, 0, 90))
-for i, (c, c2, name) in enumerate(((BLUE, ACC, 'BLASTER'), ('ff5a4d', '35a7ff', 'MAZE'))):
+for i, (c, c2, name) in enumerate(((BLUE, ACC, 'BLASTER'), ('ff5a4d', '35a7ff', 'MAZE'), ('8a63e8', 'ff8a3d', 'TURBO'), ('2f8f7a', 'ff5fa2', 'BRICKS'))):
     with part('arcade_%d' % i):
         prof = [(.36, 0), (-.3, 0), (-.3, .78), (-.42, .84), (-.42, .93), (-.14, 1.02), (-.02, 1.55), (-.32, 1.64), (-.32, 1.87), (.36, 1.87)]
         def slab(w, x, shrink, m):
@@ -407,6 +310,8 @@ for i, (c, c2, name) in enumerate(((BLUE, ACC, 'BLASTER'), ('ff5a4d', '35a7ff', 
         for s in (-1, 1):   # side art in slanted bands
             for k, m in enumerate((M(c2), M(WHITE), M(c2))): zz = .5 + k * .17; hh = [.11, .035, .06][k]; me = bpy.data.meshes.new('s'); me.from_pydata([(s * .3855, -.27, zz), (s * .3855, .33, zz + .38), (s * .3855, .33, zz + .38 + hh), (s * .3855, -.27, zz + hh)], [], [(0, 1, 2, 3) if s < 0 else (3, 2, 1, 0)]); fin(me, (0, 0, 0), (0, 0, 0), m)
         for x in (-.28, .28): [cyl(.028, .016, (x, y, .008), M(INK), n=8) for y in (-.24, .3)]
+for i in range(3):   # big televisions on sale in the bigger shops
+    with part('tv_%d' % i): tv((0, 0, .36), (0, 0, 0), .95, i); box((.12, .05, .1), (0, .02, .06), M(INK), bev=.01); stack([(0, .46, .22, .03, M(INK)), (.014, .46, .22, .03, M(INK))])
 with part('pic_handheld'): picture(.19, .15, 0, .9)   # lies flat, for the repair bench
 with part('pc_window'):
     for i, c in enumerate(('ff4fa3', '35c7ff', '5ad08a')):
@@ -416,30 +321,6 @@ with part('pc_window'):
     box((.19, .04, .002), (0, -.03, 0), M('dfe5ec')); box((.19, .005, .0026), (0, -.054, 0), M(ACC, 'emit', 1.2), bev=0); text('FIG GPU', .02, (0, -.03, .0012), M(BLUE), ex=.0004)
 for f in ('treats.py', 'upgrades.py', 'bins.py'): exec(open(os.path.join(HERE, f), encoding='utf8').read())
 prop_tops = tops[:]
-
-
-def pack(tops, name):
-    """Turns each named group into one flat-shaded mesh with one surface per material."""
-    bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); made = []; total = 0
-    keep = []
-    for t in tops:
-        inv = t.matrix_world.inverted(); mats = {}; vs = []; fs = []; mi = []; em = []
-        for o in t.children_recursive:
-            if o.type not in ('MESH', 'CURVE', 'FONT'): continue
-            ev = o.evaluated_get(dg); me = ev.to_mesh(); mw = inv @ ev.matrix_world; base = len(vs); flip = mw.determinant() < 0
-            ms = [s.material for s in o.material_slots] or [None]
-            vs += [tuple(mw @ v.co) for v in me.vertices]
-            for p in me.polygons:
-                idx = [base + i for i in p.vertices]; fs.append(idx[::-1] if flip else idx); m = ms[min(p.material_index, len(ms) - 1)]; mi.append(mats.setdefault(m, len(mats)))
-            ev.to_mesh_clear()
-        me = bpy.data.meshes.new(t.name + '_mesh'); me.from_pydata(vs, [], fs)
-        for m in mats: me.materials.append(m)
-        me.polygons.foreach_set('material_index', mi); me.update(); me.shade_flat()
-        n = t.name; t.name = 'old'; o = bpy.data.objects.new(n, me); col.objects.link(o); o.matrix_world = t.matrix_world.copy(); made.append(o); total += len(me.polygons)
-    bpy.ops.object.select_all(action='DESELECT')
-    for o in made: o.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, name), export_format='GLB', use_selection=True, export_yup=True, export_animations=False)
-    print('PACKED', name, len(made), 'models', total, 'faces', [(o.name, len(o.data.polygons)) for o in made if len(o.data.polygons) > 9000])
 
 
 os.makedirs(OUT, exist_ok=True)

@@ -324,7 +324,7 @@ func show_computer(tab := "shelf") -> void:
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 10)
 	v.add_child(tabs)
-	for t in [["shelf", "Shelf items"], ["parts", "Repair parts"], ["upgrades", "Shop upgrades"]]:
+	for t in [["shelf", "Shelf items"], ["parts", "Repair parts"], ["upgrades", "Shop upgrades"], ["move", "Bigger shops"]]:
 		var b := _button(tabs, t[1], show_computer.bind(t[0]))
 		b.disabled = t[0] == tab
 	var till := _label(tabs, "Till: $%d" % Shop.cash, 20, GOLD, true)
@@ -340,6 +340,8 @@ func show_computer(tab := "shelf") -> void:
 	scroll.add_child(rows)
 	if tab == "upgrades":
 		_upgrade_rows(rows)
+	elif tab == "move":
+		_place_rows(rows)
 	else:
 		_stock_rows(rows, tab)
 	# As tall as the list, up to what the window has room for.
@@ -413,7 +415,43 @@ func _upgrade_rows(v: VBoxContainer) -> void:
 		if Shop.has(id):
 			b.text = "Owned"
 		elif not Shop.available(u):
-			b.text = "Locked"
+			b.text = "Needs more space" if Shop.place < u.get("place", 0) else "Locked"
+		refresh.call()
+		_watch(b, refresh)
+
+
+## Where the shop can move to. Everything comes along, overnight.
+func _place_rows(v: VBoxContainer) -> void:
+	_wrap(v, "Move the whole shop to a new part of the city. All your money, stock, parts, upgrades, helpers and unfinished repairs come with you. The movers work overnight, so you open there the next morning.", 16)
+	for i in range(1, Places.ALL.size()):
+		var p: Dictionary = Places.ALL[i]
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 16)
+		v.add_child(row)
+		var pic := TextureRect.new()
+		pic.texture = load("res://assets/store/place_%d.jpg" % i)
+		pic.custom_minimum_size = Vector2(256, 144)
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		row.add_child(pic)
+		var words := VBoxContainer.new()
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(words)
+		_label(words, "%s  (%s)" % [p.name, p.size.to_lower()], 21, GOLD, true)
+		_wrap(words, p.text, 16)
+		_label(words, "Rent is $%d a day more than on Fig Street." % p.rent, 15, CREAM)
+		var b := _button(words, "Move here for $%d" % p.price, func() -> void:
+			if Shop.buy_place(i):
+				Sfx.play("good")
+				show_computer("move"))
+		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		if Shop.place == i:
+			b.text = "You are here"
+		elif Shop.place > i:
+			b.text = "You have outgrown this"
+		elif Shop.moving_to == i:
+			b.text = "The movers come tonight"
+		var refresh := func() -> void: b.disabled = Shop.place >= i or Shop.moving_to >= 0 or Shop.cash < p.price
 		refresh.call()
 		_watch(b, refresh)
 
@@ -457,7 +495,7 @@ func show_summary() -> void:
 	sides.add_theme_constant_override("separation", 44)
 	v.add_child(sides)
 	_sum(sides, "Money in", [["Repairs (%d)" % Shop.jobs_done, s.repairs], ["Tips", s.tips], ["Shelf sales", s.sales], ["Arcade", s.arcade], ["Vending machine", s.vending], ["Police rewards", s.rewards]], 1)
-	_sum(sides, "Money out", [["Stock ordered", s.orders], ["Rent", Shop.rent()], ["Shop upgrades", s.upgrades], ["Sam's wages", Shop.wages()], ["Fines", s.fines]], -1)
+	_sum(sides, "Money out", [["Stock ordered", s.orders], ["Rent", Shop.rent()], ["Shop upgrades", s.upgrades], ["Moving", s.moving], ["Wages" if Shop.has("helper_2") else "Sam's wages", Shop.wages()], ["Fines", s.fines]], -1)
 	var net := Shop.net()
 	var profit := _label(v, ("Profit today: $%d" if net >= 0 else "Loss today: $%d") % absi(net), 26, Color("8ff0a8") if net >= 0 else Color("ff9d86"), true)
 	profit.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -466,6 +504,8 @@ func show_summary() -> void:
 	var extra: Array[String] = []
 	if left > 0:
 		extra.append("%d %s to be collected tomorrow, %d still to repair." % [left, "device" if left == 1 else "devices", Shop.overnight.filter(func(d: Dictionary) -> bool: return not d.done).size()])
+	if Shop.moving_to > Shop.place:
+		extra.append("The movers are here. Tomorrow you open at %s, with everything you own." % Places.ALL[Shop.moving_to].name)
 	if Shop.lost > 0:
 		extra.append("%d %s gave up waiting." % [Shop.lost, "customer" if Shop.lost == 1 else "customers"])
 	for n in extra + Shop.notes:
