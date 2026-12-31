@@ -741,6 +741,18 @@ func _make_device(info: Dictionary) -> RepairDevice:
 			var pr := PrinterDevice.new()
 			pr.setup(rng)
 			return pr
+		"cabinet":
+			var ar := CabinetDevice.new()
+			ar.setup(rng)
+			return ar
+		"crt":
+			var cr := CrtDevice.new()
+			cr.setup(rng)
+			return cr
+		"watch":
+			var wa := WatchDevice.new()
+			wa.setup([Color("35a7ff"), Color("ff7fa3"), Color("5ad08a")][rng.randi_range(0, 2)])
+			return wa
 		"laptop":
 			var l := LaptopDevice.new()
 			l.setup(rng)
@@ -1071,7 +1083,7 @@ func _order(id: String, count := 1, quiet := false) -> void:
 		hud.toast("%s ordered for $%d." % [what, Shop.ITEMS[id].cost * count], 3)
 	for i in count:
 		parcels.append(id)
-	await get_tree().create_timer(10.0).timeout
+	await get_tree().create_timer(1.0 if Shop.has("express") else 10.0).timeout
 	if day_over:
 		return
 	for i in count:

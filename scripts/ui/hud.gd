@@ -186,7 +186,7 @@ func _build_bench() -> void:
 func show_bench(title: String) -> void:
 	_bench.visible = true
 	_jobs_box.visible = false
-	_bench_title.text = title
+	_bench_title.text = title + ("   (A and D turn the mat, the mouse wheel moves closer)" if Shop.has("swivel") else "")
 	_lens.visible = Shop.has("lamp")
 	_cross.visible = false
 	set_prompt("")
@@ -342,7 +342,7 @@ func show_computer(tab := "shelf") -> void:
 
 func _stock_rows(v: VBoxContainer, tab: String) -> void:
 	var walled := tab == "parts" and Shop.has("parts_wall")
-	_wrap(v, "Orders arrive by courier in about ten seconds." + (" These are only for customers. Repairs use the parts on the next tab." if tab == "shelf" else " These are only for your repairs, and live on the workroom shelves." if tab == "parts" else "") + (" The parts wall orders more by itself when you have fewer than the number you set. Zero turns it off." if walled else ""), 16)
+	_wrap(v, ("Orders arrive by express courier right away." if Shop.has("express") else "Orders arrive by courier in about ten seconds.") + (" These are only for customers. Repairs use the parts on the next tab." if tab == "shelf" else " These are only for your repairs, and live on the workroom shelves." if tab == "parts" else "") + (" The parts wall orders more by itself when you have fewer than the number you set. Zero turns it off." if walled else ""), 16)
 	var grid := GridContainer.new()
 	grid.columns = 7 if tab == "shelf" or walled else 4
 	grid.add_theme_constant_override("h_separation", 14)

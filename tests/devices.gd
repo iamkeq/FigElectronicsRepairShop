@@ -1,6 +1,6 @@
 extends TestDriver
 ## Repairs every newer device at the bench with the real mouse.
-## godot --path . res://tests/devices.tscn -- [a|b|c|d] [screenshot folder]
+## godot --path . res://tests/devices.tscn -- [a|b|c|d|e] [screenshot folder]
 
 
 func run_test() -> void:
@@ -20,6 +20,10 @@ func run_test() -> void:
 		await fix("cassette", _cassette)
 		await fix("pad", _pad)
 		await fix("printer", _printer)
+	if args.size() == 0 or args[0] == "e":
+		await fix("cabinet", _cabinet)
+		await fix("crt", _crt)
+		await fix("watch", _watch)
 	if args.size() == 0 or args[0] == "b":
 		await fix("pc_gaming", _build)
 		await fix("pc_up_gpu", _pc_upgrade)
@@ -273,3 +277,87 @@ func _swap(d: PhoneSwapDevice) -> void:
 	await wait(0.3)
 	await fail_test(d, "photos missing")
 	await tap(part(d, "cable"))
+
+
+func _cabinet(d: CabinetDevice) -> void:
+	await fail_test(d, "no power")
+	for t in d.tiles:
+		if t.data.used:
+			while CabinetDevice.SHAPES[t.data.shape].any(func(s: int) -> bool: return not (s + t.data.right) % 4 in d._open_sides(t)):
+				await tap(t)
+	check(not d.lit.has(false), "all three lamps are lit")
+	await shot("cabinet_lit")
+	await fail_test(d, "stuck coin")
+	await tap(d.coin)
+
+
+## Drags around a knob in small steps, the way a hand would.
+func _knob(d: CrtDevice, i: int) -> void:
+	var on := func(angle: float) -> Vector2:
+		var a := deg_to_rad(angle)
+		return main.bench.camera.unproject_position(d.to_global(Vector3(CrtDevice.KNOBS[i].x, 0.06, CrtDevice.KNOBS[i].z) + Vector3(cos(a), 0, sin(a)) * 0.02))
+	var from: float = d.value[i]
+	await move_mouse(on.call(0.0))
+	await button(on.call(0.0), true)
+	var steps := int(absf(d.target[i] - from) / 6.0) + 1
+	for k in steps:
+		await move_mouse(on.call((d.target[i] - from) * (k + 1) / steps))
+	await button(on.call(d.target[i] - from), false)
+	await wait(0.2)
+	check(d.is_right(i), "%s knob is right (%d of %d)" % [CrtDevice.NAMES[i], d.value[i], d.target[i]])
+
+
+func _crt(d: CrtDevice) -> void:
+	await fail_test(d, "magnet")
+	await tap(d.magnet)
+	await fail_test(d, "rolling")
+	await _knob(d, 0)
+	await fail_test(d, "red ghost")
+	await _knob(d, 1)
+	await shot("crt_blue_left")
+	await _knob(d, 2)
+
+
+func _watch(d: WatchDevice) -> void:
+	await fail_test(d, "swollen battery")
+	await tap(d.glass)
+	check(not d.off, "the glue holds the screen down")
+	var gun := at(d.gun)
+	await move_mouse(gun)
+	var t := 0.0
+	while d.soft < 1.0 and t < 15.0:
+		await button(gun, true)
+		while d.heat < 0.72 and d.soft < 1.0 and t < 15.0:
+			await wait(0.03)
+			t += 0.03
+		await button(gun, false)
+		if d.soft < 1.0:
+			await shot("watch_heat")
+		while d.heat > 0.55 and d.soft < 1.0 and t < 15.0:
+			await wait(0.03)
+			t += 0.03
+	check(d.soft >= 1.0 and d.mistakes == 1, "warmed without burning it (%.1f s)" % t)
+	# Too fast chips the glass, slowly works.
+	var from := at(d.glass)
+	await move_mouse(from)
+	await button(from, true)
+	await move_mouse(from + Vector2(-90, 0))
+	await button(from + Vector2(-90, 0), false)
+	check(d.mistakes == 2 and not d.off, "pulling too fast chips a corner")
+	await wait(0.4)
+	from = at(d.glass)
+	await move_mouse(from)
+	await button(from, true)
+	for i in 200:
+		if d.off:
+			break
+		await move_mouse(from + Vector2(-1.5 * i, 0))
+		await wait(0.02)
+	await button(from, false)
+	check(d.off and d.mistakes == 2, "eased the screen off")
+	await wait(0.5)
+	await shot("watch_bare")
+	await tap(d.battery)
+	await fail_test(d, "no battery")
+	await drag_part(part(d, "tray"), part(d, "slot"))
+	check(d.battery != null and not d.battery.data.old, "new battery in")

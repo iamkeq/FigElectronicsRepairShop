@@ -429,5 +429,5 @@ with part('pc_lid'):
         for b in range(11): cyl(.0046, .0006, (.118 + a * .0112, -.056 + b * .0112 + (a % 2) * .0056, .0091), M('262f42'), n=6, bev=0)
     [cyl(.0185, .0006, (.185, y, .0092), td, n=18, bev=0) for y in (-.14, .14)]
 
-exec(open(os.path.join(HERE, 'devices_more.py'), encoding='utf8').read())
+for f in ('devices_more.py', 'devices_new.py'): exec(open(os.path.join(HERE, f), encoding='utf8').read())
 exec(_src[_src.index('def pack('):_src.index('os.makedirs(OUT')]); os.makedirs(OUT, exist_ok=True); pack(tops, 'devices.glb')

@@ -4,10 +4,13 @@ class_name RepairBench extends Node3D
 signal closed(job: RepairJob, finished: bool)
 signal said(text: String, tone: String)
 
+const SWING := 75.0  ## how far the swivel mat turns either way, in degrees
 const HINT_BAR := 116.0  ## how much of the bottom the hints cover
 
 var job: RepairJob
 var camera := Camera3D.new()
+var swing := 0.0  ## how far the swivel mat is turned, in degrees
+var zoom := 1.0  ## smaller is closer
 var _hover: RepairPart
 var _leaving := false
 var _lens := Node3D.new()  ## the magnifier, once the shop owns one
@@ -40,6 +43,8 @@ func _ready() -> void:
 func start(new_job: RepairJob) -> void:
 	job = new_job
 	_leaving = false
+	swing = 0.0
+	zoom = 1.0
 	var d := job.device
 	if d.get_parent():
 		d.get_parent().remove_child(d)
@@ -70,7 +75,7 @@ func _frame() -> void:
 	camera.set_frustum(size, Vector2.ZERO, camera.near, camera.far)
 	var seen: Rect2
 	while true:
-		camera.position = Vector3(0.06, dist, dist * 0.62)
+		camera.position = Vector3(0.06, 0, 0) + Vector3(0, dist, dist * 0.62).rotated(Vector3.UP, deg_to_rad(swing))
 		camera.look_at(global_position + Vector3(0.06, 0, 0.0))
 		seen = Rect2(camera.unproject_position(to_global(corners[0])), Vector2.ZERO)
 		for c in corners:
@@ -80,7 +85,23 @@ func _frame() -> void:
 		dist *= 1.03
 	var off := Vector2(minf(0.0, seen.position.x - safe.position.x) + maxf(0.0, seen.end.x - safe.end.x),
 		minf(0.0, seen.position.y - safe.position.y) + maxf(0.0, seen.end.y - safe.end.y))
-	camera.set_frustum(size, Vector2(off.x, -off.y) * size / view.y, camera.near, camera.far)
+	camera.set_frustum(size * zoom, Vector2(off.x, -off.y) * size * zoom / view.y, camera.near, camera.far)
+
+
+## With the swivel mat, A and D turn the work and the mouse wheel moves in closer.
+func _process(delta: float) -> void:
+	if job == null or not Shop.has("swivel"):
+		return
+	var way := Input.get_axis("left", "right")
+	if way != 0.0:
+		swing = clampf(swing + way * 90.0 * delta, -SWING, SWING)
+		_frame()
+
+
+func _zoom(by: float) -> void:
+	if Shop.has("swivel"):
+		zoom = clampf(zoom * by, 0.5, 1.0)
+		_frame()
 
 
 ## Holds the magnifier near the part of the device that needs a look, with that part somewhere under the glass. It never says what is wrong, or how to fix it.
@@ -166,6 +187,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_set_hover(null)
 		elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 			d.turn_held()
+		elif event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
+			_zoom(0.9)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
+			_zoom(1.0 / 0.9)
 	elif event.is_action_pressed("turn"):
 		d.turn_held()
 	elif event.is_action_pressed("lens"):

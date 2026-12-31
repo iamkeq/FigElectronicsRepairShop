@@ -2,7 +2,7 @@ extends TestDriver
 ## Checks the magnifier lamp, the pickup lockers and the parts wall.
 ## godot --path . res://tests/upgrades.tscn -- upgrades [screenshot folder]
 
-const KINDS := ["remote", "robot", "stereo", "phone", "laptop", "handheld", "console", "tv", "cassette", "pad", "printer", "pc", "pc_gaming", "pc_up_gpu", "phone_battery", "phone_swap"]
+const KINDS := ["remote", "robot", "stereo", "phone", "laptop", "handheld", "console", "tv", "cassette", "pad", "printer", "cabinet", "crt", "watch", "pc", "pc_gaming", "pc_up_gpu", "phone_battery", "phone_swap"]
 
 
 func run_test() -> void:
@@ -11,6 +11,8 @@ func run_test() -> void:
 	await wait(0.3)
 	await _parts()
 	await _magnifier()
+	await _swivel()
+	await _express()
 	await _lockers()
 	await _saved()
 	finish()
@@ -167,3 +169,53 @@ func _saved() -> void:
 	check(Shop.keep.ink == Shop.KEEP.ink, "a new game starts with the usual numbers")
 	Shop.load_game()
 	check(Shop.keep.ink == 4 and Shop.has("lockers") and Shop.has("parts_wall"), "the numbers and upgrades are saved")
+
+
+func _wheel(up: bool) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_WHEEL_UP if up else MOUSE_BUTTON_WHEEL_DOWN
+	e.pressed = true
+	e.position = get_viewport().get_visible_rect().size / 2
+	Input.parse_input_event(e)
+	await wait(0.05)
+
+
+func _swivel() -> void:
+	Shop.cash = 1000
+	var j := _job("remote")
+	main._start_job(j)
+	await wait(0.2)
+	Input.action_press("right")
+	await wait(0.4)
+	Input.action_release("right")
+	await _wheel(true)
+	check(main.bench.swing == 0.0 and main.bench.zoom == 1.0, "the mat stays put without the upgrade")
+	main.bench.leave()
+	check(Shop.buy_upgrade("swivel"), "bought the swivel mat")
+	main._start_job(j)
+	await wait(0.2)
+	Input.action_press("right")
+	await wait(0.6)
+	Input.action_release("right")
+	for i in 3:
+		await _wheel(true)
+	check(main.bench.swing > 30.0 and main.bench.zoom < 0.8, "it turns and zooms (%d degrees, %.2f)" % [main.bench.swing, main.bench.zoom])
+	await shot("swivel")
+	for s in j.device.screws.duplicate():
+		await tap(s)
+	await tap(j.device.cover)
+	check(j.device.stage == RepairDevice.Stage.OPEN, "clicks still land while it is turned")
+	main.bench.leave()
+	main._off_rack(j)
+	main._drop_job(j)
+	j.device.queue_free()
+
+
+func _express() -> void:
+	Shop.keep.fuse = 0
+	Shop.stock.fuse = 1
+	check(Shop.buy_upgrade("express"), "bought the express courier")
+	main._order("fuse")
+	check(Shop.stock.fuse == 1, "it still takes a moment")
+	await wait(1.3)
+	check(Shop.stock.fuse == 2, "the order is here in a second")

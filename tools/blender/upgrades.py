@@ -40,3 +40,15 @@ with part('parts_wall'):   # drawers that say when they run low, facing -y with 
             gem(.166, .162, .016, (x, y, z), M(WHITE if (r + c) % 2 else LITE), cut=.01, rim=fr); gem(.09, .034, .004, (x, y - .016, z + .042), M(WHITE), cut=.004, rim=fr); box((.055, .001, .007), (x - .008, y - .0205, z + .042), M(NAVY), bev=0)
             box((.07, .022, .014), (x, y - .024, z - .025), M(NAVY), bev=.004); cyl(.007, .006, (x + .062, y - .018, z - .055), M(RED if k in (8, 21) else GREEN, 'emit', 1.5), rot=(90, 0, 0), n=8)
     text('PARTS WALL', .075, (-.16, y - .018, H - .075), lit(1.0), rot=(90, 0, 0), ex=.004); gem(.24, .09, .008, (.37, y - .014, H - .075), M('9fe3ff', 'emit', .9), cut=.008, rim=fr); [box((.03, .002, .012 + .012 * i), (.3 + i * .045, y - .024, H - .1 + .006 * i), M(BLUE), bev=0) for i in range(4)]
+
+with part('swivel_mat'):   # a turning ring set into the mat on the workbench
+    for r_, w_, c_ in ((.33, .006, steel()), (.316, .004, M(ACC))): pipe([Vector((sin(k * pi / 36) * r_, cos(k * pi / 36) * r_, .001)) for k in range(73)], w_, c_, 6)
+    for k in range(24): a = k * pi / 12; box((.003, .018 if k % 6 else .03, .0012), (sin(a) * .3, cos(a) * .3, .003), M(WHITE), rot=(0, 0, -math.degrees(a)), bev=0)
+    for s in (-1, 1): cyl(.013, .02, (s * .33, 0, .008), M(BLUE), n=14, bev=.003)
+with part('express_cart'):   # a hand truck stacked with express parcels, facing -y
+    fr = steel()
+    for s in (-1, 1): beam((s * .17, .14, .06), (s * .17, .2, 1.16), .013, .013, M(BLUE)); cyl(.075, .04, (s * .22, .17, .076), M(INK), rot=(0, 90, 0), n=18); cyl(.03, .046, (s * .22, .17, .076), M(ACC), rot=(0, 90, 0), n=12)
+    beam((-.17, .2, 1.16), (.17, .2, 1.16), .015, .015, M(INK)); [beam((-.17, .14 + z * .055, z), (.17, .14 + z * .055, z), .009, .009, M(BLUE)) for z in (.3, .62, .94)]
+    box((.42, .3, .012), (0, .0, .03), fr, bev=.003)
+    for z, w, d, h in ((.037, .42, .28, .3), (.338, .38, .26, .24), (.579, .3, .22, .18)):
+        box((w, d, h), (0, 0, z + h / 2), M(ACC), bev=.008); box((w + .003, .05, h + .003), (0, 0, z + h / 2), M(BLUE), bev=0); text('EXPRESS', w * .17, (0, -d / 2 - .001, z + h * .5), M(NAVY), rot=(90, 0, 0), ex=.001)

@@ -45,6 +45,15 @@ const REPAIRS := {
 	"printer": {"name": "Printer", "clue": "There is a crumpled page in its teeth, and it is low on ink.", "parts": "1 or 2 ink cartridges", "fair": [48, 72], "day": 3,
 		"lines": ["It says PAPER JAM. I took the paper out. It says PAPER JAM.", "It prints one page, screams, and stops. We have both had enough.",
 			"I only ever print in black. It says it cannot do that without pink.", "It ate my homework. I need that in writing, but, well, you see the problem."]},
+	"cabinet": {"name": "Tabletop arcade game", "clue": "Half of it is dead, and something is stuck in the coin slot.", "parts": "none", "fair": [45, 70], "day": 4,
+		"lines": ["It has my high score on it. It must live.", "The spaceship only flies left. So does my patience.",
+			"I put a coin in and it laughed at me. I didn't know it could do that.", "My nephew fed it a coin. I don't think it was that kind of coin."]},
+	"crt": {"name": "Box television", "clue": "It weighs as much as a small cow. The picture rolls, and the colors have fallen out with each other.", "parts": "none", "fair": [42, 66], "day": 4,
+		"lines": ["The picture keeps rolling. I've been nodding along for a week, and my neck hurts.", "Every person on it has a red ghost and a blue ghost. I only paid for one person.",
+			"My grandson says to throw it out. I say to throw him out.", "It took three of us to carry it in here. Please say you can fix it."]},
+	"watch": {"name": "Smartwatch", "clue": "The screen is lifting off, and the battery under it has puffed up like a pillow.", "parts": "1 watch battery", "fair": [38, 58], "day": 4,
+		"lines": ["It told me to stand up. Then it swelled up. I think it's angry.", "It says I took nine steps last month. That can't be right. It was at least twelve.",
+			"It's getting fatter. I'm the one who's supposed to be exercising.", "It buzzes, it's warm, and it's growing. Is it... alive?"]},
 }
 
 ## Customers who want something better, not something fixed.
@@ -117,6 +126,8 @@ static func for_day(day: int, rng: RandomNumberGenerator) -> Array:
 			first = ["laptop", "pc", "console", "tv"]
 		elif day == 3:
 			first = ["cassette", "pad", "printer"]
+		elif day == 4:
+			first = ["crt", "watch", "cabinet"]
 		for i in mini(3 + day / 2, 6):
 			if i < first.size():
 				_note(first[i])

@@ -26,6 +26,7 @@ const ITEMS := {
 	"belt": {"name": "Drive belt", "cost": 4, "sell": 0, "start": 1, "tab": "parts"},
 	"stick": {"name": "Controller stick", "cost": 7, "sell": 0, "start": 1, "tab": "parts"},
 	"ink": {"name": "Ink cartridge", "cost": 9, "sell": 0, "start": 1, "tab": "parts"},
+	"watch_battery": {"name": "Watch battery", "cost": 6, "sell": 0, "start": 1, "tab": "parts"},
 	"cpu": {"name": "Processor", "cost": 45, "sell": 0, "start": 0, "tab": "parts"},
 	"ram": {"name": "Memory", "cost": 15, "sell": 0, "start": 1, "tab": "parts"},
 	"ssd": {"name": "Solid-state drive", "cost": 25, "sell": 0, "start": 0, "tab": "parts"},
@@ -38,6 +39,8 @@ const UPGRADES := {
 	"driver": {"name": "Magnetic screwdriver", "cost": 90, "text": "One click undoes every screw."},
 	"meter": {"name": "Test meter", "cost": 120, "text": "The first failed test on each job is free."},
 	"lamp": {"name": "Magnifier lamp", "cost": 110, "text": "Press F at the bench to see where to look."},
+	"swivel": {"name": "Swivel mat", "cost": 70, "text": "Turn a repair with A and D, and zoom with the mouse wheel."},
+	"express": {"name": "Express courier", "cost": 130, "text": "Orders arrive in a second instead of ten."},
 	"seats": {"name": "Comfy seats", "cost": 100, "text": "A long wait no longer shrinks tips.", "bought": "Comfy seats are yours."},
 	"parts_wall": {"name": "Parts wall", "cost": 160, "text": "Reorders repair parts when they run low."},
 	"lockers": {"name": "Pickup lockers", "cost": 220, "text": "Owners collect overnight repairs and pay by themselves.", "bought": "Pickup lockers are yours."},
@@ -50,7 +53,7 @@ const UPGRADES := {
 }
 
 ## What the parts wall keeps in the drawers until the player says otherwise. Only cheap parts, so it never empties the till.
-const KEEP := {"cell": 4, "fuse": 1, "capacitor": 2, "hdmi": 1, "belt": 1, "stick": 1, "ink": 2}
+const KEEP := {"cell": 4, "fuse": 1, "capacitor": 2, "hdmi": 1, "belt": 1, "stick": 1, "ink": 2, "watch_battery": 1}
 
 const START_CASH := 120
 const WAGE := 35

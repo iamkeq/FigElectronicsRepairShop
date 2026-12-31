@@ -9,7 +9,7 @@ const YELLOW := Color("ffc22b")
 ## Which model lies in each parts bin, and how big.
 const BIN_LOOKS := {"cell": ["battery", 0.95], "fuse": ["fuse_new", 1.5], "phone_screen": ["phone_screen", 0.6], "phone_battery": ["phoneb_xl", 0.85],
 	"new_phone": ["swap_new", 0.55], "capacitor": ["tv_cap", 1.2], "hdmi": ["console_port", 1.3], "belt": ["cass_pack", 0.6], "stick": ["pad_stick", 1.2],
-	"ink": ["printer_ink_0", 1.0], "cpu": ["pc_cpu", 1.0], "ram": ["pc_ram", 0.8], "ssd": ["pc_ssd", 0.8], "psu": ["pc_psu", 0.7], "gpu": ["pc_gpu", 0.55], "gpu_pro": ["pc_gpu_pro", 0.5]}
+	"ink": ["printer_ink_0", 1.0], "watch_battery": ["watch_battery", 1.0], "cpu": ["pc_cpu", 1.0], "ram": ["pc_ram", 0.8], "ssd": ["pc_ssd", 0.8], "psu": ["pc_psu", 0.7], "gpu": ["pc_gpu", 0.55], "gpu_pro": ["pc_gpu_pro", 0.5]}
 
 static var _props := {}
 
@@ -265,6 +265,12 @@ func show_upgrade(id: String) -> void:
 		"lamp":
 			for way in [Vector3.ZERO, BACK]:
 				put(self, "mag_lamp", Vector3(1.4, 0.9, -2.98) + way)
+		"swivel":
+			for way in [Vector3.ZERO, BACK]:
+				put(self, "swivel_mat", Vector3(-0.14, 0.9025, -2.85) + way)
+		"express":
+			put(self, "express_cart", Vector3(-1.2, 0, -3.66), 180)
+			Kit.solid(self, Vector3(0.55, 1.2, 0.4), Vector3(-1.2, 0.6, -3.64))
 		"parts_wall":
 			put(self, "parts_wall", Vector3(0.5, 0, -3.42), 180)
 			Kit.solid(self, Vector3(1.12, 1.2, 0.3), Vector3(0.5, 0.6, -3.57))
