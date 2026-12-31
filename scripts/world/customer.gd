@@ -58,6 +58,32 @@ func setup(data: Dictionary) -> void:
 		_child_head()
 
 
+## A police officer's peaked cap and badge.
+func uniform() -> void:
+	var navy := Color("1c2740")
+	var gold := Color("ffc22b")
+	var hat: AABB = CustomerCreator.library()["hat_cap"].get_aabb()  # sized for this same head
+	var r := hat.size.x / 2.0 + 0.012
+	var at := Vector3(hat.get_center().x, hat.position.y + 0.055, hat.get_center().z)
+	at.z = hat.position.z + r
+	var head := _hook("head")
+	Kit.cyl(head, r, r, 0.045, at, Color("14192a"), 20)
+	Kit.cyl(head, r * 1.22, r, 0.055, at + Vector3(0, 0.05, 0), navy, 20)
+	Kit.cyl(head, r * 0.9, r * 1.22, 0.02, at + Vector3(0, 0.087, 0), navy, 20)
+	Kit.box(head, Vector3(0.04, 0.045, 0.012), at + Vector3(0, 0.035, r * 1.08), gold, 0.005)
+	var face: MeshInstance3D = _skeleton.find_child("person_head", true, false)
+	CustomerCreator.repaint(face, {"c0392b": "14192a", "902a20": "14192a"})
+	var badge := _hook("chest")
+	Kit.box(badge, Vector3(0.045, 0.055, 0.02), Vector3(-0.075, 0.045, 0.115), gold, 0.008)
+
+
+func _hook(bone: String) -> BoneAttachment3D:
+	var hook := BoneAttachment3D.new()
+	hook.bone_name = bone
+	_skeleton.add_child(hook)
+	return hook
+
+
 ## Hands held out in front, which only the stockroom worker's model comes with.
 func _borrow_clip(clip: String) -> void:
 	var lib := _anim.get_animation_library("")

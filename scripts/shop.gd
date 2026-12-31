@@ -57,7 +57,7 @@ const KEEP := {"cell": 4, "fuse": 1, "capacitor": 2, "hdmi": 1, "belt": 1, "stic
 
 const START_CASH := 120
 const WAGE := 35
-const STATS := ["repairs", "tips", "sales", "arcade", "vending", "orders", "upgrades", "fines"]
+const STATS := ["repairs", "tips", "sales", "arcade", "vending", "orders", "upgrades", "fines", "rewards"]
 
 var save_path := "user://save.json"
 var running := false  ## false until the player picks Continue or New game
@@ -73,6 +73,8 @@ var lost := 0  ## customers who gave up waiting today
 var overnight: Array = []  ## devices left in the shop, as RepairJob.pack() makes them
 var counting = null  ## a Dictionary that notes parts used while the player works at the bench
 var notes: Array[String] = []
+var case := {}  ## a stolen device you repaired: {"looked": bool}. An officer calls about it, tomorrow if not today
+var excused := false  ## the police have let the player off once
 var recent_guests: Array = []  ## what the last few days' customers looked like, so new ones look different
 var recent_kinds: Array = []  ## the last few kinds of repair, oldest first, so they keep changing
 var recent_lines: Array = []  ## what customers have said, oldest first, so nobody repeats it soon
@@ -90,6 +92,8 @@ func new_game() -> void:
 	recent_lines = []
 	recent_kinds = []
 	overnight = []
+	case = {}
+	excused = false
 	keep = KEEP.duplicate()
 	for id in ITEMS:
 		stock[id] = ITEMS[id].start
@@ -181,7 +185,7 @@ func buy_upgrade(id: String) -> bool:
 
 
 func net() -> int:
-	return stats.repairs + stats.tips + stats.sales + stats.arcade + stats.vending - stats.orders - stats.upgrades \
+	return stats.repairs + stats.tips + stats.sales + stats.arcade + stats.vending + stats.rewards - stats.orders - stats.upgrades \
 		- stats.fines - rent() - wages()
 
 
@@ -223,7 +227,7 @@ func has_save() -> bool:
 func save_game() -> void:
 	var f := FileAccess.open(save_path, FileAccess.WRITE)
 	if f:
-		f.store_string(JSON.stringify({"day": day, "cash": cash, "stock": stock, "prices": prices, "owned": owned, "keep": keep, "recent_guests": recent_guests, "recent_lines": recent_lines, "recent_kinds": recent_kinds, "overnight": var_to_str(overnight)}))
+		f.store_string(JSON.stringify({"day": day, "cash": cash, "stock": stock, "prices": prices, "owned": owned, "case": case, "excused": excused, "keep": keep, "recent_guests": recent_guests, "recent_lines": recent_lines, "recent_kinds": recent_kinds, "overnight": var_to_str(overnight)}))
 
 
 func load_game() -> bool:
@@ -235,6 +239,8 @@ func load_game() -> bool:
 	new_game()
 	day = int(data.day)
 	cash = int(data.cash)
+	case = data.get("case", {})
+	excused = data.get("excused", false)
 	for id in ITEMS:
 		stock[id] = int(data.stock.get(id, ITEMS[id].start))
 		prices[id] = int(data.prices.get(id, ITEMS[id].sell))

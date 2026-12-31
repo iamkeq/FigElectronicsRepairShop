@@ -99,7 +99,7 @@ static func regulars() -> Array:
 		{"id": "smith", "purpose": "repair", "name": "\"Mr. Smith\"", "model": "Customer_angler", "paint": SHADY_PAINT,
 			"line": "Smashed my phone. My own phone, which is mine. Quick and quiet, and I'll pay double. Don't turn it on.",
 			"device": "phone", "device_name": "Phone with a smashed screen", "clue": "A fox sticker with a name on it: \"Priya\". The lock screen shows somebody who is definitely not Mr. Smith.",
-			"parts": "1 phone screen", "fair": [55, 85], "budget": 150, "sticker": true, "thanks": "Pleasure. You never saw me."},
+			"parts": "1 phone screen", "fair": [55, 85], "budget": 150, "sticker": true, "stolen": true, "thanks": "Pleasure. You never saw me."},
 		{"id": "mei", "purpose": "buy", "name": "Mei", "model": "Customer_sundress", "paint": {"e4734f": "4fb3a5", "b65c3f": "3a8a7f", "452d1b": "1d1626", "5a3420": "221a2c"},
 			"item": "battery", "count": 4, "limit": 6},
 		{"id": "oscar", "purpose": "repair", "name": "Oscar", "model": "Customer_student", "paint": {"f1c7a5": "8a5a3c", "d9b394": "7a4e33", "2f6f73": "d9a02e", "f1ece0": "f7e3a8"}, "size": 0.72,
@@ -272,10 +272,16 @@ static func _build(rng: RandomNumberGenerator) -> Dictionary:
 static func _shady(rng: RandomNumberGenerator) -> Dictionary:
 	var g := _person(rng, {"shady": true, "paint": SHADY_PAINT})
 	g.name = "\"Mr. Jones\""
-	g.merge({"purpose": "repair", "shady": true,
+	g.merge({"purpose": "repair", "shady": true, "stolen": true,
 		"line": _fresh(SHADY.lines, rng), "device": "handheld", "device_name": SHADY.name, "clue": SHADY.clue, "parts": SHADY.parts, "fair": SHADY.fair,
 		"budget": rng.randi_range(110, 140), "thanks": "We never met."})
 	return g
+
+
+## Calls about a stolen device that was repaired here.
+static func officer() -> Dictionary:
+	return {"id": "officer", "purpose": "talk", "name": "Officer Lane", "model": "Worker_cashier_m", "officer": true,
+		"paint": {"e9b92c": "2c4a80", "b8432f": "1f3560", "c0392b": "2c4a80", "363c55": "1c2740", "2b2624": "14192a"}}
 
 
 static func _shopper(rng: RandomNumberGenerator) -> Dictionary:

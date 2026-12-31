@@ -242,9 +242,17 @@ func show_intake(info: Dictionary, rush := 1.0, missed := 1.0, full := "", late 
 	_label(v, info.device_name, 20, GOLD, true)
 	var clue := _wrap(v, "You have not looked at it closely yet.", 16)
 	clue.modulate.a = 0.7
+	var warning := _wrap(v, "This might be stolen. If you repair it, the police can fine you.", 16)
+	warning.add_theme_color_override("font_color", Color("ff9d86"))
+	warning.visible = false
+	var police := Button.new()
+	police.visible = false
 	_button(v, "Look closer", func() -> void:
 		clue.text = info.clue
-		clue.modulate.a = 1.0)
+		clue.modulate.a = 1.0
+		info.looked = true
+		warning.visible = info.get("stolen", false)
+		police.visible = warning.visible)
 	var fair: Array = info.fair
 	_label(v, "Fair price: $%d to $%d     Parts: %s" % [fair[0], fair[1], info.parts], 16, CREAM)
 	var price := _label(v, "", 24, GOLD, true)
@@ -288,6 +296,19 @@ func show_intake(info: Dictionary, rush := 1.0, missed := 1.0, full := "", late 
 		tomorrow.disabled = true
 		_wrap(v, full, 16).add_theme_color_override("font_color", Color("ff9d86"))
 	_button(v, "Turn it away", func() -> void: intake_done.emit("no", 0))
+	police.text = "Hand it to the police"
+	police.pressed.connect(func() -> void: intake_done.emit("police", 0))
+	v.add_child(police)
+
+
+## An officer names a fine. The answer comes back through intake_done, as "pay" or "dispute".
+func show_fine(title: String, text: String, fine: int) -> void:
+	var v := _open(480)
+	modal.anchor_left = 0.58
+	_label(v, title, 26, GOLD, true)
+	_wrap(v, text, 18)
+	_button(v, "Pay the fine ($%d)" % fine, func() -> void: intake_done.emit("pay", fine))
+	_button(v, "Dispute it", func() -> void: intake_done.emit("dispute", fine))
 
 
 func show_message(title: String, text: String, button := "OK") -> void:
@@ -412,6 +433,7 @@ func show_welcome() -> void:
 			["Watch the bar over their head.", "New customers leave if nobody serves them in time."],
 			["Today or tomorrow?", "Today pays more, but it is due within four hours. Miss that and you lose the tip and some of the price."],
 			["Test only when you are ready.", "One failed test halves your tip. Two lose it."],
+			["Look closer before you agree.", "Some things are stolen. Repair one and an officer comes to fine you."],
 			["Mind the rent.", "$%d is due when you finish the day in the day book." % Shop.rent()]]:
 		_label(v, r[0], 19, GOLD, true)
 		_wrap(v, r[1], 17)
@@ -434,7 +456,7 @@ func show_summary() -> void:
 	var sides := HBoxContainer.new()
 	sides.add_theme_constant_override("separation", 44)
 	v.add_child(sides)
-	_sum(sides, "Money in", [["Repairs (%d)" % Shop.jobs_done, s.repairs], ["Tips", s.tips], ["Shelf sales", s.sales], ["Arcade", s.arcade], ["Vending machine", s.vending]], 1)
+	_sum(sides, "Money in", [["Repairs (%d)" % Shop.jobs_done, s.repairs], ["Tips", s.tips], ["Shelf sales", s.sales], ["Arcade", s.arcade], ["Vending machine", s.vending], ["Police rewards", s.rewards]], 1)
 	_sum(sides, "Money out", [["Stock ordered", s.orders], ["Rent", Shop.rent()], ["Shop upgrades", s.upgrades], ["Sam's wages", Shop.wages()], ["Fines", s.fines]], -1)
 	var net := Shop.net()
 	var profit := _label(v, ("Profit today: $%d" if net >= 0 else "Loss today: $%d") % absi(net), 26, Color("8ff0a8") if net >= 0 else Color("ff9d86"), true)

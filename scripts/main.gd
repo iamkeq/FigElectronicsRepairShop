@@ -17,6 +17,8 @@ const READY_X: Array[float] = [-2.72, -3.18, -3.64]
 const AT_LOCKER := Vector3(1.2, 0, 0.55)
 const FINE := 80
 const SHADY_FINE := 90
+const LOST_DISPUTE := 30  ## added to a fine for arguing when you had seen the name on it
+const REWARD := 20  ## for handing in something stolen
 const PLAY_PRICE := 3
 const SNACK_PRICE := 2
 const OPENING := 8 * 60
@@ -137,6 +139,8 @@ func _ready() -> void:
 		if Shop.has(u):
 			_hire(u)
 	visitors = Guests.for_day(Shop.day, rng)
+	if not Shop.case.is_empty():  # the officer did not get here yesterday
+		visitors.insert(1, Guests.officer())
 	gap = 32.0 if Shop.day == 1 else clampf(480.0 / visitors.size(), 24.0, 45.0)
 	_mouse(false)
 	_list_jobs()
@@ -242,6 +246,8 @@ func _look_after(delta: float) -> void:
 			continue
 		if c.job and not c.job.done and not c.playing:
 			c.waited += delta
+		if c.has_meta("officer") and not c.get_meta("officer").walking:
+			c.get_meta("officer").face(player.position, delta)
 		if not c.walking and c.job and not c.job.done and not c.playing and not c in treats.values():
 			c.face(player.position, delta)
 		elif not c.walking and c in line:
@@ -450,6 +456,8 @@ func _enter(info: Dictionary) -> Customer:
 	add_child(c)
 	c.rotation.y = PI
 	people.append(c)
+	if info.has("officer"):
+		c.uniform()
 	c.new_here = info.purpose != "play"
 	Interactable.make(c, Vector3(0.75, 1.95, 0.6), Vector3(0, 0.98, 0), _customer_prompt.bind(c), _serve.bind(c))
 	return c
@@ -475,6 +483,20 @@ func _arrive(v: Dictionary) -> void:
 			_join_line(c)
 	else:
 		_join_line(c)
+		if v.id == "priya" and v.purpose == "talk":
+			_escort(c)
+
+
+## The officer who comes in with Priya, and stands beside her at the counter.
+func _escort(c: Customer) -> void:
+	await get_tree().create_timer(1.2).timeout
+	if not is_instance_valid(c) or c.leaving:
+		return
+	var officer := _enter(Guests.officer())
+	officer.purpose = ""
+	officer.new_here = false
+	c.set_meta("officer", officer)
+	officer.walk([DOOR, Vector3(-0.8, 0, 1.7), Vector3(0.15, 0, 0.5)] as Array[Vector3])
 
 
 func _join_line(c: Customer) -> void:
@@ -573,7 +595,11 @@ func _serve(c: Customer) -> void:
 		"repair": _take_in(c)
 		"buy": _sell(c)
 		"collect": _collect(c)
-		"talk": _priya_talk(c)
+		"talk":
+			if c.info.has("officer"):
+				_officer_talk(c)
+			else:
+				_priya_talk(c)
 
 
 ## --- Jobs ---
@@ -590,6 +616,18 @@ func _take_in(c: Customer) -> void:
 	var result: Array = await hud.intake_done
 	serving = null
 	_resume()
+	if result[0] == "police":
+		device.queue_free()
+		Shop.earn(REWARD, "rewards")
+		Shop.notes.append("You handed a stolen %s to the police, who thanked you with $%d." % ["phone" if c.info.id == "smith" else "handheld", REWARD])
+		_quote(c, "\"The police? I just remembered I'm late for something.\" You hand it in.   +$%d reward" % REWARD)
+		if c.info.id == "smith":
+			flags.handed_in = true
+			for v in visitors:
+				if v.id == "priya":
+					v.line = "The police gave me my phone back, and they say I have you to thank! The thief smashed the screen, though. Can you fix it?"
+		_send_home(c)
+		return
 	if result[0] == "no":
 		device.queue_free()
 		if c.info.id == "smith":
@@ -988,8 +1026,11 @@ func _settle(c: Customer, tip: int) -> void:
 	_quote(c, "\"%s\"   +$%d%s" % [c.info.thanks, job.quote, "  and a $%d tip" % tip if tip > 0 else ""])
 	if c.info.id == "smith":
 		flags.fixed_stolen = true
+		flags.saw_sticker = c.info.get("looked", false)
 	if c.info.get("shady", false):
-		flags.fixed_shady = true
+		Shop.case = {"looked": c.info.get("looked", false)}
+		if not closed:
+			visitors.insert(mini(1, visitors.size()), Guests.officer())
 	job.device.queue_free()
 	jobs.erase(job)
 	_list_jobs()
@@ -1006,14 +1047,49 @@ func _stolen_phone() -> RepairJob:
 func _priya_talk(c: Customer) -> void:
 	_pause_for_panel()
 	var left_here := _stolen_phone()
+	var looked: bool = left_here.info.get("looked", false) if left_here else flags.get("saw_sticker", false)
 	if left_here:
 		_clear_ready(left_here)
 		_drop_job(left_here)
-	hud.show_message("Priya", "\"Hi. My phone was stolen this morning. It has a fox sticker with my name on it. That's it, behind your counter!\"\n\nShe takes her phone back. The officer with her hands you a $%d fine for taking in stolen goods." % FINE if left_here else "\"Hi. My phone was stolen this morning. It has a fox sticker with my name on it. The police say somebody had it repaired here... by you.\"\n\nYou hand over your work records. The officer with her hands you a $%d fine for handling stolen goods." % FINE, "Pay the fine")
-	await hud.panel_closed
-	Shop.charge(FINE, "fines")
-	Shop.notes.append("You took in a stolen phone, and its owner found out.")
+	var text := "\"Hi. My phone was stolen this morning. It has a fox sticker with my name on it. That's it, behind your counter!\"\n\nShe takes her phone back. The officer with her wants to fine you $%d for taking in stolen goods." if left_here else "\"Hi. My phone was stolen this morning. It has a fox sticker with my name on it. The police say somebody had it repaired here... by you.\"\n\nYou hand over your work records. The officer with her wants to fine you $%d for handling stolen goods."
+	await _fine("Priya", text % FINE, FINE, looked, "a fox sticker with her name", "You took in a stolen phone, and its owner found out.")
 	_send_home(c)
+	if c.has_meta("officer"):
+		_send_home(c.get_meta("officer"))
+
+
+func _officer_talk(c: Customer) -> void:
+	_pause_for_panel()
+	var looked: bool = Shop.case.get("looked", false)
+	Shop.case = {}
+	await _fine(c.info.name, "\"Good day. A handheld went missing from Fig Street School, and it was repaired here for a man in a dark hat. That is handling stolen goods, and the fine is $%d.\"" % SHADY_FINE, SHADY_FINE, looked, "the school's name", "An officer called about a school's missing handheld. You had fixed it for the wrong person.")
+	_send_home(c)
+
+
+## Pay it, or argue. Arguing only works for somebody who did not see whose it was, and only the first time in full.
+func _fine(who: String, text: String, amount: int, looked: bool, mark: String, note: String) -> void:
+	hud.show_fine(who, text, amount)
+	var answer: Array = await hud.intake_done
+	if answer[0] == "dispute":
+		var reply: String
+		if looked:
+			amount += LOST_DISPUTE
+			reply = "\"You looked it over and saw %s on it. You knew.\"\n\nThe dispute fails, and wasting the officer's time costs $%d more. You pay $%d." % [mark, LOST_DISPUTE, amount]
+		elif not Shop.excused:
+			amount = 0
+			Shop.excused = true
+			reply = "\"So you never looked it over? It had %s on it.\"\n\nThe officer believes you and drops the fine, this once. \"Look closer before you take a job. Next time that excuse is only worth half.\"" % mark
+		else:
+			amount /= 2
+			reply = "\"You didn't look it over again? You were told.\"\n\nThe officer halves the fine. You pay $%d." % amount
+		Sfx.play("bad" if looked else "good")
+		hud.show_message("Dispute lost" if looked else ("Fine dropped" if amount == 0 else "Fine halved"), reply)
+		await hud.panel_closed
+	else:
+		_resume()
+	if amount > 0:
+		Shop.charge(amount, "fines")
+	Shop.notes.append(note + (" The officer let you off." if amount == 0 else ""))
 
 
 func _list_jobs() -> void:
@@ -1135,9 +1211,6 @@ func _end_day() -> void:
 				if j.used[id] > 0:
 					Shop.give(id, j.used[id])
 	Shop.overnight = jobs.map(func(j: RepairJob) -> Dictionary: return j.pack())
-	if flags.has("fixed_shady"):
-		Shop.charge(SHADY_FINE, "fines")
-		Shop.notes.append("A detective called about a school's missing handheld. You had fixed it for the wrong person.")
 	Shop.finish_day()
 	_pause_for_panel()
 	hud.show_summary()
