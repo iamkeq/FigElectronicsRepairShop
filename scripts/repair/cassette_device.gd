@@ -22,88 +22,36 @@ func setup(rng: RandomNumberGenerator) -> void:
 	view_distance = 0.6
 	cover_away = Vector3(-0.47, 0.0, -0.03)
 	way = 1 if rng.randf() < 0.5 else -1
-	var body := Color("f08a3c")
-	Kit.slab(self, Vector3(0.38, 0.02, 0.27), Vector3(0, 0.01, 0), body.darkened(0.3), 0.026)
-	Kit.ring(self, Vector3(0.38, 0.065, 0.27), Vector3(0, 0.0325, 0), body, 0.026)
-	Kit.box(self, Vector3(0.34, 0.005, 0.23), Vector3(0, 0.0225, 0), Color("2a3f5c"), 0.001)
-	# The cassette, with its two reels showing.
-	Kit.slab(self, Vector3(0.2, 0.016, 0.125), Vector3(-0.08, 0.035, -0.05), Color("eef2f7"), 0.008)
-	Kit.box(self, Vector3(0.17, 0.002, 0.075), Vector3(-0.08, 0.044, -0.05), Color("1c2231"), 0.0005)
+	DeviceModels.put(self, "cass_body")
 	for i in 2:
 		var r := RepairPart.make(self, "reel", Vector3(0.076, 0.03, 0.076), REELS[i], i)
-		var pack := Kit.cyl(r, 0.034, 0.034, 0.008, Vector3(0, -0.004, 0), Color("6b3f2a"), 20)
+		var pack := DeviceModels.put(r, "cass_pack", Vector3(0, -0.004, 0))
 		if i == 1:
 			_reel = r
 			_full = pack
 		else:
 			pack.scale = Vector3(0.62, 1.0, 0.62)
-		Kit.cyl(r, 0.013, 0.013, 0.012, Vector3.ZERO, Color("ffffff"), 12)
-		for k in 6:
-			var tooth := Kit.box(r, Vector3(0.004, 0.013, 0.006), Vector3(cos(k * TAU / 6), 0, sin(k * TAU / 6)) * 0.0105, Color("8d97a6"), 0.0006)
-			tooth.rotation.y = -k * TAU / 6
-		if i == 1:
-			Kit.box(r, Vector3(0.005, 0.003, 0.011), Vector3(0, 0.007, -0.007), Color("e8483f"), 0.0005)
+		DeviceModels.put(r, "cass_hub_%d" % i)
 	_arrow(REELS[1] + Vector3(0, -0.0065, 0))
 	# Loops of tape that have spilled out of the front.
 	_tangle.position = Vector3(-0.08, 0.034, 0.008)
 	add_child(_tangle)
-	var tape := Detail.new()
-	for k in 5:
-		var at := Vector3(-0.055 + k * 0.026, 0.004 * (k % 3), 0.036 + 0.012 * (k % 2))
-		var size := Vector2(0.024 + 0.006 * (k % 3), 0.036)
-		var last := at + Vector3(size.x, 0, 0)
-		for n in range(1, 15):
-			var a := TAU * n / 14
-			var p: Vector3 = at + Vector3(cos(a) * size.x, sin(a * 2.0 + k) * 0.004, sin(a) * size.y)
-			tape.box(Vector3(last.distance_to(p) + 0.002, 0.007, 0.0012), (last + p) / 2, Color("7a4a30"), -atan2(p.z - last.z, p.x - last.x), 0.0002)
-			last = p
-	tape.build(_tangle)
+	DeviceModels.put(_tangle, "cass_tangle")
 	for i in 2:
 		var w := RepairPart.make(self, "wheel", Vector3(0.07, 0.04, 0.07), WHEELS[i], i)
-		Kit.cyl(w, WHEEL_SIZE[i], WHEEL_SIZE[i], 0.012, Vector3(0, -0.006, 0), Color("d9dbe6"), 18, 0.0, 0.3)
-		Kit.cyl(w, WHEEL_SIZE[i] + 0.003, WHEEL_SIZE[i] + 0.003, 0.0025, Vector3(0, -0.0135, 0), Color("8d97a6"), 18, 0.0, 0.3)
-		Kit.cyl(w, 0.005, 0.005, 0.018, Vector3(0, -0.002, 0), Color("e0a030"), 10, 0.0, 0.3)
+		DeviceModels.put(w, "cass_pulley_%d" % i)
 	belt = RepairPart.make(self, "belt", Vector3(0.08, 0.02, 0.09), Vector3(0.105, 0.034, 0.0))
 	belt.data = {"snapped": true, "item": "belt"}
-	var limp := Detail.new()
-	var from := Vector3(-0.03, 0, -0.045)
-	for n in range(1, 13):
-		var to := Vector3(-0.03 + 0.055 * n / 12.0 + 0.014 * sin(n * 1.1), 0.002 * (n % 2), -0.045 + 0.095 * n / 12.0)
-		limp.box(Vector3(from.distance_to(to) + 0.002, 0.005, 0.0045), (from + to) / 2, Color("23252f"), -atan2(to.z - from.z, to.x - from.x), 0.0008)
-		from = to
-	limp.build(belt)
+	DeviceModels.put(belt, "cass_belt_old")
 	var tray := add_tray("belt", Vector3(0.32, 0, 0.01))
 	_belt_model(tray, Vector3(0, 0.002, -0.03), Vector3(0, 0.002, 0.03), 0.02, 0.02)
 	var lid := RepairPart.make(self, "cover", Vector3(0.38, 0.03, 0.27), Vector3(0, 0.077, 0))
-	Kit.slab(lid, Vector3(0.385, 0.022, 0.275), Vector3.ZERO, body.lightened(0.08), 0.028)
-	Kit.slab(lid, Vector3(0.2, 0.005, 0.12), Vector3(-0.07, 0.0125, -0.05), Color("33415c"), 0.012)
+	DeviceModels.put(lid, "cass_lid")
 	set_cover(lid)
 	for x in [-0.165, 0.165]:
 		add_screw(Vector3(x, 0.091, 0.11))
 	add_screw(Vector3(0.165, 0.091, -0.11))
 	_wind(0.0)
-	_dress(body)
-
-
-## Looks only: nothing here can be clicked.
-func _dress(body: Color) -> void:
-	Detail.board(self, Rect2(-0.165, -0.11, 0.33, 0.22), 0.025, Color("2a3f5c"), 5, [Rect2(-0.19, -0.12, 0.225, 0.235), Rect2(0.045, -0.11, 0.11, 0.21)], false)
-	var d := Detail.new()
-	d.case_inside(0.345, 0.23, 0.025, 0.058, body)
-	d.feet(0.38, 0.27)
-	d.box(Vector3(0.1, 0.0015, 0.2), Vector3(0.1, 0.0258, -0.005), Color("7f8596"), 0.0, 0.0004, 0.0, 0.3)
-	# A row of buttons along the front, one of them red.
-	for i in 6:
-		d.box(Vector3(0.036, 0.018, 0.012), Vector3(-0.11 + i * 0.041, 0.04, 0.138), Color("e8483f") if i == 0 else Color("eef2f7"), 0.0, 0.003)
-	d.build(self)
-	var top := Detail.new()
-	top.seam(Vector2(0.385, 0.275), 0.0111, body.darkened(0.25))
-	for x in [-0.11, -0.03]:
-		top.cyl(0.015, 0.002, Vector3(x, 0.016, -0.05), Color("eef2f7"), Basis(), 14)
-		top.cyl(0.007, 0.0025, Vector3(x, 0.0165, -0.05), Color("1c2231"), Basis(), 8)
-	top.vents(9, Vector3(0.004, 0.0012, 0.12), Vector3(0.0105, 0, 0), Vector3(0.11, 0.0112, 0.0), body.darkened(0.45))
-	top.box(Vector3(0.2, 0.0018, 0.012), Vector3(-0.07, 0.0115, 0.055), Color("eef2f7"), 0.0, 0.0005)
-	top.build(cover)
 
 
 ## Shows which way the reel winds.

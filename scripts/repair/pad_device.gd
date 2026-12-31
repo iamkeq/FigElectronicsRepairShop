@@ -17,73 +17,27 @@ var _pull := Vector2.RIGHT
 
 func setup(rng: RandomNumberGenerator, colour: Color) -> void:
 	view_distance = 0.58
-	set_meta("colour", colour)
 	cover_away = Vector3(-0.4, 0.0, -0.03)
 	worn = rng.randi_range(0, 1)
 	_pull = Vector2.from_angle(rng.randf() * TAU)
-	_shape(self, 0.034, 0.017, colour.darkened(0.2))
-	Kit.slab(self, Vector3(0.25, 0.004, 0.11), Vector3(0, 0.0345, 0.0), Color("1a8562"), 0.02)
+	DeviceModels.put(self, "pad_body", Vector3.ZERO, colour)
 	for i in 2:
 		var s := RepairPart.make(self, "slot", Vector3(0.056, 0.01, 0.056), Vector3(HOMES[i].x, 0.037, HOMES[i].z), i)
-		Kit.box(s, Vector3(0.05, 0.002, 0.05), Vector3.ZERO, Color("10141d"), 0.0005)
-		for x in [-0.02, 0.02]:
-			for z in [-0.02, 0.0, 0.02]:
-				Kit.cyl(s, 0.0022, 0.0022, 0.003, Vector3(x, 0.001, z), Detail.GOLD, 6, 0.0, 0.3)
+		DeviceModels.put(s, "pad_slot")
 		_fit(_make(i == worn), i)
 	# The tester, plugged in beside the controller.
-	Kit.slab(bench_only, Vector3(0.23, 0.022, 0.19), Vector3(0.3725, 0.011, -0.085), Color("e4e9f0"), 0.012)
+	DeviceModels.put(bench_only, "pad_tester")
 	for i in 2:
-		Kit.cyl(bench_only, 0.045, 0.045, 0.003, SCREENS[i] - Vector3(0, 0.002, 0), Color("10141d"), 24)
-		Kit.cyl(bench_only, MIDDLE + 0.004, MIDDLE + 0.004, 0.001, SCREENS[i], Color("2f8a66"), 20, 0.5)
-		Kit.cyl(bench_only, MIDDLE + 0.002, MIDDLE + 0.002, 0.0012, SCREENS[i], Color("10141d"), 20)
-		Kit.label(bench_only, ["LEFT", "RIGHT"][i], SCREENS[i] + Vector3(0, -0.0005, -0.056), 0.016, Color("16243f"), true)
 		_dots.append(Kit.cyl(bench_only, 0.0055, 0.0055, 0.0025, SCREENS[i], Color("ffd34d"), 12, 1.4))
 	var button_ := RepairPart.make(bench_only, "set", Vector3(0.09, 0.03, 0.036), Vector3(0.3725, 0.026, -0.022))
-	Kit.box(button_, Vector3(0.08, 0.012, 0.026), Vector3.ZERO, Color("e8483f"), 0.004)
-	Kit.label(button_, "SET", Vector3(0, 0.0068, 0), 0.02, Color("ffffff"), true)
+	DeviceModels.put(button_, "pad_set")
 	_stick_model(add_tray("stick", Vector3(0.36, 0, 0.115)), false)
 	var lid := RepairPart.make(self, "cover", Vector3(0.3, 0.03, 0.18), Vector3(0, 0.066, 0.01))
-	_shape(lid, 0.024, -0.01, colour)
-	for i in 2:
-		var at := Vector3(HOMES[i].x, 0.004, HOMES[i].z - 0.01)
-		Kit.cyl(lid, 0.027, 0.027, 0.003, at, Color("1c2231"), 18)
-		Kit.cyl(lid, 0.008, 0.01, 0.014, at + Vector3(0, 0.007, 0), Color("2a3142"), 10)
-		Kit.cyl(lid, 0.017, 0.019, 0.007, at + Vector3(0, 0.017, 0), Color("39455f"), 16)
+	DeviceModels.put(lid, "pad_lid", Vector3.ZERO, colour)
 	set_cover(lid)
 	for x in [-0.115, 0.115]:
-		add_screw(Vector3(x, 0.077, 0.055))
-	add_screw(Vector3(0.0, 0.071, -0.03))
-	_dress(colour)
-
-
-## The outline of a controller: a wide middle and two grips.
-func _shape(parent: Node, height: float, y: float, colour: Color) -> void:
-	Kit.slab(parent, Vector3(0.3, height, 0.13), Vector3(0, y, -0.005 if parent == self else -0.015), colour, 0.04)
-	for s in [-1, 1]:
-		var grip := Kit.slab(parent, Vector3(0.08, height - 0.002, 0.15), Vector3(s * 0.12, y - 0.001, 0.05 if parent == self else 0.04), colour, 0.032)
-		grip.rotation.y = s * 0.28
-
-
-## Looks only: nothing here can be clicked.
-func _dress(colour: Color) -> void:
-	Detail.board(self, Rect2(-0.12, -0.05, 0.24, 0.1), 0.0365, Color("1a8562"), 14, [Rect2(-0.03, -0.05, 0.05, 0.03)], false)
-	var d := Detail.new()
-	for s in [-1, 1]:  # rumble motors in the grips
-		d.cyl(0.02, 0.012, Vector3(s * 0.125, 0.038, 0.075), Detail.STEEL, Basis(), 14, 0.0, 0.3)
-		d.box(Vector3(0.018, 0.01, 0.008), Vector3(s * 0.125, 0.047, 0.075), Detail.GOLD, 0.4 * s, 0.002, 0.0, 0.3)
-	d.build(self)
-	var top := Detail.new()
-	for p in [[Vector2(0.095, -0.04), "5ad08a"], [Vector2(0.115, -0.02), "ff5a4d"], [Vector2(0.075, -0.02), "35a7ff"], [Vector2(0.095, 0.0), "ffc22b"]]:
-		top.cyl(0.0085, 0.008, Vector3(p[0].x, 0.004, p[0].y), Color(p[1]), Basis(), 12)
-	for size in [Vector3(0.036, 0.007, 0.012), Vector3(0.012, 0.007, 0.036)]:
-		top.box(size, Vector3(-0.045, 0.004, 0.028), Color("2a3142"), 0.0, 0.002)
-	for x in [-0.02, 0.02]:
-		top.box(Vector3(0.014, 0.004, 0.006), Vector3(x, 0.003, -0.035), Color("2a3142"), 0.0, 0.001)
-	top.cyl(0.009, 0.003, Vector3(0, 0.003, -0.055), Color("ffffff"), Basis(), 14, 0.4)
-	top.build(cover)
-	for s in [-1, 1]:
-		var shoulder := Kit.box(self, Vector3(0.07, 0.02, 0.02), Vector3(s * 0.09, 0.04, -0.07), colour.darkened(0.35), 0.006)
-		shoulder.rotation.y = -s * 0.12
+		add_screw(Vector3(x, 0.0725, 0.055))
+	add_screw(Vector3(0.0, 0.0725, 0.01))
 
 
 func _process(delta: float) -> void:
@@ -243,11 +197,4 @@ func _make(is_worn: bool) -> RepairPart:
 
 
 func _stick_model(n: Node, is_worn: bool) -> void:
-	Kit.box(n, Vector3(0.042, 0.014, 0.042), Vector3.ZERO, Color("c3c8d2"), 0.003, 0.0, 0.3)
-	Kit.box(n, Vector3(0.008, 0.012, 0.024), Vector3(0.024, 0, 0), Color("2f8a66"), 0.002)
-	Kit.box(n, Vector3(0.024, 0.012, 0.008), Vector3(0, 0, 0.024), Color("2f8a66"), 0.002)
-	Kit.cyl(n, 0.011, 0.016, 0.006, Vector3(0, 0.0095, 0), Color("1c2231"), 14)
-	var post := Kit.cyl(n, 0.0045, 0.0045, 0.018, Vector3(0, 0.02, 0), Color("ffffff"), 8)
-	if is_worn:  # the only outward sign is a bit of dust
-		post.rotation.z = 0.1
-		Kit.box(n, Vector3(0.007, 0.0012, 0.005), Vector3(-0.012, 0.0078, 0.015), Color("b9b0bd"), 0.0003)
+	DeviceModels.put(n, "pad_stick_worn" if is_worn else "pad_stick")  # the only outward signs are a bit of dust and a lean

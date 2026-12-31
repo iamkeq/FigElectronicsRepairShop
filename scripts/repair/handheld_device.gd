@@ -21,70 +21,25 @@ var _ink: Array[Node3D] = []
 
 func setup(colour: Color) -> void:
 	view_distance = 0.56
-	set_meta("colour", colour)
 	cover_away = Vector3(-0.42, 0.0, -0.05)
-	Kit.slab(self, Vector3(0.38, 0.05, 0.24), Vector3(0, 0.025, 0), colour, 0.05)
-	Kit.slab(self, Vector3(0.35, 0.004, 0.21), Vector3(0, 0.051, 0), Color("1a8562"), 0.04)
-	for p in [Vector3(-0.15, 0.056, 0.075), Vector3(-0.1, 0.056, 0.08), Vector3(0.02, 0.056, 0.085), Vector3(0.02, 0.056, -0.085)]:
-		Kit.box(self, Vector3(0.028, 0.008, 0.018), p, Color("171c28"), 0.002)
+	DeviceModels.put(self, "hand_body", Vector3.ZERO, colour)  # with the cracked tracks printed on its board
 	for i in TRACKS.size():
 		var pts: Array = TRACKS[i]
-		for k in pts.size() - 1:
-			_strip(self, pts[k], pts[k + 1], 0.012, 0.0535, Color("0f5c43"))
-			_strip(self, pts[k], pts[k + 1], 0.0035, 0.0545, Color("7a3d2a"))
 		for end in [0, pts.size() - 1]:
 			var pad := RepairPart.make(self, "pad", Vector3(0.036, 0.02, 0.036), Vector3(pts[end].x, Y, pts[end].y), i)
 			pad.data.end = end != 0
-			Kit.cyl(pad, 0.011, 0.011, 0.005, Vector3.ZERO, Color("f5b942") if end == 0 else Color("8fc7ff"), 10, 0.3)
+			DeviceModels.put(pad, "hand_pad_gold" if end == 0 else "hand_pad_blue")
 		var ink := Node3D.new()
 		add_child(ink)
 		_ink.append(ink)
 	shield = RepairPart.make(self, "shield", Vector3(0.09, 0.02, 0.17), Vector3(0.12, 0.066, -0.015))
-	Kit.box(shield, Vector3(0.088, 0.014, 0.17), Vector3.ZERO, Color("a9adbd"), 0.004, 0.0, 0.3)
-	Kit.box(shield, Vector3(0.05, 0.002, 0.1), Vector3(0, 0.007, 0), Color("8a8ea0"), 0.0005)
+	DeviceModels.put(shield, "hand_shield")
 	var lid := RepairPart.make(self, "cover", Vector3(0.38, 0.03, 0.24), Vector3(0, 0.085, 0))
-	Kit.slab(lid, Vector3(0.385, 0.026, 0.245), Vector3.ZERO, colour.lightened(0.1), 0.052)
-	Kit.slab(lid, Vector3(0.216, 0.004, 0.2), Vector3(0, 0.013, -0.008), Color("1b2130"), 0.014)
+	DeviceModels.put(lid, "hand_lid", Vector3.ZERO, colour)
 	ModernRoom.put(lid, "pic_handheld", Vector3(0, 0.0156, -0.01))
-	for d in [Vector3(0.036, 0.008, 0.012), Vector3(0.012, 0.008, 0.036)]:
-		Kit.box(lid, d, Vector3(-0.14, 0.016, 0), Color("2a2233"), 0.002)
-	for p in [Vector3(0.125, 0.016, 0.02), Vector3(0.155, 0.016, -0.015)]:
-		Kit.cyl(lid, 0.012, 0.012, 0.008, p, Color("e2574c"), 10)
 	set_cover(lid)
 	for x in [-0.165, 0.165]:
 		add_screw(Vector3(x, 0.101, 0.095))
-	_dress()
-
-
-## Looks only: nothing here can be clicked.
-func _dress() -> void:
-	var shell: Color = get_meta("colour")
-	Detail.board(self, Rect2(-0.172, -0.102, 0.344, 0.204), 0.0531, Color("1a8562"), 5)
-	var d := Detail.new()
-	for x in [-0.09, 0.09]:
-		d.box(Vector3(0.09, 0.022, 0.01), Vector3(x, 0.036, -0.121), Color("76839a"), 0.0, 0.003)
-	d.box(Vector3(0.05, 0.014, 0.004), Vector3(0, 0.026, 0.121), Color("171c28"), 0.0, 0.001)
-	for x in [-0.12, 0.12]:
-		d.vents(4, Vector3(0.003, 0.014, 0.003), Vector3(0.007, 0, 0), Vector3(x, 0.026, 0.1205), shell.darkened(0.45))
-	d.cyl(0.005, 0.004, Vector3(0.17, 0.036, 0.121), Color("171c28"), Detail.FRONT)
-	# Punched holes and spot welds on the metal shield.
-	var can := Detail.new()
-	for i in 12:
-		can.cyl(0.0032, 0.0006, Vector3((i % 3 - 1) * 0.014, 0.0083, (i / 3 - 1.5) * 0.02), Color("5d6172"), Basis(), 8)
-	for z in [-0.074, 0.074]:
-		for i in 5:
-			can.cyl(0.0024, 0.0008, Vector3((i - 2) * 0.017, 0.0072, z), Color("8a8ea0"), Basis(), 8)
-	can.build(shield)
-	d.build(self)
-	var top := Detail.new()
-	top.cyl(0.0032, 0.002, Vector3(-0.1, 0.0156, -0.09), Color("e2574c"), Basis(), 8, 0.9)
-	top.cyl(0.026, 0.0016, Vector3(-0.14, 0.0134, 0), shell.darkened(0.14), Basis(), 18)
-	for at in [Vector3(0.125, 0.0134, 0.02), Vector3(0.155, 0.0134, -0.015)]:
-		top.cyl(0.0155, 0.0016, at, shell.darkened(0.2), Basis(), 14)
-	for x in [-0.02, 0.02]:
-		top.box(Vector3(0.024, 0.005, 0.007), Vector3(x, 0.0142, 0.099), Color("1b2130"), 0.35, 0.002)
-	top.vents(5, Vector3(0.003, 0.0012, 0.03), Vector3(0.008, 0, 0), Vector3(0.13, 0.0132, 0.075), shell.darkened(0.4))
-	top.build(cover)
 
 
 func hint() -> String:

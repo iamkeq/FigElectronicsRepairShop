@@ -93,13 +93,13 @@ def smd(x, y, z, turn, c):
     with grp((x, y, z), (0, 0, turn)): box((.0066, .0034, .0024), (0, 0, .0012), M(SILVER, 'metal'), bev=0); box((.0040, .0036, .0027), (0, 0, .00135), M(c), bev=0)
 
 
-def board(x0, x1, y0, y1, z, col, seed, keep=(), t=.003, dens=1.0, chips=True):
+def board(x0, x1, y0, y1, z, col, seed, keep=(), t=.003, dens=1.0, chips=True, r=.005, hole=.009, clear=False):
     """Circuit board whose top is at z: joined traces with neat bends, plated holes and parts, clear of every rectangle in keep."""
-    rng = random.Random(seed); w, d = x1 - x0, y1 - y0; cx, cy = (x0 + x1) / 2, (y0 + y1) / 2; slab(w, d, t, .005, (cx, cy, z - t), M(col), .0006)
+    rng = random.Random(seed); w, d = x1 - x0, y1 - y0; cx, cy = (x0 + x1) / 2, (y0 + y1) / 2; slab(w, d, t, r, (cx, cy, z - t), M(col), .0006)
     c = lin(col); lite = '%02x%02x%02x' % tuple(min(255, int(int(col[i:i + 2], 16) * 1.0 + 26)) for i in (0, 2, 4)); lm = M(lite); au = M(GOLD, 'metal'); p = Print(); e = z + .0002
-    for px in (x0 + .009, x1 - .009):
-        for py in (y0 + .009, y1 - .009): p.dot(px, py, .0062, e, au, 12); cyl(.0042, .0022, (px, py, z + .001), M(SILVER, 'metal'), n=10); box((.005, .001, .0004), (px, py, z + .0023), M(INK), rot=(0, 0, 35), bev=0)
-    taken = [(px - .008, px + .008, py - .008, py + .008) for px in (x0 + .009, x1 - .009) for py in (y0 + .009, y1 - .009)] + list(keep)
+    for px in (x0 + hole, x1 - hole):
+        for py in (y0 + hole, y1 - hole): p.dot(px, py, .0062, e, au, 12); cyl(.0042, .0022, (px, py, z + .001), M(SILVER, 'metal'), n=10); box((.005, .001, .0004), (px, py, z + .0023), M(INK), rot=(0, 0, 35), bev=0)
+    taken = [(px - .008, px + .008, py - .008, py + .008) for px in (x0 + hole, x1 - hole) for py in (y0 + hole, y1 - hole)] + list(keep)
     free = lambda a, b, u, v: all(b < k[0] or a > k[1] or v < k[2] or u > k[3] for k in taken)
     ins = lambda q: x0 + .004 < q[0] < x1 - .004 and y0 + .004 < q[1] < y1 - .004
     for i in range(int(w * d * 900 * dens)):   # bundles of traces
@@ -107,6 +107,7 @@ def board(x0, x1, y0, y1, z, col, seed, keep=(), t=.003, dens=1.0, chips=True):
         for n in range(rng.randint(2, 5)):
             o = a + s * .0032 * n - u * .0013 * n; pts = [o, o + u * L1, o + u * (L1 + L2) + s * L2, o + u * (L1 + L2 + L3) + s * L2]
             if not all(ins(q) for q in pts): continue
+            if clear and any(min(q[0], r_[0]) < k[1] and max(q[0], r_[0]) > k[0] and min(q[1], r_[1]) < k[3] and max(q[1], r_[1]) > k[2] for q, r_ in zip(pts, pts[1:]) for k in keep): continue
             for q, r in zip(pts, pts[1:]): p.line(q, r, .0011, e, lm)
             for q in (pts[0], pts[-1]): p.dot(q[0], q[1], .0016, e + .0001, au, 8); p.dot(q[0], q[1], .0007, e + .0002, M(INK), 6)
     for i in range(int(w * d * 5200 * dens)):
@@ -428,4 +429,5 @@ with part('pc_lid'):
         for b in range(11): cyl(.0046, .0006, (.118 + a * .0112, -.056 + b * .0112 + (a % 2) * .0056, .0091), M('262f42'), n=6, bev=0)
     [cyl(.0185, .0006, (.185, y, .0092), td, n=18, bev=0) for y in (-.14, .14)]
 
+exec(open(os.path.join(HERE, 'devices_more.py'), encoding='utf8').read())
 exec(_src[_src.index('def pack('):_src.index('os.makedirs(OUT')]); os.makedirs(OUT, exist_ok=True); pack(tops, 'devices.glb')
