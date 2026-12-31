@@ -3,7 +3,7 @@ blender --background --factory-startup --python tools/blender/devices.py -- <out
 Game coordinates are (x, y up, z towards the player); here that is (x, -z, y). Every model keeps the size of the
 clickable area in its script. The TINT materials are recolored in the game, see scripts/repair/models.gd."""
 import sys, os
-HERE = os.path.dirname(os.path.abspath(__file__)); _src = open(os.path.join(HERE, 'store.py'), encoding='utf8').read()
+HERE = os.path.dirname(os.path.abspath(__file__)); _src = open(os.path.join(HERE, 'base.py'), encoding='utf8').read()
 for f in ('kit.py', 'forms.py'): exec(open(os.path.join(HERE, f), encoding='utf8').read())
 OUT = sys.argv[sys.argv.index('--') + 1]; tops = []
 TINT, TINT_DARK, TINT_LITE, TINT_GLOW = 'aa00a1', 'aa00a2', 'aa00a3', 'aa00a4'
@@ -429,5 +429,5 @@ with part('pc_lid'):
         for b in range(11): cyl(.0046, .0006, (.118 + a * .0112, -.056 + b * .0112 + (a % 2) * .0056, .0091), M('262f42'), n=6, bev=0)
     [cyl(.0185, .0006, (.185, y, .0092), td, n=18, bev=0) for y in (-.14, .14)]
 
-for f in ('devices_more.py', 'devices_new.py'): exec(open(os.path.join(HERE, f), encoding='utf8').read())
-exec(_src[_src.index('def pack('):_src.index('os.makedirs(OUT')]); os.makedirs(OUT, exist_ok=True); pack(tops, 'devices.glb')
+for f in ('devices_more.py', 'devices_new.py', 'devices_third.py'): exec(open(os.path.join(HERE, f), encoding='utf8').read())
+exec(_src[_src.index('def pack('):]); os.makedirs(OUT, exist_ok=True); pack(tops, 'devices.glb')

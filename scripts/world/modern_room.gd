@@ -10,7 +10,7 @@ const YELLOW := Color("ffc22b")
 ## Which model lies in each parts bin, and how big.
 const BIN_LOOKS := {"cell": ["battery", 0.95], "fuse": ["fuse_new", 1.5], "phone_screen": ["phone_screen", 0.6], "phone_battery": ["phoneb_xl", 0.85],
 	"new_phone": ["swap_new", 0.55], "capacitor": ["tv_cap", 1.2], "hdmi": ["console_port", 1.3], "belt": ["cass_pack", 0.6], "stick": ["pad_stick", 1.2],
-	"ink": ["printer_ink_0", 1.0], "watch_battery": ["watch_battery", 1.0], "cpu": ["pc_cpu", 1.0], "ram": ["pc_ram", 0.8], "ssd": ["pc_ssd", 0.8], "psu": ["pc_psu", 0.7], "gpu": ["pc_gpu", 0.55], "gpu_pro": ["pc_gpu_pro", 0.5]}
+	"ink": ["printer_ink_0", 1.0], "watch_battery": ["watch_battery", 1.0], "propeller": ["drone_prop_cw", 0.9], "vac_brush": ["vac_side_brush", 1.0], "needle": ["deck_needle", 2.4], "save_battery": ["cart_battery", 1.5], "lens": ["cam_lens_1", 1.1], "cpu": ["pc_cpu", 1.0], "ram": ["pc_ram", 0.8], "ssd": ["pc_ssd", 0.8], "psu": ["pc_psu", 0.7], "gpu": ["pc_gpu", 0.55], "gpu_pro": ["pc_gpu_pro", 0.5]}
 
 static var _props := {}
 
@@ -163,7 +163,7 @@ func _back_room() -> void:
 	# One bin for each part. What lies in it, and the number on the front, is what you have.
 	var parts := Shop.ITEMS.keys().filter(func(id: String) -> bool: return Shop.ITEMS[id].tab == "parts")
 	for i in parts.size():
-		_bin(parts[i], i / 5, Vector3(1.38 + more, [1.38, 1.02, 0.66, 0.3][i / 5], -6.2 + (i % 5) * 0.5))
+		_bin(parts[i], i / 6, Vector3(1.38 + more, [1.38, 1.02, 0.66, 0.3][i / 6], -6.25 + (i % 6) * 0.42))
 
 
 func _bin(id: String, row: int, at: Vector3) -> void:
@@ -171,6 +171,7 @@ func _bin(id: String, row: int, at: Vector3) -> void:
 	bin.layers = INSIDE
 	bin.position = at
 	bin.rotation.y = -PI / 2
+	bin.scale = Vector3.ONE * 0.86
 	var look: Array = BIN_LOOKS.get(id, ["fuse_new", 1.0])
 	var pieces: Array[Node3D] = []
 	for k in 4:

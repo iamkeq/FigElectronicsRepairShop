@@ -29,6 +29,11 @@ const ITEMS := {
 	"stick": {"name": "Controller stick", "cost": 7, "sell": 0, "start": 1, "tab": "parts"},
 	"ink": {"name": "Ink cartridge", "cost": 9, "sell": 0, "start": 1, "tab": "parts"},
 	"watch_battery": {"name": "Watch battery", "cost": 6, "sell": 0, "start": 1, "tab": "parts"},
+	"propeller": {"name": "Propeller", "cost": 5, "sell": 0, "start": 1, "tab": "parts"},
+	"vac_brush": {"name": "Vacuum brush", "cost": 6, "sell": 0, "start": 1, "tab": "parts"},
+	"needle": {"name": "Record needle", "cost": 8, "sell": 0, "start": 1, "tab": "parts"},
+	"save_battery": {"name": "Save battery", "cost": 3, "sell": 0, "start": 1, "tab": "parts"},
+	"lens": {"name": "Camera lens", "cost": 16, "sell": 0, "start": 1, "tab": "parts"},
 	"cpu": {"name": "Processor", "cost": 45, "sell": 0, "start": 0, "tab": "parts"},
 	"ram": {"name": "Memory", "cost": 15, "sell": 0, "start": 1, "tab": "parts"},
 	"ssd": {"name": "Solid-state drive", "cost": 25, "sell": 0, "start": 0, "tab": "parts"},
@@ -60,7 +65,7 @@ const UPGRADES := {
 }
 
 ## What the parts wall keeps in the drawers until the player says otherwise. Only cheap parts, so it never empties the till.
-const KEEP := {"cell": 4, "fuse": 1, "capacitor": 2, "hdmi": 1, "belt": 1, "stick": 1, "ink": 2, "watch_battery": 1}
+const KEEP := {"cell": 4, "fuse": 1, "capacitor": 2, "hdmi": 1, "belt": 1, "stick": 1, "ink": 2, "watch_battery": 1, "propeller": 1, "vac_brush": 1, "needle": 1, "save_battery": 1}
 
 const START_CASH := 120
 const WAGE := 35

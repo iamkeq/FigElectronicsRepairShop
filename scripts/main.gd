@@ -801,6 +801,34 @@ func _make_device(info: Dictionary) -> RepairDevice:
 			var wa := WatchDevice.new()
 			wa.setup([Color("35a7ff"), Color("ff7fa3"), Color("5ad08a")][rng.randi_range(0, 2)])
 			return wa
+		"drone":
+			var dr := DroneDevice.new()
+			dr.setup(rng, [Color("f2554a"), Color("35a7ff"), Color("ff9a3d")][rng.randi_range(0, 2)])
+			return dr
+		"vacuum":
+			var va := VacuumDevice.new()
+			va.setup(rng, [Color("35a7ff"), Color("5ad08a"), Color("ff7fa3")][rng.randi_range(0, 2)])
+			return va
+		"camera":
+			var cm := CameraDevice.new()
+			cm.setup(rng)
+			return cm
+		"headphones":
+			var hp := PhonesDevice.new()
+			hp.setup(rng, [Color("8a63e8"), Color("ff7fa3"), Color("35c3b0")][rng.randi_range(0, 2)])
+			return hp
+		"record":
+			var re := RecordDevice.new()
+			re.setup(rng)
+			return re
+		"drive":
+			var hd := DriveDevice.new()
+			hd.setup(rng)
+			return hd
+		"cartridge":
+			var gc := CartridgeDevice.new()
+			gc.setup([Color("8d97a8"), Color("ffc22b"), Color("5ad08a")][rng.randi_range(0, 2)])
+			return gc
 		"laptop":
 			var l := LaptopDevice.new()
 			l.setup(rng)

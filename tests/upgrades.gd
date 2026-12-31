@@ -2,7 +2,7 @@ extends TestDriver
 ## Checks the magnifier lamp, the pickup lockers and the parts wall.
 ## godot --path . res://tests/upgrades.tscn -- upgrades [screenshot folder]
 
-const KINDS := ["remote", "robot", "stereo", "phone", "laptop", "handheld", "console", "tv", "cassette", "pad", "printer", "cabinet", "crt", "watch", "pc", "pc_gaming", "pc_up_gpu", "phone_battery", "phone_swap"]
+const KINDS := ["remote", "robot", "stereo", "phone", "laptop", "handheld", "console", "tv", "cassette", "pad", "printer", "cabinet", "crt", "watch", "headphones", "cartridge", "record", "vacuum", "drive", "camera", "drone", "pc", "pc_gaming", "pc_up_gpu", "phone_battery", "phone_swap"]
 
 
 func run_test() -> void:

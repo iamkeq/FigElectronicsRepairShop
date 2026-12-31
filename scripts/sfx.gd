@@ -17,6 +17,13 @@ const SOUNDS := {
 	"bell": [[1318.0, 0.16, 0.22], [1046.0, 0.35, 0.22]],
 }
 
+## The song on the record: a small waltz. Each entry is a note and how many beats it lasts; 0 is a rest.
+const SONG := [[392.0, 1], [523.0, 1], [659.0, 1], [784.0, 2], [659.0, 1], [698.0, 1], [587.0, 1], [494.0, 1], [523.0, 3],
+	[440.0, 1], [523.0, 1], [698.0, 1], [659.0, 2], [523.0, 1], [587.0, 1], [494.0, 1], [440.0, 1], [392.0, 3]]
+const BASS := [131.0, 131.0, 98.0, 131.0, 175.0, 131.0, 98.0, 98.0]  ## one for each bar of three beats
+const BEAT := 0.3
+
+var _song: AudioStreamWAV
 var _streams := {}
 var _players: Array[AudioStreamPlayer] = []
 
@@ -37,6 +44,35 @@ func play(id: String) -> void:
 			p.stream = _streams[id]
 			p.play()
 			return
+
+
+## What the record player plays, round and round.
+func song() -> AudioStreamWAV:
+	if _song:
+		return _song
+	var beats := 0
+	for n in SONG:
+		beats += n[1]
+	var data := PackedByteArray()
+	data.resize(int(beats * BEAT * RATE) * 2)
+	var at := 0
+	for n in SONG:
+		for i in int(n[1] * BEAT * RATE):
+			var t := float(i) / RATE
+			var beat := float(at) / RATE / BEAT
+			var in_bar := fmod(beat, 3.0) * BEAT
+			var wave := (sin(TAU * n[0] * t) + 0.3 * sin(TAU * n[0] * 2.0 * t)) * minf(1.0, i / 200.0) * exp(-t * 2.4) * 0.16
+			wave += sin(TAU * BASS[int(beat / 3.0) % BASS.size()] * in_bar) * minf(1.0, in_bar * 90.0) * exp(-in_bar * 3.0) * 0.16
+			if at * 2 + 1 < data.size():
+				data.encode_s16(at * 2, int(clampf(wave, -1, 1) * 32000))
+			at += 1
+	_song = AudioStreamWAV.new()
+	_song.format = AudioStreamWAV.FORMAT_16_BITS
+	_song.mix_rate = RATE
+	_song.data = data
+	_song.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	_song.loop_end = data.size() / 2
+	return _song
 
 
 func _make(notes: Array) -> AudioStreamWAV:

@@ -55,6 +55,27 @@ const REPAIRS := {
 	"watch": {"name": "Smartwatch", "clue": "The screen is lifting off, and the battery under it has puffed up like a pillow.", "parts": "1 watch battery", "fair": [38, 58], "day": 4,
 		"lines": ["It told me to stand up. Then it swelled up. I think it's angry.", "It says I took nine steps last month. That can't be right. It was at least twelve.",
 			"It's getting fatter. I'm the one who's supposed to be exercising.", "It buzzes, it's warm, and it's growing. Is it... alive?"]},
+	"headphones": {"name": "Headphones", "clue": "One ear is silent. The wire has snapped somewhere inside that long, long cable.", "parts": "none", "fair": [28, 44], "day": 2,
+		"lines": ["Only the left one works. I've been hearing half of every song for a month.", "If I hold the cable up, lean left and don't breathe, they work.",
+			"My chair ate the cable. The chair is fine.", "I can hear the drums but not the singer. Honestly, it's an improvement."]},
+	"cartridge": {"name": "Game cartridge", "clue": "The contacts are black with dirt, and the battery that keeps the saves is flat.", "parts": "1 save battery", "fair": [26, 42], "day": 2,
+		"lines": ["I've blown on it. My brother has blown on it. We are out of breath.", "It forgets my save every time. I've rescued the same princess forty times.",
+			"I found it in the attic. It smells like 1994.", "It starts if you hit it, whisper to it, and hit it again."]},
+	"record": {"name": "Record player", "clue": "The needle is bent flat, the arm wobbles, and it plays at the wrong speed.", "parts": "1 record needle", "fair": [45, 70], "day": 3, "old": true,
+		"lines": ["We danced to this at our wedding. Now it sounds like the band is falling down the stairs.", "My grandson asked me where the screen was. I nearly fainted.",
+			"I've had it for fifty years. It's never complained before. I have, but it hasn't.", "It plays everything too fast. At my age I'd like things to slow down."]},
+	"vacuum": {"name": "Robot vacuum", "clue": "The brush is wrapped in enough hair for a second dog.", "parts": "1 vacuum brush", "fair": [38, 60], "day": 3,
+		"lines": ["We have three dogs. It has given up.", "It drove into the bathroom, screamed, and stopped. I know how it feels.",
+			"It ate something of mine. I'm not sure what. I'm missing a sock.", "We named him Dusty. Please save Dusty."]},
+	"drive": {"name": "Old hard drive", "clue": "It ticks like a clock. There is a photo on it that they really want back.", "parts": "none", "fair": [48, 74], "day": 4,
+		"lines": ["There's one photo on there I can't lose. The rest is tax forms.", "It's been in a drawer for ten years. It ticks. Drives shouldn't tick.",
+			"I meant to make a copy. Everybody means to make a copy.", "My whole holiday is on there. I don't remember it, so I need the photos."]},
+	"camera": {"name": "Digital camera", "clue": "Something rattles in the lens, and every photo is a blur.", "parts": "1 camera lens", "fair": [55, 82], "day": 5,
+		"lines": ["Every photo I take looks like it was taken by a potato.", "I dropped it off a bridge. A small bridge. Onto a rock.",
+			"I was photographing a seagull. The seagull objected.", "It's meant to be a picture of my mother. It looks like weather."]},
+	"drone": {"name": "Camera drone", "clue": "One propeller has snapped, and somebody has put the others back wrong.", "parts": "1 propeller", "fair": [52, 80], "day": 5,
+		"lines": ["It flew into a tree. Then I threw a shoe at it. Now I need a drone and a shoe.", "It takes off, bows politely, and lands on its face.",
+			"I put the propellers back myself. I was very confident.", "It chased my neighbor. That part was fine. Then it crashed."]},
 }
 
 ## Customers who want something better, not something fixed.
@@ -240,7 +261,7 @@ static func _fresh(lines: Array, rng: RandomNumberGenerator) -> String:
 
 
 static func _repair(kind: String, rng: RandomNumberGenerator) -> Dictionary:
-	var g := _person(rng)
+	var g := _person(rng, {"old": true} if REPAIRS[kind].get("old", false) else {})
 	var r: Dictionary = REPAIRS[kind]
 	g.merge({"purpose": "repair", "device": kind, "device_name": r.name, "clue": r.clue, "parts": r.parts, "fair": r.fair,
 		"line": _fresh(r.lines, rng), "budget": int(r.fair[1] * rng.randf_range(0.95, 1.35)),

@@ -1,6 +1,6 @@
 extends TestDriver
 ## Repairs every newer device at the bench with the real mouse.
-## godot --path . res://tests/devices.tscn -- [a|b|c|d|e] [screenshot folder]
+## godot --path . res://tests/devices.tscn -- [a|b|c|d|e|f|g] [screenshot folder]
 
 
 func run_test() -> void:
@@ -29,6 +29,16 @@ func run_test() -> void:
 		await fix("pc_up_gpu", _pc_upgrade)
 		await fix("phone_battery", _battery)
 		await fix("phone_swap", _swap)
+	if args.size() == 0 or args[0] == "f":
+		await fix("headphones", _headphones)
+		await fix("cartridge", _cartridge)
+		await fix("record", _record)
+		_older()
+	if args.size() == 0 or args[0] == "g":
+		await fix("vacuum", _vacuum)
+		await fix("drive", _drive)
+		await fix("camera", _camera)
+		await fix("drone", _drone)
 	finish()
 
 
@@ -361,3 +371,250 @@ func _watch(d: WatchDevice) -> void:
 	await fail_test(d, "no battery")
 	await drag_part(part(d, "tray"), part(d, "slot"))
 	check(d.battery != null and not d.battery.data.old, "new battery in")
+
+
+## Holds the button on something and moves it along the bench, a little at a time.
+func slide(p: Node3D, by: Callable, done: Callable) -> void:
+	var from := at(p)
+	await move_mouse(from)
+	await button(from, true)
+	for i in 160:
+		if done.call():
+			break
+		from += by.call()
+		await move_mouse(from)
+	await button(from, false)
+	await wait(0.2)
+
+
+func _headphones(d: PhonesDevice) -> void:
+	await fail_test(d, "a broken cable")
+	var low := -1
+	var high := PhonesDevice.LINKS
+	while not d.found and d.pokes < 9:
+		var i := (low + high) / 2
+		await tap(d.links[i])
+		if i > d.broken:
+			high = i
+		elif i < d.broken:
+			low = i
+	check(d.found and d.pokes <= PhonesDevice.FREE_POKES, "found the break in %d pokes" % d.pokes)
+	await shot("headphones_found")
+	await fail_test(d, "bare wires")
+	await drag_part(d.sleeve, d.links[d.broken])
+	check(not d.mended, "the sleeve waits for the twist")
+	for i in 3:
+		await tap(d.links[d.broken])
+	await fail_test(d, "no sleeve")
+	await drag_part(d.sleeve, d.links[d.broken])
+	check(d.mended, "sleeve on")
+	await shot("headphones_mended")
+
+
+func _cartridge(d: CartridgeDevice) -> void:
+	await fail_test(d, "dirty contacts")
+	var z := CartridgeDevice.PIN_Z
+	var points: Array[Vector2] = []
+	for i in CartridgeDevice.PINS:
+		for k in 5:
+			points.append(main.bench.camera.unproject_position(d.global_position + Vector3(d.pins[i].position.x, 0.018, z + (0.022 if k % 2 else -0.022))))
+	await move_mouse(points[0])
+	await button(points[0], true)
+	for i in points.size():
+		await move_mouse(points[i])
+		if i == 22:
+			await shot("cartridge_scrub")
+	await button(points[-1], false)
+	check(d.dirty() == 0, "scrubbed every contact (%d left)" % d.dirty())
+	await fail_test(d, "flat battery")
+	await tap(d.battery)
+	await wait(0.5)
+	await drag_part(part(d, "tray"), part(d, "slot"))
+	check(d.battery != null and not d.battery.data.dead, "new battery in")
+	await fail_test(d, "nothing soldered")
+	var was := d.mistakes
+	for hold_for: float in [0.4, 2.2, 1.2]:  # too short, too long, just right
+		await move_mouse(at(part(d, "tab", 0)))
+		await button(at(part(d, "tab", 0)), true)
+		await wait(hold_for)
+		if hold_for == 1.2:
+			await shot("cartridge_solder")
+		await button(at(part(d, "tab", 0)), false)
+		check(d.joints[0] == {0.4: "cold", 2.2: "burnt", 1.2: "good"}[hold_for], "soldering for %.1f s is %s" % [hold_for, d.joints[0]])
+	check(d.mistakes == was + 1, "only the burnt one costs anything")
+	await button(at(part(d, "tab", 1)), true)
+	await wait(1.2)
+	await button(at(part(d, "tab", 1)), false)
+
+
+func _record(d: RecordDevice) -> void:
+	await fail_test(d, "bent needle")
+	await tap(d.needle)
+	await wait(0.5)
+	await drag_part(part(d, "tray"), part(d, "head"))
+	check(d.needle != null and not d.needle.data.bad, "new needle on")
+	await fail_test(d, "arm out of balance")
+	await slide(d.weight, func() -> Vector2: return Vector2(0, -2.0 if d.balance < d.balance_at else 2.0), func() -> bool: return absf(d.balance - d.balance_at) < 0.03)
+	check(d.balanced() and d.music.playing, "the arm balances, and the song starts")
+	await wait(0.5)
+	await shot("record_playing")
+	check(d.pace() != 1.0, "at the wrong speed")
+	await fail_test(d, "wrong speed")
+	await slide(d.grip, func() -> Vector2: return Vector2(0, -2.0 if d.speed < d.speed_at else 2.0), func() -> bool: return absf(d.speed - d.speed_at) < 0.03)
+	check(d.in_tune(), "in tune")
+
+
+func _older() -> void:
+	var rng := RandomNumberGenerator.new()
+	var gray := 0
+	for i in 30:
+		rng.seed = i
+		var g := Guests._repair("record", rng)
+		if "head_aged" in str(g.look.head) and CustomerCreator.GREY.any(func(c: String) -> bool: return c in str(g.look)):
+			gray += 1
+	check(gray == 30, "everyone with a record player is older (%d of 30)" % gray)
+
+
+func _vacuum(d: VacuumDevice) -> void:
+	await fail_test(d, "hair")
+	var was := d.mistakes
+	await _pull(d, range(6).filter(func(i: int) -> bool: return d.is_pinned(i))[0])
+	check(d.mistakes == was + 1 and d.hair_left() == 6, "a pinned strand snags")
+	for i in [5, 4, 3, 2, 1, 0]:
+		await _pull(d, i)
+	check(d.hair_left() == 0, "all the hair is off")
+	await fail_test(d, "sock")
+	await tap(d.roller)
+	await wait(0.4)
+	await shot("vacuum_sock")
+	await tap(d.sock)
+	await fail_test(d, "roller out")
+	await tap(d.roller)
+	await wait(0.4)
+	await fail_test(d, "worn side brush")
+	await tap(d.side)
+	await wait(0.4)
+	await drag_part(part(d, "tray"), part(d, "hub"))
+
+
+## Clicks a strand at a spot where nothing covers it.
+func _pull(d: VacuumDevice, i: int) -> void:
+	var p: RepairPart = d.strands[i].part
+	for s: CollisionShape3D in p.find_children("*", "CollisionShape3D", true, false):
+		var spot: Vector2 = main.bench.camera.unproject_position(s.global_position)
+		if main.bench._pick(spot) == p:
+			await click(spot)
+			await wait(0.15)
+			return
+	check(false, "strand %d can be clicked somewhere" % i)
+
+
+func _drive(d: DriveDevice) -> void:
+	await fail_test(d, "stuck arm")
+	await tap(d.arm)
+	await wait(0.4)
+	await shot("drive_scrambled")
+	await fail_test(d, "scrambled photo")
+	for i in d.tiles.size():
+		if d.tiles[i].index != i:
+			var from := range(d.tiles.size()).filter(func(k: int) -> bool: return d.tiles[k].index == i)[0] as int
+			await tap(d.tiles[from])
+			await tap(d.tiles[i])
+			await wait(0.2)
+	check(d.whole(), "the photo is whole after %d swaps" % d.swaps)
+
+
+func _camera(d: CameraDevice) -> void:
+	await fail_test(d, "empty barrel")
+	await tap(d.lenses[d._cracked])
+	await wait(0.4)
+	check(d.lenses.size() == 3, "cracked lens gone")
+	await tap(part(d, "tray"))
+	await click(main.bench.camera.unproject_position(d.global_position + CameraDevice.SPOTS[d.held.data.spot]))
+	await wait(0.3)
+	check(d.held == null and d.lenses.size() == 4, "new lens on the bench")
+	# The narrowest first is wrong.
+	var by_size := func(i: int) -> RepairPart: return d.lenses.filter(func(l: RepairPart) -> bool: return l.index == i)[0]
+	await drag_part(by_size.call(3), part(d, "barrel"))
+	for i in 3:
+		await drag_part(by_size.call(i), d.stack[-1])
+	await fail_test(d, "wrong order")
+	for i in 4:
+		var top: RepairPart = d.stack[-1]
+		await tap(top)
+		await click(main.bench.camera.unproject_position(d.global_position + CameraDevice.SPOTS[top.data.spot]))
+		await wait(0.25)
+	check(d.stack.is_empty(), "taken apart again")
+	for i in 4:
+		await drag_part(by_size.call(i), part(d, "barrel") if i == 0 else d.stack[-1])
+	await shot("camera_blurry")
+	await fail_test(d, "out of focus")
+	await slide(d.grip, func() -> Vector2: return Vector2(2.0 if d.focus < d.target else -2.0, 0), func() -> bool: return absf(d.focus - d.target) < 0.02)
+	check(d.in_focus(), "in focus")
+
+
+func _drone(d: DroneDevice) -> void:
+	await fail_test(d, "broken propeller")
+	var was := d.mistakes
+	await tap(d.pack)
+	check(d.mistakes == was + 1 and not d.flying, "it will not fly with a broken propeller")
+	for i in 4:
+		if d.props[i].data.bad:
+			await tap(d.props[i])
+			await wait(0.4)
+			await tap(part(d, "tray"))
+			if DroneDevice.WAYS[i] != "cw":
+				await key(KEY_R)
+			await click(at(part(d, "motor", i)))
+			await wait(0.3)
+			check(d.fits(i), "new propeller turns the right way")
+	await fail_test(d, "two swapped")
+	var wrong := range(4).filter(func(i: int) -> bool: return not d.fits(i))
+	check(wrong.size() == 2, "two are on each other's motors")
+	# Put one aside by swapping through the other: lift both, one at a time, with a free motor between.
+	var spare := range(4).filter(func(i: int) -> bool: return not i in wrong)[0] as int
+	await _move(d, wrong[0], -1)
+	await _move(d, wrong[1], wrong[0])
+	await _move(d, -1, wrong[1])
+	check(d._props_problem() == "", "every propeller matches (%d stayed)" % spare)
+	await fail_test(d, "not level")
+	await tap(d.pack)
+	check(d.flying, "it takes off")
+	var t := 0.0
+	was = d.mistakes
+	var pressed := -1
+	while d.flying and t < 25.0:
+		var want := -1
+		var best := 0.12
+		for i in 4:
+			var m: Vector3 = DroneDevice.MOTORS[i]
+			var high := -d.tilt.dot(Vector2(m.x, m.z).normalized())
+			if high > best:
+				best = high
+				want = i
+		if want != pressed:
+			if pressed >= 0:
+				await button(at(part(d, "motor", pressed)), false)
+			if want >= 0:
+				await move_mouse(at(part(d, "motor", want)))
+				await button(at(part(d, "motor", want)), true)
+			pressed = want
+		if t == 0.0:
+			await shot("drone_flying")
+		await wait(0.03)
+		t += 0.05
+	if pressed >= 0:
+		await button(Vector2(5, 300), false)
+	check(d.level and d.mistakes == was, "held it steady for two seconds (%.1f s)" % t)
+
+
+## Moves an old propeller between motors. -1 is the spot beside the drone.
+func _move(d: DroneDevice, from: int, to: int) -> void:
+	var rest: Vector2 = main.bench.camera.unproject_position(d.global_position + DroneDevice.REST)
+	if from >= 0:
+		await tap(d.props[from])
+	else:
+		await click(rest)
+	await wait(0.1)
+	await click(at(part(d, "motor", to)) if to >= 0 else rest)
+	await wait(0.3)

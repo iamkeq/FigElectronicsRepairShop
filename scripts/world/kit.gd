@@ -248,6 +248,34 @@ static func cable_mesh(a: Vector3, b: Vector3, arch: float, radius: float) -> Ar
 	return st.commit()
 
 
+## A round tube through all the points, for cables and hair that lie flat.
+static func tube(points: Array[Vector3], radius: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var sides := 6
+	var rings: Array = []
+	for i in points.size():
+		var along := (points[mini(i + 1, points.size() - 1)] - points[maxi(i - 1, 0)]).normalized()
+		var across := along.cross(Vector3.UP).normalized()
+		var ring: Array[Vector3] = []
+		for s in sides:
+			var ang := TAU * s / sides
+			ring.append(points[i] + (across * cos(ang) + across.cross(along) * sin(ang)) * radius)
+		rings.append(ring)
+	for i in points.size() - 1:
+		for s in sides:
+			var s2 := (s + 1) % sides
+			var out: Vector3 = ((rings[i][s] + rings[i][s2]) / 2.0 - points[i]).normalized()
+			var quad := [rings[i][s], rings[i + 1][s], rings[i + 1][s2], rings[i][s], rings[i + 1][s2], rings[i][s2]]
+			if (quad[2] - quad[0]).cross(quad[1] - quad[0]).dot(out) < 0.0:
+				quad.reverse()
+			for v: Vector3 in quad:
+				st.set_color(Color.WHITE)
+				st.set_normal(out)
+				st.add_vertex(v)
+	return st.commit()
+
+
 ## Gold tint over every mesh under a node, used for "you can click this".
 static func highlight(node: Node, on: bool) -> void:
 	if node is GeometryInstance3D and not node is Label3D:

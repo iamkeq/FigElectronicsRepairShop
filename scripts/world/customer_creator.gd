@@ -78,7 +78,7 @@ func _init(rng: RandomNumberGenerator, past: Array = []) -> void:
 	library()  # load the parts before the day starts, not when somebody walks in
 
 
-## Somebody new: {"name", "size", "look"}. Wishes: "kid" for a child, "shady" with "paint" for a dark hat and coat.
+## Somebody new: {"name", "size", "look"}. Wishes: "kid" for a child, "old" for somebody with gray hair, "shady" with "paint" for a dark hat and coat.
 func person(wish := {}) -> Dictionary:
 	var best := {}
 	var least := INF
@@ -118,11 +118,12 @@ func _dream_up(wish: Dictionary) -> Dictionary:
 	var shady: bool = wish.get("shady", false)
 	var model: String = "Customer_angler" if shady else _deal("outfits", OUTFITS.keys().filter(func(m: String) -> bool: return OUTFITS[m].get("kid", false)) if kid else OUTFITS.keys(), kid)
 	var o: Dictionary = OUTFITS[model]
-	var elder: bool = not kid and (o.get("elder", false) or _rng.randf() < 0.1)
+	var old: bool = wish.get("old", false)
+	var elder: bool = old or (not kid and (o.get("elder", false) or _rng.randf() < 0.1))
 	var tone := _rng.randi_range(0, SKINS.size() - 1)
 	var skin: Array = SKINS[tone]
-	var head: String = _pick(KID_HEADS) if kid else ("aged" if elder and _rng.randf() < 0.65 else _pick(HEADS.slice(0, 7)))
-	var hair_colour: String = _pick(GREY) if elder and _rng.randf() < 0.85 else (_pick(DYED) if not shady and _rng.randf() < 0.07 else HAIR[_rng.rand_weighted(HAIR_ODDS if tone < 5 else HAIR_ODDS.slice(0, 5))])
+	var head: String = _pick(KID_HEADS) if kid else ("aged" if old or (elder and _rng.randf() < 0.65) else _pick(HEADS.slice(0, 7)))
+	var hair_colour: String = _pick(GREY) if old or (elder and _rng.randf() < 0.85) else (_pick(DYED) if not shady and _rng.randf() < 0.07 else HAIR[_rng.rand_weighted(HAIR_ODDS if tone < 5 else HAIR_ODDS.slice(0, 5))])
 	var palette: Array = _deal("palettes", PALETTES)
 
 	# Clothes.

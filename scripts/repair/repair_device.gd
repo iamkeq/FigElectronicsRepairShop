@@ -25,13 +25,15 @@ var _screws_left := 0
 var tray_labels := {}  ## item id: its count label
 var _trays := {}  ## item id: the tray
 var _free_test_used := false
+var _dish: Node3D  ## only out when there are screws to put in it
 
 
 func _init() -> void:
 	add_child(bench_only)
 	bench_only.visible = false
 	# Little magnetic dish the screws drop into.
-	DeviceModels.put(bench_only, "dish")
+	_dish = DeviceModels.put(bench_only, "dish")
+	_dish.visible = false
 
 
 ## --- For each device to override ---
@@ -161,6 +163,7 @@ func tell(text: String, tone := "info") -> void:
 func add_screw(pos: Vector3) -> void:
 	var s := RepairPart.make(self, "screw", Vector3(0.036, 0.03, 0.036), pos, screws.size())
 	DeviceModels.put(s, "screw")
+	_dish.visible = true
 	screws.append(s)
 	_screw_homes.append(pos)
 	_screws_left += 1

@@ -168,7 +168,6 @@ func _day_after() -> void:
 	await wait(0.1)
 	check(_job("Dan").device.position.distance_to(Vector3(-0.6, 0.95, -0.35)) < 0.01, "Dan's remote is on the mat for him")
 	main._serve(main.line[0])
-	await wait(0.05)
 	check(Shop.cash == cash and main.room.reader_text.text.begins_with("$"), "the reader shows the price first (%s, $%d and $%d)" % [main.room.reader_text.text, cash, Shop.cash])
 	await until("Dan's payment", func() -> bool: return Shop.cash > cash)
 	check(Shop.stats.repairs == 50 and Shop.stats.tips > 0 and _job("Dan") == null, "Dan pays when he picks it up ($%d and a $%d tip)" % [Shop.stats.repairs, Shop.stats.tips])
