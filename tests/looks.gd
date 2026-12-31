@@ -97,6 +97,20 @@ func run_test() -> void:
 	check(bad.is_empty(), "every fifth one can be built, painted and animated %s" % [bad.slice(0, 5)])
 	check(kids > 10, "children come in too (%d)" % kids)
 
+	# Every new game begins differently.
+	var starts := []
+	var orders := {}
+	for n in 40:
+		Shop.new_game()
+		var list := Guests.for_day(1, _dice(700 + n))
+		starts.append(list[0].device)
+		orders[str(list.map(func(g: Dictionary) -> String: return g.name + g.get("device", g.get("item", ""))))] = true
+		var ids := list.map(func(g: Dictionary) -> String: return g.id)
+		if ids.has("priya") != ids.has("smith") or list.size() != 7 or list.filter(func(g: Dictionary) -> bool: return g.purpose == "repair").size() < 5 or list[0].has("only"):
+			check(false, "day 1 is a fair day %s" % [list])
+	check(range(3, 40).all(func(n: int) -> bool: return not starts[n] in starts.slice(n - 3, n)), "a new game never begins like the three before it %s" % [starts.slice(0, 10)])
+	check(orders.size() == 40, "no two first days are alike (%d of 40)" % orders.size())
+
 	# The game's own days.
 	var rng := _dice(5)
 	Shop.new_game()

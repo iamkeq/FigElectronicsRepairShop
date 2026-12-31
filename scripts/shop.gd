@@ -199,6 +199,23 @@ func next_day() -> void:
 	start_day()
 
 
+## How the last few new games began, kept beside the save, so the next one begins differently.
+func last_openers() -> Array:
+	var kept = JSON.parse_string(FileAccess.get_file_as_string(_openers_path())) if FileAccess.file_exists(_openers_path()) else []
+	return kept if kept is Array else []
+
+
+func remember_opener(kind: String) -> void:
+	var kept := last_openers() + [kind]
+	var f := FileAccess.open(_openers_path(), FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(kept.slice(-3)))
+
+
+func _openers_path() -> String:
+	return save_path.get_basename() + "_starts.json"
+
+
 func has_save() -> bool:
 	return FileAccess.file_exists(save_path)
 

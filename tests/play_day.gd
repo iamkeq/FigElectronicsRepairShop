@@ -5,6 +5,10 @@ extends TestDriver
 var refuse := true
 
 
+func _init() -> void:
+	cast = Guests.regulars()
+
+
 func fix_batteries(id: String) -> void:
 	var d: BatteryDevice = await open_job(id)
 	await shot(id + "_open")
@@ -215,7 +219,7 @@ func run_test() -> void:
 	# A helper or machine must be able to finish any repair without the mini game.
 	for id in ["edna", "gus", "priya"]:
 		var j := RepairJob.new()
-		j.device = main._make_device(Guests.first_day().filter(func(g: Dictionary) -> bool: return g.id == id)[0])
+		j.device = main._make_device(Guests.regulars().filter(func(g: Dictionary) -> bool: return g.id == id)[0])
 		add_child(j.device)
 		var needs := j.device.parts_needed()
 		for p in Shop.stock:

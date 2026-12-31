@@ -1,7 +1,8 @@
 class_name Guests
-## Decides who visits on each day. Day 1 is written by hand; later days are mixed from the lists here,
-## with people made up by CustomerCreator.
+## Decides who visits on each day, mixed from the lists here with people made up by CustomerCreator.
+## A few customers are written by hand, and some of them turn up on day 1.
 
+const EASY := ["remote", "robot", "stereo", "laptop", "handheld"]  ## one of these is the first job of a new game
 const ONLY_TODAY := 0.25  ## share of customers who will not leave their device overnight
 const ONLY_TOMORROW := 0.25  ## share who cannot wait in the shop
 
@@ -82,7 +83,8 @@ const THANKS := ["You're a wizard!", "Good as new. Better, even.", "I'm telling 
 const WANTS := {"battery": [4, 6], "cable": [1, 14], "headphones": [1, 38], "mouse": [1, 24], "keyboard": [1, 42], "gamepad": [1, 48], "speakers": [1, 54], "monitor": [1, 160]}
 
 
-static func first_day() -> Array:
+## Written by hand. Mr. Smith and Priya belong together.
+static func regulars() -> Array:
 	return [
 		{"id": "edna", "purpose": "repair", "name": "Edna", "model": "Customer_grandma", "size": 0.92,
 			"line": "My remote has stopped working. My stories start at four, and I refuse to stand up to change the channel.",
@@ -111,35 +113,65 @@ static func first_day() -> Array:
 	]
 
 
+## Day 1 starts with an easy job that the last few new games did not start with. Everyone else is mixed.
+static func _first_day(rng: RandomNumberGenerator) -> Array:
+	var before := Shop.last_openers()
+	var kinds := EASY.filter(func(k: String) -> bool: return not k in before)
+	var kind: String = kinds[rng.randi_range(0, kinds.size() - 1)]
+	Shop.remember_opener(kind)
+	_note(kind)
+	var opener := _repair(kind, rng)
+	opener.erase("only")
+	var story: Array = []
+	var known: Array = []
+	for g in regulars():
+		if g.id in ["smith", "priya"]:
+			story.append(g)
+		elif g.get("device", "") != kind:
+			known.append(g)
+	if rng.randf() < 0.5:
+		story.clear()
+	_shuffle(known, rng)
+	var rest: Array = story + known.slice(0, rng.randi_range(0, 2))
+	for g in rest:
+		if g.has("device"):
+			_note(g.device)
+	var repairs := rest.filter(func(g: Dictionary) -> bool: return g.purpose == "repair").size()
+	for i in 4 - repairs:
+		rest.append(_repair(_deal(_kinds(2), rng), rng))
+	for i in 2 - (rest.size() - 4):
+		rest.append(_shopper(rng))
+	_shuffle(rest, rng)
+	return [opener] + rest
+
+
 static func for_day(day: int, rng: RandomNumberGenerator) -> Array:
 	var list := []
 	_creator = CustomerCreator.new(rng, Shop.recent_guests)
 	if day == 1:
-		list = first_day()
-		for g in list:
-			if g.has("device"):
-				_note(g.device)
+		list = _first_day(rng)
 	else:
 		var first: Array = []
-		# New things first on day 2, so the player meets them straight away.
-		if day == 2:
-			first = ["laptop", "pc", "console", "tv"]
-		elif day == 3:
-			first = ["cassette", "pad", "printer"]
-		elif day == 4:
-			first = ["crt", "watch", "cabinet"]
+		# On a day when new kinds of repair start, two of them are sure to come.
+		if day > 2:
+			first = REPAIRS.keys().filter(func(k: String) -> bool: return REPAIRS[k].day == day)
+			_shuffle(first, rng)
+			first = first.slice(0, 2)
 		for i in mini(3 + day / 2, 6):
 			if i < first.size():
 				_note(first[i])
 			list.append(_repair(first[i] if i < first.size() else _deal(_kinds(day), rng), rng))
 		if Shop.has("pc_builds"):
-			list.insert(1, _build(rng))
+			list.append(_build(rng))
+		var better := UPGRADES.filter(func(u: Dictionary) -> bool: return day > 2 or u.device != "phone_swap")  # a new phone costs too much early on
+		_shuffle(better, rng)
 		for i in 1 + (1 if day >= 4 else 0):
-			list.insert(rng.randi_range(0, 2), _upgrade(UPGRADES[(day - 2 + i * 3 + rng.randi_range(0, 1)) % UPGRADES.size()], rng))
-		if day % 2 == 1:
-			list.insert(rng.randi_range(1, list.size()), _shady(rng))
+			list.append(_upgrade(better[i], rng))
+		if rng.randf() < 0.5:
+			list.append(_shady(rng))
 		for i in 2 + (1 if Shop.has("monitors") else 0):
-			list.insert(rng.randi_range(0, list.size()), _shopper(rng))
+			list.append(_shopper(rng))
+		_shuffle(list, rng)
 	for u in ["arcade_1", "arcade_2"]:
 		if Shop.has(u):
 			for i in 2:

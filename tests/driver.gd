@@ -8,6 +8,7 @@ var main: Node
 var shots := ""
 var args: PackedStringArray
 var failures := 0
+var cast: Array = []  ## these visitors instead of the day's own, once
 var open_up := true  ## flip the sign straight away
 
 
@@ -37,6 +38,9 @@ func open_shop() -> void:
 	main = load("res://scenes/main.tscn").instantiate()
 	main.reload_wanted.connect(open_shop)
 	add_child(main)
+	if not cast.is_empty():
+		main.visitors = cast
+		cast = []
 	if open_up:
 		main._open_shop()
 
@@ -44,6 +48,7 @@ func open_shop() -> void:
 func finish() -> void:
 	if Shop.save_path.get_file().begins_with("test_"):  # never the player's own save
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(Shop.save_path))
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(Shop._openers_path()))
 	print("RESULT failures=%d cash=%d" % [failures, Shop.cash])
 	get_tree().quit(1 if failures else 0)
 
