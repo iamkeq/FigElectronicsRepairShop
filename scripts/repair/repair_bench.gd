@@ -175,8 +175,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var d := job.device
 	if event is InputEventMouseMotion:
-		d.on_move(_plane_point(event.position))
-		_set_hover(_pick(event.position))
+		var point := _plane_point(event.position)
+		d.on_move(point)
+		_set_hover(d.aim(_pick(event.position), point))
 	elif event is InputEventMouseButton:
 		var point := _plane_point(event.position)
 		if event.button_index == MOUSE_BUTTON_LEFT:

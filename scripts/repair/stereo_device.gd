@@ -10,6 +10,7 @@ var joined: Array[int] = []  ## socket each wire is plugged into, -1 when loose
 var faded := 0
 var fuse_blown := true
 var plugs: Array[RepairPart] = []
+var sockets: Array[RepairPart] = []
 var fuse: RepairPart
 var dragging := -1
 var _cables: Array[MeshInstance3D] = []
@@ -38,6 +39,7 @@ func setup(rng: RandomNumberGenerator) -> void:
 			Kit.label(self, COLOURS[i][0], a + Vector3(-0.045, 0.007, 0), 0.022, Color("221a2c"), true)
 		var sock_col := Color(COLOURS[order[i]][1])
 		var s := RepairPart.make(self, "socket", Vector3(0.07, 0.03, 0.038), _right(i) + Vector3(0.05, 0, 0), i)
+		sockets.append(s)
 		DeviceModels.put(s, "stereo_jack", Vector3.ZERO, sock_col)
 		Kit.label(s, COLOURS[order[i]][0], Vector3(0.005, 0.009, 0), 0.024, Color("221a2c"), true)
 		var m := MeshInstance3D.new()
@@ -126,8 +128,32 @@ func _on_press(part: RepairPart, _point: Vector3) -> void:
 
 func on_move(point: Vector3) -> void:
 	if dragging >= 0:
-		plugs[dragging].position = Vector3(point.x, 0.09, point.z)
+		plugs[dragging].position = under_mouse(point, 0.09)
 		_draw_cable(dragging)
+
+
+## With a wire in hand, the socket that lights up is always the one it would go into.
+func aim(part: RepairPart, point: Vector3) -> RepairPart:
+	if dragging < 0:
+		return part
+	var row := _row(point)
+	_swell(row)
+	return sockets[row] if row >= 0 else null
+
+
+## The glow alone is hard to see on the pale sockets, so the chosen one also grows.
+func _swell(row: int) -> void:
+	for i in sockets.size():
+		sockets[i].scale = Vector3.ONE * (1.22 if i == row else 1.0)
+
+
+## The socket nearest the mouse, so the drop does not need to be exact. -1 when it is not near any.
+func _row(point: Vector3) -> int:
+	var at := under_mouse(point, _right(0).y + 0.01)
+	var row := (at.z - _right(0).z) / (_right(1).z - _right(0).z)
+	if at.x < 0.06 or at.x > 0.24 or row < -1.2 or row > joined.size() + 0.2:
+		return -1
+	return clampi(roundi(row), 0, joined.size() - 1)
 
 
 func on_release(_part: RepairPart, point: Vector3) -> void:
@@ -135,10 +161,10 @@ func on_release(_part: RepairPart, point: Vector3) -> void:
 		return
 	var i := dragging
 	dragging = -1
+	_swell(-1)
 	plugs[i].collision_layer = 4
-	# Snap to the nearest row, so the drop does not need to be exact.
-	var row := roundi((point.z - _right(0).z) / (_right(1).z - _right(0).z))
-	if point.x > 0.06 and row >= 0 and row < joined.size():
+	var row := _row(point)
+	if row >= 0:
 		var other := joined.find(row)
 		if other >= 0:
 			joined[other] = -1

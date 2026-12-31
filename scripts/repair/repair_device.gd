@@ -72,7 +72,18 @@ func on_release(_part: RepairPart, _point: Vector3) -> void:
 
 func on_move(point: Vector3) -> void:
 	if held:
-		held.position = Vector3(point.x, HOLD_HEIGHT, point.z)
+		held.position = under_mouse(point, HOLD_HEIGHT)
+
+
+## What lights up under the mouse. A device can choose the place where a held part would land instead.
+func aim(part: RepairPart, _point: Vector3) -> RepairPart:
+	return part
+
+
+## The bench gives points just above the mat. This is the spot at another height that still looks to be right under the mouse.
+func under_mouse(point: Vector3, height: float) -> Vector3:
+	var eye := to_local(get_viewport().get_camera_3d().global_position)
+	return eye.lerp(point, (eye.y - height) / (eye.y - point.y))
 
 
 ## --- Called by the bench ---
